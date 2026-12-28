@@ -9,6 +9,7 @@ import { NextRequest } from "next/server";
 //                      of the test is that these must survive onto whatever
 //                      response the middleware returns — including redirects.
 let mockUser: { id: string } | null = null;
+let getUserCallCount = 0;
 let refreshedCookies: Array<{
   name: string;
   value: string;
@@ -25,6 +26,7 @@ vi.mock("@supabase/ssr", () => ({
   ) => ({
     auth: {
       getUser: async () => {
+        getUserCallCount += 1;
         if (refreshedCookies.length) opts.cookies.setAll(refreshedCookies);
         return { data: { user: mockUser } };
       },
@@ -48,6 +50,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
   mockUser = null;
+  getUserCallCount = 0;
   refreshedCookies = [];
 });
 
@@ -115,5 +118,39 @@ describe("middleware — refreshed auth cookies survive redirects", () => {
     // No redirect — the normal NextResponse.next() already carries cookies.
     expect(res.headers.get("location")).toBeNull();
     expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+  });
+
+  it("skips supabase.auth.getUser() network roundtrip when a valid OCI JWT cookie is present", async () => {
+    const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+    const payload = Buffer.from(
+      JSON.stringify({
+        id: "user_6381029380",
+        phone: "6381029380",
+        role: "user",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      }),
+    ).toString("base64url");
+    const token = `${header}.${payload}.sig`;
+
+    const req = new NextRequest("https://app.test/dashboard", {
+      headers: { cookie: `sb-access-token=${token}` },
+    });
+    const res = await middleware(req);
+
+    expect(res.headers.get("location")).toBeNull();
+    expect(getUserCallCount).toBe(0);
+  });
+
+  it("preserves magic token and tg_mini query params when redirecting unauthenticated users to /login", async () => {
+    mockUser = null;
+    const res = await middleware(
+      new NextRequest("https://app.test/teacho?token=supro_magic_abc123&tg_mini=1"),
+    );
+
+    expect(res.status).toBe(307);
+    const loc = res.headers.get("location") || "";
+    expect(loc).toContain("/login");
+    expect(loc).toContain("token=supro_magic_abc123");
+    expect(loc).toContain("tg_mini=1");
   });
 });

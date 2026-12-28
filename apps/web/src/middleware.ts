@@ -69,40 +69,9 @@ function extractJwtPayload(token: string): any {
   const accessToken = request.nextUrl.searchParams.get('access_token') || request.headers.get('x-supro-access-token')
   const refreshToken = request.nextUrl.searchParams.get('refresh_token') || request.headers.get('x-supro-refresh-token')
 
-  let user: any = null
-
-  // First, check if we already have a valid session via cookies
-  try {
-    const { data: sessionData } = await supabase.auth.getUser()
-    if (sessionData?.user) {
-      user = sessionData.user
-    }
-  } catch (_) {}
-
-  // If no user from cookies, but we have URL tokens (mobile app inject), try to set session
-  if (!user && accessToken && refreshToken) {
-    try {
-      const { data } = await supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken
-      })
-      user = data?.user
-    } catch (err) {
-      console.error('Middleware setSession error:', err)
-    }
-  } else if (!user && accessToken) {
-    try {
-      const { data: tokenData } = await supabase.auth.getUser(accessToken)
-      if (tokenData?.user) {
-        user = tokenData.user
-      }
-    } catch (err) {
-      console.error('Middleware token auth error:', err)
-    }
-  }
-
-  // Fallback: If Supabase auth server is in PostgREST mode or offline, inspect JWT in cookies/headers
-  if (!user) {
+  // Fast path: Check valid OCI JWT in query/cookies/headers FIRST so OCI-authenticated
+  // users skip the slow/failing Supabase GoTrue getUser() network call to PostgREST.
+  const extractLocalJwtUser = (): any => {
     const candidateTokens: string[] = []
     if (accessToken) candidateTokens.push(accessToken)
     const cookieTok = request.cookies.get('sb-access-token')?.value
@@ -128,16 +97,50 @@ function extractJwtPayload(token: string): any {
       const payload = extractJwtPayload(tok)
       if (payload && (payload.id || payload.sub || payload.phone)) {
         if (!payload.exp || payload.exp > nowSec) {
-          user = {
+          return {
             id: payload.id || payload.sub || (payload.phone ? `user_${payload.phone}` : 'user_authenticated'),
             phone: payload.phone || '',
             email: payload.email || '',
             role: payload.role || 'user',
             user_metadata: payload,
           }
-          break
         }
       }
+    }
+    return null
+  }
+
+  let user: any = extractLocalJwtUser()
+
+  // Fall back to Supabase SSR session lookup when no valid local JWT is present
+  if (!user) {
+    try {
+      const { data: sessionData } = await supabase.auth.getUser()
+      if (sessionData?.user) {
+        user = sessionData.user
+      }
+    } catch (_) {}
+  }
+
+  // If still no user, handle token injection from mobile WebView / deep-link
+  if (!user && accessToken && refreshToken) {
+    try {
+      const { data } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken
+      })
+      user = data?.user
+    } catch (err) {
+      console.error('Middleware setSession error:', err)
+    }
+  } else if (!user && accessToken) {
+    try {
+      const { data: tokenData } = await supabase.auth.getUser(accessToken)
+      if (tokenData?.user) {
+        user = tokenData.user
+      }
+    } catch (err) {
+      console.error('Middleware token auth error:', err)
     }
   }
 
@@ -274,7 +277,11 @@ function extractJwtPayload(token: string): any {
   if (!user && isProtectedPath && !isEmbed) {
     const loginUrl = request.nextUrl.clone()
     loginUrl.pathname = '/login'
+    const magicTokenParam = request.nextUrl.searchParams.get('token')
+    const tgMiniParam = request.nextUrl.searchParams.get('tg_mini')
     loginUrl.search = ''
+    if (magicTokenParam) loginUrl.searchParams.set('token', magicTokenParam)
+    if (tgMiniParam) loginUrl.searchParams.set('tg_mini', tgMiniParam)
     return withRefreshedCookies(NextResponse.redirect(loginUrl))
   }
 

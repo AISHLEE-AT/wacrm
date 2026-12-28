@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'FAGO Super App • WhatsApp CRM',
-    short_name: 'FAGO',
-    description: 'Instant local ride booking, rentals, drivers, mandi, and WhatsApp CRM platform.',
+    name: 'SuprO Super App • மக்கள் AI',
+    short_name: 'SuprO',
+    description: 'Tamil Nadu Super App — Education (TutO/TestO), Family CRM, RideO, AgrO, DealO & WhatsApp/Telegram Automation.',
     start_url: '/dashboard',
     display: 'standalone',
     background_color: '#0F172A',
