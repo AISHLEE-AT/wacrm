@@ -88,8 +88,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
-  <link rel="stylesheet" href="/assets/supro-2027.css?v=202744" />
-  <link rel="stylesheet" href="/assets/supro-studio.css?v=202744" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202746" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202746" />
 </head>
 <body class="is-pure-home">
   <div class="shell">
@@ -110,7 +110,24 @@
         <button id="btnCmdKTop" type="button" class="chip-btn hidden" onclick="window.openCmdK?.()" data-en="🔍 Jump" data-ta="🔍 தேடு">🔍 Jump</button>
         <button type="button" class="chip-btn" onclick="shellToggleLang()" id="btnLang" data-supro-lang-btn>தமிழ் / EN</button>
         <button id="btnAdminAlertsNav" type="button" class="chip-btn hidden" onclick="openAdminAlertsModal()">🔔 <span data-en="Notices" data-ta="அறிவிப்பு">Notices</span> <span id="adminAlertUnreadBadge" class="badge amber hidden" style="margin-left:3px;padding:1px 6px;font-size:10px;">0</span></button>
-        <button id="btnLogout" type="button" class="chip-btn hidden" onclick="logoutSession()" data-en="Lock" data-ta="பூட்டு">Lock</button>
+        <div id="btnTopProfileMenu" class="top-profile-wrap hidden">
+          <button type="button" class="top-profile-chip" onclick="toggleTopProfileMenu(event)" aria-label="Account Menu">
+            <img id="topNavAvatar" src="https://cdn.aisology.win/logo.png" alt="Avatar" />
+            <span id="topNavName" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Account</span>
+            <span style="font-size:10px;opacity:0.75;">▾</span>
+          </button>
+          <div id="topProfileDropdown" class="top-profile-menu hidden">
+            <div class="menu-head">
+              <strong id="topDropFullName" style="display:block;font-size:13px;">AISOLOGY Learner</strong>
+              <small id="topDropMeta" class="sub" style="display:block;font-size:11px;margin-top:2px;">Signed In</small>
+            </div>
+            <button type="button" onclick="closeTopProfileMenu();switchWorkspaceTileView('edu_settings')" data-en="✏️ Edit Profile &amp; Photo" data-ta="✏️ சுயவிவரம் &amp; புகைப்படம்">✏️ Edit Profile &amp; Photo</button>
+            <button type="button" onclick="closeTopProfileMenu();window.openModeSwitchModal?.()" data-en="🔄 Switch Mode" data-ta="🔄 நிலை மாற்று">🔄 Switch Mode</button>
+            <button type="button" id="dashAdminBtn" class="hidden" style="color:#fbbf24;" onclick="closeTopProfileMenu();switchWorkspaceTileView('role_admin')" data-en="🛡️ Admin CRM" data-ta="🛡️ நிர்வாக CRM">🛡️ Admin CRM</button>
+            <button type="button" onclick="closeTopProfileMenu();openPinLockModal()" data-en="🔒 Lock Screen" data-ta="🔒 திரையைப் பூட்டு">🔒 Lock Screen</button>
+            <button type="button" style="color:#fda4af;" onclick="closeTopProfileMenu();logoutSession()" data-en="🚪 Sign Out" data-ta="🚪 வெளியேறு">🚪 Sign Out</button>
+          </div>
+        </div>
         <button id="btnUnlockTop" type="button" class="chip-btn chip-btn-cta" onclick="openAuthDrawer()">
           <span data-en="⚡ Login" data-ta="⚡ உள்நுழைக">⚡ Login</span>
         </button>
@@ -417,121 +434,113 @@
             <button type="button" class="chip-btn" onclick="switchWorkspaceTileView('edu_settings')" data-en="✏️ Edit Profile" data-ta="✏️ சுயவிவரம் திருத்து">✏️ Edit Profile</button>
           </div>
 
-          <!-- ══ VIEW 1: CLEAN POST-LOGIN DASHBOARD ══════════════════════════════════ -->
-          <div id="viewEduHome" class="edu-view-pane" style="min-height:calc(100vh - 200px);display:flex;flex-direction:column;justify-content:space-between;gap:22px;">
-            <!-- 1. Single Centered App Logo + 3D Brand Name + Tagline -->
-            <div style="text-align:center;padding-top:10px;display:flex;flex-direction:column;align-items:center;">
-              <div class="aisology-crest" style="width:66px;height:66px;border-radius:20px;margin-bottom:12px;">
-                <img src="https://cdn.aisology.win/logo.png" alt="AISOLOGY Logo" />
+          <!-- ══ VIEW 1: CLEAN PRO WORKSPACE DASHBOARD ══════════════════════════════ -->
+          <div id="viewEduHome" class="edu-view-pane pro-dash-shell">
+            <!-- 1. Slim Greeting & Child / Mode Strip -->
+            <div class="pro-greet-bar">
+              <div class="row" style="gap:12px;align-items:center;">
+                <img id="dashProfileAvatar" src="https://cdn.aisology.win/logo.png" alt="Avatar" style="width:44px;height:44px;border-radius:999px;object-fit:cover;border:2px solid #10b981;background:#0a0f1e;" />
+                <div>
+                  <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+                    <h2 id="dashProfileName" style="margin:0;font-size:18px;font-weight:900;color:var(--ink);">AISOLOGY Learner</h2>
+                    <span class="ver-pill" id="dashProfileMode" style="font-size:10.5px;padding:3px 9px;">Learner · AISOLOGY</span>
+                  </div>
+                  <p id="dashProfileMeta" class="sub" style="margin:2px 0 0;font-size:12px;">Tamil Nadu, India</p>
+                </div>
               </div>
-              <h2 class="aisology-3d-wordmark is-heartbeat" style="font-size:clamp(2.1rem,5.2vw,3.1rem);margin:0;">AISOLOGY</h2>
-              <div class="aisology-attached-tag" style="margin-top:10px;">
-                <span>THE STUDY OF SUPER-INTELLIGENCE</span>
+              <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+                <div id="dashLearnerSwitcherRow" class="row hidden" style="gap:6px;flex-wrap:wrap;"></div>
+                <button type="button" id="dashAdminPreviewBackBtn" class="chip-btn hidden" style="border-color:rgba(245,158,11,0.5);color:#fbbf24;" onclick="window._adminPreviewStudentMode=false;switchWorkspaceTileView('role_admin')" data-en="🛡️ Back to Admin CRM" data-ta="🛡️ நிர்வாக CRM-க்கு திரும்பு">🛡️ Back to Admin CRM</button>
+                <button type="button" class="chip-btn" onclick="switchWorkspaceTileView('edu_settings')" data-en="✏️ Edit Profile" data-ta="✏️ சுயவிவரம்">✏️ Edit Profile</button>
+                <button type="button" class="chip-btn" onclick="window.openModeSwitchModal?.()" data-en="🔄 Switch Mode" data-ta="🔄 நிலை மாற்று">🔄 Switch Mode</button>
               </div>
             </div>
 
-            <!-- 2. Clean Center Profile Card (Photo + Name + Edit Options) -->
-            <div class="glass-card" style="max-width:540px;width:100%;margin:0 auto;padding:24px 20px;border:1.5px solid var(--border-emerald);text-align:center;">
-              <div style="width:88px;height:88px;margin:0 auto 12px;padding:3px;border-radius:999px;background:linear-gradient(135deg,#10b981,#38bdf8);">
-                <img id="dashProfileAvatar" src="https://cdn.aisology.win/logo.png" alt="Profile Photo" style="width:100%;height:100%;border-radius:999px;object-fit:cover;background:#0a0f1e;" />
-              </div>
-              <h3 id="dashProfileName" style="margin:0;font-size:21px;font-weight:900;color:var(--ink);">AISOLOGY Learner</h3>
-              <p id="dashProfileMeta" class="sub" style="margin:5px 0 10px;font-size:12.5px;">Tamil Nadu, India</p>
-              <span class="ver-pill" id="dashProfileMode">Learner · The Study of Super-Intelligence</span>
-
-              <div id="dashActiveJourneyStrip" class="status-note" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;text-align:left;background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.38);">
-                <div>
-                  <strong id="dashJourneyTitle" style="font-size:12.5px;color:#6ee7b7;">🚀 Course Ready · Day 1 / 365</strong>
-                  <div id="dashJourneySub" class="sub" style="font-size:11px;margin-top:2px;">Finish Day 1 to unlock Day 2 immediately (advance at your own pace!).</div>
-                </div>
-                <div class="row" style="gap:6px;">
-                  <button type="button" class="btn btn-wa" style="padding:6px 12px;font-size:11.5px;" onclick="jumpDashStartDay('tuto')">▶ Day <span id="dashStartDayNum">1</span> TutO</button>
-                  <button type="button" class="btn btn-blue" style="padding:6px 12px;font-size:11.5px;" onclick="jumpDashStartDay('testo')">📝 Day <span id="dashCbtDayNum">1</span> CBT</button>
-                </div>
-              </div>
-
-              <!-- Simple Study Progress, Mistake Practice & Family Switch Bar -->
-              <div id="dashPulseStrip" style="margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,0.72);border:1px solid var(--line);text-align:left;">
-                <div class="between" style="gap:8px;font-size:11px;margin-bottom:5px;">
-                  <span style="color:#94a3b8;font-weight:700;" data-en="⚡ Today's Study Goal" data-ta="⚡ இன்றைய படிப்பு இலக்கு">⚡ Today's Study Goal</span>
-                  <strong id="dashCapacityText" style="color:#34d399;">0 / 6 hrs to Day 2</strong>
-                </div>
-                <div class="mastery-track" style="height:6px;margin-bottom:8px;">
-                  <div id="dashCapacityBar" class="mastery-fill" style="width:6%;background:linear-gradient(90deg,#10b981,#38bdf8);"></div>
-                </div>
-                <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center;">
-                  <span id="dashStreakChip" class="badge ok" style="font-size:11px;">🔥 0 Days Active</span>
-                  <span id="dashXpChip" class="badge info" style="font-size:11px;">⭐ 0 Points</span>
-                  <button type="button" id="dashDueReplayChip" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="switchWorkspaceTileView('edu_vault')" data-en="🔁 Revise Mistakes" data-ta="🔁 தவறுகளைத் திருத்து">🔁 Revise Mistakes</button>
-                  <button type="button" id="dashWeakChip" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="practiceWeakestSubject()" data-en="🎯 Easy Practice" data-ta="🎯 எளிய பயிற்சி">🎯 Easy Practice</button>
-                  <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="switchWorkspaceTileView('edu_doubts');window.switchSiaToolboxTab?.('news');" data-en="📰 Today News" data-ta="📰 இன்றைய செய்தி">📰 Today News</button>
-                  <button type="button" id="dashToolboxGlancePill" class="chip-btn hidden" style="padding:4px 9px;font-size:11px;" onclick="switchWorkspaceTileView('edu_doubts');window.switchSiaToolboxTab?.('commodity');">🍼 Account</button>
-                </div>
-                <div id="dashLearnerSwitcherRow" class="row hidden" style="gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.16);"></div>
-              </div>
-
-              <!-- Role-Specific Focus Card for Non-Student Roles (Parent / Educator / Counselor) -->
-              <div id="dashRoleFocusCard" class="status-note hidden" style="margin-top:10px;text-align:left;background:rgba(56,189,248,0.08);border-color:rgba(56,189,248,0.38);">
-                <div class="between" style="gap:8px;flex-wrap:wrap;">
+            <!-- 2. Main 2-Column Workspace: Active Role Card (Left) + Progress & Support (Right) -->
+            <div class="pro-bento-main">
+              <!-- Left Card: Student Daily Journey OR Non-Student Role Focus -->
+              <div>
+                <div id="dashActiveJourneyStrip" class="glass-card" style="height:100%;padding:20px;border:1.5px solid rgba(16,185,129,0.4);background:linear-gradient(145deg,rgba(16,185,129,0.12),rgba(10,15,30,0.94));display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
                   <div>
-                    <strong id="dashRoleFocusTitle" style="font-size:13px;color:#7dd3fc;">Role Workspace Ready</strong>
-                    <div id="dashRoleFocusSub" class="sub" style="font-size:11.5px;margin-top:2px;">Personalized tools loaded for your active role.</div>
+                    <span class="ver-pill" style="font-size:10.5px;" data-en="📚 TODAY'S STUDY PLAN" data-ta="📚 இன்றைய படிப்பு">📚 TODAY'S STUDY PLAN</span>
+                    <h3 id="dashJourneyTitle" style="margin:10px 0 4px;font-size:19px;font-weight:900;color:#6ee7b7;">🚀 Course Ready · Day 1 / 365</h3>
+                    <p id="dashJourneySub" class="sub" style="margin:0;font-size:12.5px;line-height:1.45;">Complete Day 1 lessons &amp; quiz to unlock Day 2 right away.</p>
+                  </div>
+
+                  <div>
+                    <div class="between" style="gap:8px;font-size:12px;margin-bottom:6px;">
+                      <span style="color:#94a3b8;font-weight:700;" data-en="⚡ Today's Study Goal" data-ta="⚡ இன்றைய படிப்பு இலக்கு">⚡ Today's Study Goal</span>
+                      <strong id="dashCapacityText" style="color:#34d399;">0 / 6 hrs to Day 2</strong>
+                    </div>
+                    <div class="mastery-track" style="height:8px;">
+                      <div id="dashCapacityBar" class="mastery-fill" style="width:6%;background:linear-gradient(90deg,#10b981,#38bdf8);"></div>
+                    </div>
+                  </div>
+
+                  <div class="row" style="gap:10px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-wa" style="flex:1;min-width:155px;padding:11px 16px;font-size:13px;" onclick="jumpDashStartDay('tuto')">▶ Day <span id="dashStartDayNum">1</span> Video Lesson</button>
+                    <button type="button" class="btn btn-blue" style="flex:1;min-width:155px;padding:11px 16px;font-size:13px;" onclick="jumpDashStartDay('testo')">📝 Day <span id="dashCbtDayNum">1</span> Mock Test</button>
                   </div>
                 </div>
-                <div id="dashRoleFocusActions" class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px;"></div>
+
+                <!-- Role-Specific Focus Card for Non-Student Roles / Admin Preview -->
+                <div id="dashRoleFocusCard" class="glass-card hidden" style="height:100%;padding:20px;border:1.5px solid rgba(56,189,248,0.4);background:linear-gradient(145deg,rgba(56,189,248,0.12),rgba(10,15,30,0.94));display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+                  <div>
+                    <span class="ver-pill" style="font-size:10.5px;">ROLE WORKSPACE</span>
+                    <h3 id="dashRoleFocusTitle" style="margin:10px 0 4px;font-size:19px;font-weight:900;color:#7dd3fc;">Workspace Ready</h3>
+                    <p id="dashRoleFocusSub" class="sub" style="margin:0;font-size:12.5px;line-height:1.45;">Quick tools tailored for your active role.</p>
+                  </div>
+                  <div id="dashRoleFocusActions" class="row" style="gap:8px;flex-wrap:wrap;"></div>
+                </div>
               </div>
 
-              <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px;">
-                <button type="button" class="btn btn-wa" style="padding:10px 18px;font-size:13px;" onclick="switchWorkspaceTileView('edu_settings')" data-en="✏️ Edit Profile &amp; Photo" data-ta="✏️ சுயவிவரம் &amp; புகைப்படம்">
-                  ✏️ Edit Profile &amp; Photo
-                </button>
-                <button type="button" class="btn btn-soft" style="padding:10px 16px;font-size:12.5px;" onclick="window.openModeSwitchModal?.()" data-en="🔄 Switch Mode" data-ta="🔄 நிலை மாற்று">
-                  🔄 Switch Mode
-                </button>
-                <button type="button" class="btn btn-soft" style="padding:10px 14px;font-size:12.5px;" onclick="openPinLockModal()" data-en="🔒 Lock" data-ta="🔒 பூட்டு">
-                  🔒 Lock
-                </button>
-                <button type="button" id="dashAdminBtn" class="btn btn-soft hidden" style="padding:10px 14px;font-size:12.5px;border-color:rgba(245,158,11,0.4);color:var(--amber);" onclick="switchWorkspaceTileView('role_admin')" data-en="🛡️ Admin" data-ta="🛡️ நிர்வாகம்">
-                  🛡️ Admin
-                </button>
-              </div>
+              <!-- Right Card: Clean Study Numbers + Daily Helper + WhatsApp / Telegram Support -->
+              <div id="dashPulseStrip" class="glass-card" style="padding:18px;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                <div class="between" style="gap:8px;">
+                  <strong style="font-size:13px;color:#e2e8f0;" data-en="📊 Quick Summary &amp; Help" data-ta="📊 சுருக்கம் &amp; உதவி">📊 Quick Summary &amp; Help</strong>
+                  <button type="button" id="dashToolboxGlancePill" class="chip-btn hidden" style="padding:4px 9px;font-size:11px;" onclick="switchWorkspaceTileView('edu_doubts');window.switchSiaToolboxTab?.('commodity');">🍼 Account</button>
+                </div>
 
-              <!-- Instant WhatsApp & Telegram Helper Buttons -->
-              <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);">
-                <a id="dashWaHelperBtn" href="https://wa.me/916381029380?text=Hi%20AISOLOGY%20Helper%2C%20I%20need%20study%20%26%20admissions%20help." target="_blank" rel="noopener" class="btn btn-wa" style="padding:9px 15px;font-size:12.5px;text-decoration:none;" data-en="💬 WhatsApp Helper" data-ta="💬 வாட்ஸ்அப் உதவி">
-                  💬 WhatsApp Helper
-                </a>
-                <a id="dashTgHelperBtn" href="https://t.me/Aishleetech_bot" target="_blank" rel="noopener" class="btn btn-blue" style="padding:9px 15px;font-size:12.5px;text-decoration:none;" data-en="✈️ Telegram Helper" data-ta="✈️ டெலிகிராம் உதவி">
-                  ✈️ Telegram Helper
-                </a>
+                <div class="pro-stat-grid">
+                  <span id="dashStreakChip" class="pro-stat-btn" style="cursor:default;color:#34d399;">🔥 0 Days Active</span>
+                  <span id="dashXpChip" class="pro-stat-btn" style="cursor:default;color:#38bdf8;">⭐ 0 Points</span>
+                  <button type="button" id="dashDueReplayChip" class="pro-stat-btn" style="color:#c084fc;" onclick="switchWorkspaceTileView('edu_vault')" data-en="🔁 Revise Mistakes" data-ta="🔁 தவறுகளைத் திருத்து">🔁 Revise Mistakes</button>
+                  <button type="button" id="dashWeakChip" class="pro-stat-btn" style="color:#fbbf24;" onclick="practiceWeakestSubject()" data-en="🎯 Easy Practice" data-ta="🎯 எளிய பயிற்சி">🎯 Easy Practice</button>
+                </div>
+
+                <div class="row" style="gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="chip-btn" style="flex:1;justify-content:center;" onclick="switchWorkspaceTileView('edu_doubts');window.switchSiaToolboxTab?.('news');" data-en="📰 Today News" data-ta="📰 இன்றைய செய்தி">📰 Today News</button>
+                  <a id="dashWaHelperBtn" href="https://wa.me/916381029380?text=Hi%20AISOLOGY%20Helper%2C%20I%20need%20study%20%26%20admissions%20help." target="_blank" rel="noopener" class="btn btn-wa" style="flex:1;justify-content:center;padding:8px 12px;font-size:12px;text-decoration:none;" data-en="💬 WhatsApp" data-ta="💬 வாட்ஸ்அப்">💬 WhatsApp</a>
+                  <a id="dashTgHelperBtn" href="https://t.me/Aishleetech_bot" target="_blank" rel="noopener" class="btn btn-blue" style="flex:1;justify-content:center;padding:8px 12px;font-size:12px;text-decoration:none;" data-en="✈️ Telegram" data-ta="✈️ டெலிகிராம்">✈️ Telegram</a>
+                </div>
               </div>
             </div>
 
-            <!-- 3. Bottom Role-Based Branding App Sections -->
-            <div style="padding-top:6px;">
-              <p id="dashRoleSectionHeading" data-en="Explore AISOLOGY · Study, Practice &amp; Grow" data-ta="AISOLOGY — கற்று, பயிற்சி செய்து உயர்ந்திட" style="text-align:center;font-size:11.5px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;margin:0 0 10px;background:linear-gradient(90deg,#34d399,#38bdf8,#c084fc,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
-                Explore AISOLOGY · Study, Practice &amp; Grow
+            <!-- 3. 4 Clean Core Modules Grid -->
+            <div>
+              <p id="dashRoleSectionHeading" data-en="Study, Mock Tests, AI Help &amp; Admission Guide" data-ta="படிப்பு, தேர்வு, AI உதவி &amp; சேர்க்கை வழிகாட்டி" style="font-size:11.5px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;margin:0 0 10px;background:linear-gradient(90deg,#34d399,#38bdf8,#c084fc,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+                Study, Mock Tests, AI Help &amp; Admission Guide
               </p>
-              <div id="dashRoleSectionGrid" class="bento-2" style="margin-top:0;gap:11px;">
-                <button type="button" id="dashSectionCard0" class="tile" style="text-align:left;cursor:pointer;padding:14px 16px;background:linear-gradient(135deg,rgba(16,185,129,0.20),rgba(10,15,30,0.94));border:1px solid rgba(16,185,129,0.48);" onclick="switchWorkspaceTileView('edu_lessons');load300x8Schedule()">
-                  <div id="dashSectionIcon0" style="font-size:19px;">📚</div>
-                  <strong id="dashSectionTitle0" style="display:block;font-size:13.5px;color:#34d399;margin-top:5px;" data-en="TutO Daily Study" data-ta="TutO தினசரி பாடம்">TutO Daily Study</strong>
-                  <small id="dashSectionSub0" class="sub" style="display:block;font-size:11.5px;margin:3px 0 0;color:#cbd5e1;" data-en="LKG–12, College &amp; Exam Videos" data-ta="பள்ளி, கல்லூரி &amp; தேர்வுப் பாடங்கள்">LKG–12, College &amp; Exam Videos</small>
+              <div id="dashRoleSectionGrid" class="pro-modules-grid">
+                <button type="button" id="dashSectionCard0" class="tile" style="text-align:left;cursor:pointer;padding:16px;background:linear-gradient(135deg,rgba(16,185,129,0.18),rgba(10,15,30,0.94));border:1px solid rgba(16,185,129,0.45);" onclick="switchWorkspaceTileView('edu_lessons');load300x8Schedule()">
+                  <div id="dashSectionIcon0" style="font-size:21px;">📚</div>
+                  <strong id="dashSectionTitle0" style="display:block;font-size:14px;color:#34d399;margin-top:6px;" data-en="TutO Daily Study" data-ta="TutO தினசரி பாடம்">TutO Daily Study</strong>
+                  <small id="dashSectionSub0" class="sub" style="display:block;font-size:11.5px;margin:4px 0 0;color:#cbd5e1;" data-en="LKG–12, College &amp; Exam Videos" data-ta="பள்ளி, கல்லூரி &amp; தேர்வுப் பாடங்கள்">LKG–12, College &amp; Exam Videos</small>
                 </button>
-                <button type="button" id="dashSectionCard1" class="tile" style="text-align:left;cursor:pointer;padding:14px 16px;background:linear-gradient(135deg,rgba(56,189,248,0.20),rgba(10,15,30,0.94));border:1px solid rgba(56,189,248,0.48);" onclick="switchWorkspaceTileView('edu_mock')">
-                  <div id="dashSectionIcon1" style="font-size:19px;">📝</div>
-                  <strong id="dashSectionTitle1" style="display:block;font-size:13.5px;color:#38bdf8;margin-top:5px;" data-en="TestO Mock Tests" data-ta="TestO தேர்வு பயிற்சி">TestO Mock Tests</strong>
-                  <small id="dashSectionSub1" class="sub" style="display:block;font-size:11.5px;margin:3px 0 0;color:#cbd5e1;" data-en="Daily Tests: School, NEET, JEE &amp; TNPSC" data-ta="பள்ளி, NEET, JEE &amp; TNPSC மாதிரித் தேர்வுகள்">Daily Tests: School, NEET, JEE &amp; TNPSC</small>
+                <button type="button" id="dashSectionCard1" class="tile" style="text-align:left;cursor:pointer;padding:16px;background:linear-gradient(135deg,rgba(56,189,248,0.18),rgba(10,15,30,0.94));border:1px solid rgba(56,189,248,0.45);" onclick="switchWorkspaceTileView('edu_mock')">
+                  <div id="dashSectionIcon1" style="font-size:21px;">📝</div>
+                  <strong id="dashSectionTitle1" style="display:block;font-size:14px;color:#38bdf8;margin-top:6px;" data-en="TestO Mock Tests" data-ta="TestO தேர்வு பயிற்சி">TestO Mock Tests</strong>
+                  <small id="dashSectionSub1" class="sub" style="display:block;font-size:11.5px;margin:4px 0 0;color:#cbd5e1;" data-en="Daily Tests: School, NEET, JEE &amp; TNPSC" data-ta="பள்ளி, NEET, JEE &amp; TNPSC மாதிரித் தேர்வுகள்">Daily Tests: School, NEET, JEE &amp; TNPSC</small>
                 </button>
-                <button type="button" id="dashSectionCard2" class="tile" style="text-align:left;cursor:pointer;padding:14px 16px;background:linear-gradient(135deg,rgba(168,85,247,0.20),rgba(10,15,30,0.94));border:1px solid rgba(168,85,247,0.48);" onclick="switchWorkspaceTileView('edu_doubts')">
-                  <div id="dashSectionIcon2" style="font-size:19px;">🤖</div>
-                  <strong id="dashSectionTitle2" style="display:block;font-size:13.5px;color:#c084fc;margin-top:5px;" data-en="SIA AI Helper" data-ta="SIA AI உதவி">SIA AI Helper</strong>
-                  <small id="dashSectionSub2" class="sub" style="display:block;font-size:11.5px;margin:3px 0 0;color:#cbd5e1;" data-en="Ask Doubts, News, Letters &amp; Milk/Flower" data-ta="சந்தேகம், செய்தி, கடிதம் &amp; பால்/பூ கணக்கு">Ask Doubts, News, Letters &amp; Milk/Flower</small>
+                <button type="button" id="dashSectionCard2" class="tile" style="text-align:left;cursor:pointer;padding:16px;background:linear-gradient(135deg,rgba(168,85,247,0.18),rgba(10,15,30,0.94));border:1px solid rgba(168,85,247,0.45);" onclick="switchWorkspaceTileView('edu_doubts')">
+                  <div id="dashSectionIcon2" style="font-size:21px;">🤖</div>
+                  <strong id="dashSectionTitle2" style="display:block;font-size:14px;color:#c084fc;margin-top:6px;" data-en="SIA AI Helper" data-ta="SIA AI உதவி">SIA AI Helper</strong>
+                  <small id="dashSectionSub2" class="sub" style="display:block;font-size:11.5px;margin:4px 0 0;color:#cbd5e1;" data-en="Ask Doubts, News, Letters &amp; Milk/Flower" data-ta="சந்தேகம், செய்தி, கடிதம் &amp; பால்/பூ கணக்கு">Ask Doubts, News, Letters &amp; Milk/Flower</small>
                 </button>
-                <button type="button" id="dashSectionCard3" class="tile" style="text-align:left;cursor:pointer;padding:14px 16px;background:linear-gradient(135deg,rgba(245,158,11,0.20),rgba(10,15,30,0.94));border:1px solid rgba(245,158,11,0.48);" onclick="switchWorkspaceTileView('edu_admito')">
-                  <div id="dashSectionIcon3" style="font-size:19px;">🎓</div>
-                  <strong id="dashSectionTitle3" style="display:block;font-size:13.5px;color:#fbbf24;margin-top:5px;" data-en="AdmitO Admission Guide" data-ta="AdmitO சேர்க்கை வழிகாட்டி">AdmitO Admission Guide</strong>
-                  <small id="dashSectionSub3" class="sub" style="display:block;font-size:11.5px;margin:3px 0 0;color:#cbd5e1;" data-en="School (CBSE/IB), College UG/PG, SWOT &amp; Abroad" data-ta="பள்ளி (CBSE/IB), கல்லூரி (UG/PG), SWOT &amp; வெளிநாடு">School (CBSE/IB), College UG/PG, SWOT &amp; Abroad</small>
+                <button type="button" id="dashSectionCard3" class="tile" style="text-align:left;cursor:pointer;padding:16px;background:linear-gradient(135deg,rgba(245,158,11,0.18),rgba(10,15,30,0.94));border:1px solid rgba(245,158,11,0.45);" onclick="switchWorkspaceTileView('edu_admito')">
+                  <div id="dashSectionIcon3" style="font-size:21px;">🎓</div>
+                  <strong id="dashSectionTitle3" style="display:block;font-size:14px;color:#fbbf24;margin-top:6px;" data-en="AdmitO Admission Guide" data-ta="AdmitO சேர்க்கை வழிகாட்டி">AdmitO Admission Guide</strong>
+                  <small id="dashSectionSub3" class="sub" style="display:block;font-size:11.5px;margin:4px 0 0;color:#cbd5e1;" data-en="School (CBSE/IB), College UG/PG, SWOT &amp; Abroad" data-ta="பள்ளி (CBSE/IB), கல்லூரி (UG/PG), SWOT &amp; வெளிநாடு">School (CBSE/IB), College UG/PG, SWOT &amp; Abroad</small>
                 </button>
               </div>
             </div>
@@ -1842,9 +1851,9 @@
     </div>
   </footer>
 
-  <script src="/assets/supro-2027-shell.js?v=202745"></script>
-  <script src="/assets/supro-os.js?v=202745"></script>
-  <script src="/assets/sia-toolbox.js?v=202745"></script>
-  <script src="/assets/admito-center.js?v=202745"></script>
+  <script src="/assets/supro-2027-shell.js?v=202746"></script>
+  <script src="/assets/supro-os.js?v=202746"></script>
+  <script src="/assets/sia-toolbox.js?v=202746"></script>
+  <script src="/assets/admito-center.js?v=202746"></script>
 </body>
 </html>

@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/aisology_3d_brand.dart';
 import '../../../core/app_lang_provider.dart';
 import '../../../core/env.dart';
 import '../../../core/mode_switch_helper.dart';
@@ -579,476 +578,422 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ),
-                  // 1. Top Logo + Centered 3D App Name + Official Tagline
-                  const Aisology3dHero(compact: true),
-                  const SizedBox(height: 16),
-
-                  // 2. Profile Area: Photo + Profile Name + Edit Options
+                  // 1. Compact User Greeting Strip (Pro App Header Card)
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0D1526),
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.32),
+                        color: const Color(0xFF10B981).withValues(alpha: 0.30),
                       ),
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(
-                          width: 84,
-                          height: 84,
-                          padding: const EdgeInsets.all(3),
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [Color(0xFF10B981), Color(0xFF38BDF8)],
-                            ),
-                          ),
-                          child: ClipOval(
-                            child: _avatarUrl.startsWith('http')
-                                ? Image.network(
-                                    _avatarUrl,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => Image.asset(
-                                      'assets/icon/app_icon.png',
-                                      fit: BoxFit.cover,
-                                    ),
-                                  )
-                                : Image.asset('assets/icon/app_icon.png', fit: BoxFit.cover),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _profileName.isNotEmpty ? _profileName : 'AISOLOGY Learner',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          [
-                            if (phone.isNotEmpty) '+91 $phone',
-                            _locationText,
-                          ].join(' · '),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: exp.accentColor.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: exp.accentColor.withValues(alpha: 0.35),
-                            ),
-                          ),
-                          child: Text(
-                            '$localizedRole · The Study of Super-Intelligence',
-                            style: TextStyle(
-                              color: exp.accentColor,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        if (activeDisplayMode == SuproRoleMode.student) ...[
-                          InkWell(
-                            onTap: () => context.go('/teacho'),
-                            borderRadius: BorderRadius.circular(999),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0EA5E9).withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.42)),
-                              ),
-                              child: Text(
-                                '🎯 ${_activeCourseLabel.isNotEmpty ? _activeCourseLabel : "Select Course"} · Day $_unlockedDay / 365',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 11, fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0A1120),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFF1E293B)),
-                            ),
-                            child: Column(
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      isTa ? '⚡ இன்றைய படிப்பு இலக்கு' : "⚡ Today's Study Goal (Day $_unlockedDay)",
-                                      style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5, fontWeight: FontWeight.w700),
-                                    ),
-                                    Text(
-                                      '$_hoursDoneToday / $_requiredHours hrs',
-                                      style: const TextStyle(color: Color(0xFF34D399), fontSize: 11, fontWeight: FontWeight.w900),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 5),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(999),
-                                  child: LinearProgressIndicator(
-                                    value: (_hoursDoneToday / _requiredHours).clamp(0.05, 1.0),
-                                    minHeight: 5,
-                                    backgroundColor: const Color(0xFF1E293B),
-                                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  alignment: WrapAlignment.center,
-                                  children: [
-                                    _pulseBadge('🔥 $_streakDays Days Active', const Color(0xFF34D399)),
-                                    _pulseBadge('⭐ $_totalXp Points', const Color(0xFF38BDF8)),
-                                    InkWell(
-                                      onTap: () => context.go('/edu/analytics'),
-                                      borderRadius: BorderRadius.circular(999),
-                                      child: _pulseBadge(
-                                        _dueRevisionCount > 0 ? '🔁 Revise ($_dueRevisionCount Wrong)' : '🔁 Revise Mistakes',
-                                        const Color(0xFFC084FC),
-                                      ),
-                                    ),
-                                    if (_weakestSubject.isNotEmpty)
-                                      InkWell(
-                                        onTap: () => context.go('/testo'),
-                                        borderRadius: BorderRadius.circular(999),
-                                        child: _pulseBadge('🎯 Practice $_weakestSubject', const Color(0xFFFBBF24)),
-                                      ),
-                                    if (_milkSummaryLabel.isNotEmpty)
-                                      InkWell(
-                                        onTap: () => context.go('/sia'),
-                                        borderRadius: BorderRadius.circular(999),
-                                        child: _pulseBadge(_milkSummaryLabel, const Color(0xFF2DD4BF)),
-                                      ),
-                                  ],
-                                ),
-                                if (_familyLearners.length > 1) ...[
-                                  const SizedBox(height: 8),
-                                  Wrap(
-                                    spacing: 6,
-                                    runSpacing: 6,
-                                    alignment: WrapAlignment.center,
-                                    children: _familyLearners.map((l) {
-                                      final key = (l['learner_key'] ?? 'primary').toString();
-                                      final isAct = key == _activeLearnerKey;
-                                      return InkWell(
-                                        onTap: () => _switchFamilyLearner(key),
-                                        borderRadius: BorderRadius.circular(999),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: isAct ? const Color(0x3310B981) : const Color(0xFF111C35),
-                                            borderRadius: BorderRadius.circular(999),
-                                            border: Border.all(color: isAct ? const Color(0xFF10B981) : const Color(0xFF334155)),
-                                          ),
-                                          child: Text(
-                                            '🎓 ${l['learner_name'] ?? 'Learner'} · D${l['unlocked_day'] ?? 1}',
-                                            style: TextStyle(color: isAct ? Colors.white : const Color(0xFFCBD5E1), fontSize: 10.5, fontWeight: FontWeight.w700),
-                                          ),
-                                        ),
-                                      );
-                                    }).toList(),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ] else ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0A1120),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: exp.accentColor.withValues(alpha: 0.35)),
-                            ),
-                            child: Column(
-                              children: [
-                                Text(
-                                  exp.heroCta,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: exp.accentColor, fontSize: 12, fontWeight: FontWeight.w900),
-                                ),
-                                const SizedBox(height: 6),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  alignment: WrapAlignment.center,
-                                  children: [
-                                    if (activeDisplayMode == SuproRoleMode.parent) ...[
-                                      InkWell(
-                                        onTap: () => context.go('/edu/analytics'),
-                                        child: _pulseBadge('📊 Weekly Report', const Color(0xFF34D399)),
-                                      ),
-                                      InkWell(
-                                        onTap: () => context.go('/teacho'),
-                                        child: _pulseBadge("📚 Child's TutO", const Color(0xFF38BDF8)),
-                                      ),
-                                    ] else if (activeDisplayMode == SuproRoleMode.educator) ...[
-                                      InkWell(
-                                        onTap: () => context.go('/edu/mains'),
-                                        child: _pulseBadge('📝 Copy & OMR Grader', const Color(0xFFFBBF24)),
-                                      ),
-                                      InkWell(
-                                        onTap: () => context.go('/teacho'),
-                                        child: _pulseBadge('📘 Curriculum Studio', const Color(0xFF34D399)),
-                                      ),
-                                    ] else ...[
-                                      InkWell(
-                                        onTap: () => context.go('/admissions'),
-                                        child: _pulseBadge('🧭 Cutoffs & Aid', const Color(0xFFA78BFA)),
-                                      ),
-                                      InkWell(
-                                        onTap: () => context.go('/sia'),
-                                        child: _pulseBadge('🤖 SIA Advisor', const Color(0xFF38BDF8)),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          alignment: WrapAlignment.center,
-                          children: [
-                            ElevatedButton.icon(
-                              onPressed: () => context.go('/profile'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF10B981),
-                                foregroundColor: const Color(0xFF060A14),
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              icon: const Icon(LucideIcons.pencil, size: 15),
-                              label: Text(
-                                isTa ? 'சுயவிவரம் & புகைப்படம்' : 'Edit Profile & Photo',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
-                              ),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: _showSwitchModeSheet,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: const BorderSide(color: Color(0xFF334155)),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              icon: const Icon(LucideIcons.refreshCw, size: 14, color: Color(0xFF38BDF8)),
-                              label: Text(
-                                isTa ? 'நிலை மாற்று' : 'Switch Mode',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                            if (_isAdmin)
-                              OutlinedButton.icon(
-                                onPressed: () => context.go('/admin'),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFFFBBF24),
-                                  side: const BorderSide(color: Color(0x4DFBBF24)),
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                icon: const Icon(LucideIcons.shieldCheck, size: 14),
-                                label: Text(
-                                  isTa ? 'நிர்வாகம்' : 'Admin',
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        const Divider(color: Color(0xFF1E293B), height: 1),
-                        const SizedBox(height: 12),
                         Row(
                           children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: _openWhatsAppHelper,
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF34D399),
-                                  backgroundColor: const Color(0x1410B981),
-                                  side: const BorderSide(color: Color(0x5510B981)),
-                                  padding: const EdgeInsets.symmetric(vertical: 10),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                icon: const Icon(LucideIcons.messageCircle, size: 15),
-                                label: Text(
-                                  isTa ? 'வாட்ஸ்அப் உதவி' : 'WhatsApp Helper',
-                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                            Container(
+                              width: 46,
+                              height: 46,
+                              padding: const EdgeInsets.all(2),
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [Color(0xFF10B981), Color(0xFF38BDF8)],
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () => _openTelegramHelper(phone),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF38BDF8),
-                                  backgroundColor: const Color(0x140EA5E9),
-                                  side: const BorderSide(color: Color(0x550EA5E9)),
-                                  padding: const EdgeInsets.symmetric(vertical: 10),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                icon: const Icon(LucideIcons.send, size: 15),
-                                label: Text(
-                                  isTa ? 'டெலிகிராம் உதவி' : 'Telegram Helper',
-                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
-                                ),
+                              child: ClipOval(
+                                child: _avatarUrl.startsWith('http')
+                                    ? Image.network(
+                                        _avatarUrl,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => Image.asset(
+                                          'assets/icon/app_icon.png',
+                                          fit: BoxFit.cover,
+                                        ),
+                                      )
+                                    : Image.asset('assets/icon/app_icon.png', fit: BoxFit.cover),
                               ),
                             ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _profileName.isNotEmpty ? _profileName : 'AISOLOGY Learner',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    [
+                                      localizedRole,
+                                      if (phone.isNotEmpty) '@$phone',
+                                      _locationText,
+                                    ].join(' · '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: isTa ? 'சுயவிவரம்' : 'Edit Profile',
+                              onPressed: () => context.go('/profile'),
+                              icon: const Icon(LucideIcons.pencil, size: 17, color: Color(0xFF34D399)),
+                            ),
+                            IconButton(
+                              tooltip: isTa ? 'நிலை மாற்று' : 'Switch Mode',
+                              onPressed: _showSwitchModeSheet,
+                              icon: const Icon(LucideIcons.refreshCw, size: 17, color: Color(0xFF38BDF8)),
+                            ),
+                            if (_isAdmin)
+                              IconButton(
+                                tooltip: 'Admin CRM',
+                                onPressed: () => context.go('/admin'),
+                                icon: const Icon(LucideIcons.shieldCheck, size: 17, color: Color(0xFFFBBF24)),
+                              ),
                           ],
                         ),
+                        if (_familyLearners.length > 1) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: _familyLearners.map((l) {
+                              final key = (l['learner_key'] ?? 'primary').toString();
+                              final isAct = key == _activeLearnerKey;
+                              return InkWell(
+                                onTap: () => _switchFamilyLearner(key),
+                                borderRadius: BorderRadius.circular(999),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: isAct ? const Color(0x3310B981) : const Color(0xFF111C35),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(color: isAct ? const Color(0xFF10B981) : const Color(0xFF334155)),
+                                  ),
+                                  child: Text(
+                                    '🎓 ${l['learner_name'] ?? 'Learner'} · D${l['unlocked_day'] ?? 1}',
+                                    style: TextStyle(color: isAct ? Colors.white : const Color(0xFFCBD5E1), fontSize: 10.5, fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // 2. Main Role Focus Card (Study Plan + Stats OR Role Desk)
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0D1526),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: exp.accentColor.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (activeDisplayMode == SuproRoleMode.student) ...[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '🎯 ${_activeCourseLabel.isNotEmpty ? _activeCourseLabel : "Select Course"} · Day $_unlockedDay / 365',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 13.5, fontWeight: FontWeight.w900),
+                                ),
+                              ),
+                              Text(
+                                '$_hoursDoneToday / $_requiredHours hrs',
+                                style: const TextStyle(color: Color(0xFF34D399), fontSize: 12, fontWeight: FontWeight.w900),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 7),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: (_hoursDoneToday / _requiredHours).clamp(0.05, 1.0),
+                              minHeight: 7,
+                              backgroundColor: const Color(0xFF1E293B),
+                              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  onPressed: () => context.go('/teacho'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF10B981),
+                                    foregroundColor: const Color(0xFF060A14),
+                                    padding: const EdgeInsets.symmetric(vertical: 11),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                  icon: const Icon(LucideIcons.play, size: 15),
+                                  label: Text(
+                                    isTa ? 'நாள் $_unlockedDay பாடம்' : 'Day $_unlockedDay Lesson',
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => context.go('/testo'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFF38BDF8),
+                                    side: const BorderSide(color: Color(0xFF38BDF8)),
+                                    padding: const EdgeInsets.symmetric(vertical: 11),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                  icon: const Icon(LucideIcons.clipboardCheck, size: 15),
+                                  label: Text(
+                                    isTa ? 'நாள் $_unlockedDay தேர்வு' : 'Day $_unlockedDay Test',
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.start,
+                            children: [
+                              _pulseBadge('🔥 $_streakDays Days', const Color(0xFF34D399)),
+                              _pulseBadge('⭐ $_totalXp Pts', const Color(0xFF38BDF8)),
+                              InkWell(
+                                onTap: () => context.go('/edu/analytics'),
+                                borderRadius: BorderRadius.circular(999),
+                                child: _pulseBadge(
+                                  _dueRevisionCount > 0 ? '🔁 Revise ($_dueRevisionCount)' : '🔁 Revise Mistakes',
+                                  const Color(0xFFC084FC),
+                                ),
+                              ),
+                              if (_weakestSubject.isNotEmpty)
+                                InkWell(
+                                  onTap: () => context.go('/testo'),
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: _pulseBadge('🎯 $_weakestSubject', const Color(0xFFFBBF24)),
+                                ),
+                              if (_milkSummaryLabel.isNotEmpty)
+                                InkWell(
+                                  onTap: () => context.go('/sia'),
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: _pulseBadge(_milkSummaryLabel, const Color(0xFF2DD4BF)),
+                                ),
+                            ],
+                          ),
+                        ] else ...[
+                          Text(
+                            exp.heroCta,
+                            style: TextStyle(color: exp.accentColor, fontSize: 14, fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              if (activeDisplayMode == SuproRoleMode.parent) ...[
+                                InkWell(onTap: () => context.go('/edu/analytics'), child: _pulseBadge('📊 Weekly Report', const Color(0xFF34D399))),
+                                InkWell(onTap: () => context.go('/teacho'), child: _pulseBadge("📚 Child's TutO", const Color(0xFF38BDF8))),
+                              ] else if (activeDisplayMode == SuproRoleMode.educator) ...[
+                                InkWell(onTap: () => context.go('/edu/mains'), child: _pulseBadge('📝 Copy & OMR Grader', const Color(0xFFFBBF24))),
+                                InkWell(onTap: () => context.go('/teacho'), child: _pulseBadge('📘 Teaching Plans', const Color(0xFF34D399))),
+                              ] else ...[
+                                InkWell(onTap: () => context.go('/admissions'), child: _pulseBadge('🎓 AdmitO & SWOT', const Color(0xFFA78BFA))),
+                                InkWell(onTap: () => context.go('/sia'), child: _pulseBadge('🤖 SIA Helper', const Color(0xFF38BDF8))),
+                              ],
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
 
-                  // 3. Bottom Branding App Sections (3 Clean Core Modules)
+                  // 3. 2x2 Clean Core App Grid
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: ShaderMask(
-                          shaderCallback: (bounds) => const LinearGradient(
-                            colors: [
-                              Color(0xFF34D399),
-                              Color(0xFF38BDF8),
-                              Color(0xFFC084FC),
-                              Color(0xFFFBBF24),
+                      Text(
+                        isTa
+                            ? 'முக்கியப் பகுதிகள் · படிப்பு, தேர்வு, AI & சேர்க்கை'
+                            : 'STUDY · MOCK TESTS · AI HELP · ADMISSIONS',
+                        style: const TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.9,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      for (var rowIdx = 0; rowIdx < roleBrandSections.length; rowIdx += 2) ...[
+                        if (rowIdx > 0) const SizedBox(height: 10),
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var col = 0; col < 2; col++) ...[
+                                if (col == 1) const SizedBox(width: 10),
+                                Expanded(
+                                  child: (rowIdx + col) < roleBrandSections.length
+                                      ? Builder(
+                                          builder: (ctx) {
+                                            final idx = rowIdx + col;
+                                            final item = roleBrandSections[idx];
+                                            final title = isTa && activeDisplayMode == SuproRoleMode.student
+                                                ? (idx == 0
+                                                    ? 'TutO தினசரி பாடம்'
+                                                    : idx == 1
+                                                        ? 'TestO தேர்வு பயிற்சி'
+                                                        : idx == 2
+                                                            ? 'SIA AI உதவி'
+                                                            : 'AdmitO வழிகாட்டி')
+                                                : item.title;
+                                            final subtitle = isTa && activeDisplayMode == SuproRoleMode.student
+                                                ? (idx == 0
+                                                    ? 'பள்ளி, கல்லூரி & வீடியோ'
+                                                    : idx == 1
+                                                        ? 'NEET, JEE & TNPSC தேர்வு'
+                                                        : idx == 2
+                                                            ? 'சந்தேகம், கடிதம், பால்'
+                                                            : 'CBSE/IB, கல்லூரி & SWOT')
+                                                : item.subtitle;
+                                            return InkWell(
+                                              onTap: () => context.go(item.route),
+                                              borderRadius: BorderRadius.circular(16),
+                                              child: Container(
+                                                padding: const EdgeInsets.all(13),
+                                                decoration: BoxDecoration(
+                                                  gradient: LinearGradient(
+                                                    begin: Alignment.topLeft,
+                                                    end: Alignment.bottomRight,
+                                                    colors: [
+                                                      item.color.withValues(alpha: 0.22),
+                                                      const Color(0xFF0F172A),
+                                                    ],
+                                                  ),
+                                                  borderRadius: BorderRadius.circular(16),
+                                                  border: Border.all(
+                                                    color: item.color.withValues(alpha: 0.48),
+                                                  ),
+                                                ),
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                  children: [
+                                                    Container(
+                                                      padding: const EdgeInsets.all(7),
+                                                      decoration: BoxDecoration(
+                                                        color: item.color.withValues(alpha: 0.18),
+                                                        borderRadius: BorderRadius.circular(10),
+                                                      ),
+                                                      child: Icon(item.icon, color: item.color, size: 18),
+                                                    ),
+                                                    const SizedBox(height: 10),
+                                                    Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        Text(
+                                                          title,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: TextStyle(
+                                                            color: item.color,
+                                                            fontSize: 12.5,
+                                                            fontWeight: FontWeight.w900,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(height: 2),
+                                                        Text(
+                                                          subtitle,
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: const TextStyle(
+                                                            color: Color(0xFFCBD5E1),
+                                                            fontSize: 10.5,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        )
+                                      : const SizedBox.shrink(),
+                                ),
+                              ],
                             ],
-                          ).createShader(bounds),
-                          child: Text(
-                            isTa
-                                ? 'AISOLOGY — கற்று, பயிற்சி செய்து உயர்ந்திட'
-                                : 'EXPLORE AISOLOGY · STUDY, PRACTICE & GROW',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.0,
-                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // 4. Slim Support Row (WhatsApp & Telegram Helpers)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _openWhatsAppHelper,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF34D399),
+                            backgroundColor: const Color(0x1410B981),
+                            side: const BorderSide(color: Color(0x5510B981)),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          icon: const Icon(LucideIcons.messageCircle, size: 15),
+                          label: Text(
+                            isTa ? 'வாட்ஸ்அப் உதவி' : 'WhatsApp Help',
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      ...roleBrandSections.asMap().entries.map((entry) {
-                        final idx = entry.key;
-                        final item = entry.value;
-                        final title = isTa && activeDisplayMode == SuproRoleMode.student
-                            ? (idx == 0
-                                ? 'TutO தினசரி பாடம்'
-                                : idx == 1
-                                    ? 'TestO தேர்வு பயிற்சி'
-                                    : idx == 2
-                                        ? 'SIA AI உதவி'
-                                        : 'AdmitO சேர்க்கை வழிகாட்டி')
-                            : item.title;
-                        final subtitle = isTa && activeDisplayMode == SuproRoleMode.student
-                            ? (idx == 0
-                                ? 'பள்ளி, கல்லூரி & தேர்வுப் பாடங்கள்'
-                                : idx == 1
-                                    ? 'பள்ளி, NEET, JEE & TNPSC மாதிரித் தேர்வு'
-                                    : idx == 2
-                                        ? 'சந்தேகம், செய்தி, கடிதம் PDF & பால்/பூ கணக்கு'
-                                        : 'பள்ளி (CBSE/IB), கல்லூரி (UG/PG), SWOT & வெளிநாடு')
-                            : item.subtitle;
-                        return Padding(
-                          padding: EdgeInsets.only(bottom: idx < roleBrandSections.length - 1 ? 10 : 0),
-                          child: InkWell(
-                            onTap: () => context.go(item.route),
-                            borderRadius: BorderRadius.circular(14),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    item.color.withValues(alpha: 0.22),
-                                    const Color(0xFF0F172A),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: item.color.withValues(alpha: 0.48),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(9),
-                                    decoration: BoxDecoration(
-                                      color: item.color.withValues(alpha: 0.18),
-                                      borderRadius: BorderRadius.circular(11),
-                                    ),
-                                    child: Icon(item.icon, color: item.color, size: 19),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: item.color,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          subtitle,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Color(0xFFCBD5E1),
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Icon(LucideIcons.chevronRight, color: item.color, size: 16),
-                                ],
-                              ),
-                            ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openTelegramHelper(phone),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF38BDF8),
+                            backgroundColor: const Color(0x140EA5E9),
+                            side: const BorderSide(color: Color(0x550EA5E9)),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
-                        );
-                      }),
+                          icon: const Icon(LucideIcons.send, size: 15),
+                          label: Text(
+                            isTa ? 'டெலிகிராம் உதவி' : 'Telegram Help',
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ],

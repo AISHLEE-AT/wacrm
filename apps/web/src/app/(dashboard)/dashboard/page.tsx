@@ -225,62 +225,48 @@ export default function EducationDashboardPage() {
   })();
 
   return (
-    <div className="max-w-4xl mx-auto min-h-[calc(100vh-14rem)] flex flex-col justify-between gap-8 py-4">
-      {/* 1. App Logo, Brand Name & Official Tagline */}
-      <div className="flex flex-col items-center text-center gap-3 pt-2">
-        <div className="w-16 h-16 rounded-2xl bg-[#0A0F1E] border border-emerald-500/40 shadow-[0_0_28px_rgba(16,185,129,0.22)] overflow-hidden p-1.5">
-          <img
-            src="https://cdn.aisology.win/logo.png"
-            alt="AISOLOGY Logo"
-            className="w-full h-full object-cover rounded-xl"
-          />
-        </div>
-        <div>
-          <h1 className="text-3xl font-black tracking-tight text-foreground">AISOLOGY</h1>
-          <p className="text-xs font-bold tracking-widest uppercase text-emerald-400 mt-1">
-            The Study of Super-Intelligence
-          </p>
-        </div>
-      </div>
-
-      {/* 2. Profile Area: Photo, Profile Name & Edit Options */}
-      <div className="w-full max-w-lg mx-auto bg-card/90 border border-emerald-500/30 rounded-3xl p-6 shadow-xl flex flex-col items-center text-center gap-4">
-        <div className="w-24 h-24 rounded-full p-1 bg-gradient-to-br from-emerald-400 to-sky-500 shadow-lg">
-          <img
-            src={avatarUrl}
-            alt={fullName}
-            className="w-full h-full rounded-full object-cover bg-[#0A0F1E]"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <h2 className="text-xl font-extrabold text-foreground">{fullName}</h2>
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-            {phone ? (
-              <span className="inline-flex items-center gap-1">
-                <Phone className="w-3 h-3 text-emerald-400" /> +91 {phone}
-              </span>
-            ) : null}
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-sky-400" /> {locationText}
-            </span>
+    <div className="max-w-6xl mx-auto flex flex-col gap-5 py-3">
+      {/* 1. Slim Top Greeting Strip (Pro Workspace Header Bar) */}
+      <div className="bg-card/90 border border-emerald-500/30 rounded-2xl p-4 sm:px-5 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-12 h-12 rounded-full p-0.5 bg-gradient-to-br from-emerald-400 to-sky-500 shrink-0">
+            <img
+              src={avatarUrl}
+              alt={fullName}
+              className="w-full h-full rounded-full object-cover bg-[#0A0F1E]"
+            />
           </div>
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-            <Sparkles className="w-3 h-3" /> {roleLabel}
-          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-extrabold text-foreground truncate">{fullName}</h2>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <Sparkles className="w-3 h-3" /> {roleLabel}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground mt-0.5">
+              {phone ? (
+                <span className="inline-flex items-center gap-1">
+                  <Phone className="w-3 h-3 text-emerald-400" /> +91 {phone}
+                </span>
+              ) : null}
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="w-3 h-3 text-sky-400" /> {locationText}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 w-full">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/profile"
-            className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition"
+            className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition"
           >
             <Pencil className="w-3.5 h-3.5" />
-            <span>{isTa ? 'சுயவிவரம் & புகைப்படம்' : 'Edit Profile & Photo'}</span>
+            <span>{isTa ? 'சுயவிவரம்' : 'Edit Profile'}</span>
           </Link>
           <Link
             href="/onboarding"
-            className="px-4 py-2.5 rounded-xl bg-muted hover:bg-muted/80 border border-border text-foreground font-bold text-xs flex items-center gap-1.5 transition"
+            className="px-3.5 py-2 rounded-xl bg-muted hover:bg-muted/80 border border-border text-foreground font-bold text-xs flex items-center gap-1.5 transition"
           >
             <RefreshCw className="w-3.5 h-3.5 text-sky-400" />
             <span>{isTa ? 'நிலை மாற்று' : 'Switch Mode'}</span>
@@ -289,7 +275,7 @@ export default function EducationDashboardPage() {
             <button
               type="button"
               onClick={() => setPreviewStudent((v) => !v)}
-              className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-xs flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-xs flex items-center gap-1.5 transition"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>
@@ -299,22 +285,27 @@ export default function EducationDashboardPage() {
                     : 'Back to Admin CRM'
                   : isTa
                     ? 'மாணவர் பார்வை'
-                    : 'Preview Student View'}
+                    : 'Preview Student'}
               </span>
             </button>
           ) : null}
         </div>
+      </div>
 
-        {/* Instant WhatsApp & Telegram Helper Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-3 border-t border-border/60 w-full">
+      {/* 2. Support Quick Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 bg-card/60 border border-border/70 rounded-2xl px-4 py-2.5">
+        <span className="text-xs font-semibold text-muted-foreground">
+          {isTa ? 'உடனடி கல்வி & சேர்க்கை உதவி:' : 'Need fast guidance for School, College or Exams?'}
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
           <a
             href="https://wa.me/916381029380?text=Hi%20AISOLOGY%20Helper%2C%20I%20need%20study%20%26%20admissions%20help."
             target="_blank"
             rel="noopener noreferrer"
-            className="px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center gap-1.5 transition"
+            className="px-3.5 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center gap-1.5 transition"
           >
             <MessageCircle className="w-3.5 h-3.5" />
-            <span>{isTa ? 'வாட்ஸ்அப் உதவி' : 'WhatsApp Helper'}</span>
+            <span>{isTa ? 'வாட்ஸ்அப்' : 'WhatsApp Helper'}</span>
           </a>
           <a
             href={
@@ -324,10 +315,10 @@ export default function EducationDashboardPage() {
             }
             target="_blank"
             rel="noopener noreferrer"
-            className="px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 font-bold text-xs flex items-center gap-1.5 transition"
+            className="px-3.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 font-bold text-xs flex items-center gap-1.5 transition"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>{isTa ? 'டெலிகிராம் உதவி' : 'Telegram Helper'}</span>
+            <span>{isTa ? 'டெலிகிராம்' : 'Telegram Helper'}</span>
           </a>
         </div>
       </div>

@@ -68,13 +68,13 @@ function refreshDashboardLanguageLabels() {
   const curMode = String(window._activeModeId || STATE.hub || 'student').toLowerCase();
   const isTa = STATE.lang === 'ta';
   const modeLabelMap = isTa
-    ? { student: 'மாணவர்', parent: 'பெற்றோர் / பாதுகாவலர்', educator: 'ஆசிரியர் / பயிற்சியாளர்', counselor: 'சேர்க்கை ஆலோசகர்' }
-    : { student: 'Learner', parent: 'Parent / Guardian', educator: 'Educator / Tutor', counselor: 'Admission Counselor' };
-  const roleTitle = modeLabelMap[curMode] || (isTa ? 'மாணவர்' : 'Learner');
+    ? { admin: '🛡️ நிர்வாக CRM', student: '🎓 மாணவர்', parent: '👪 பெற்றோர்', educator: '📘 ஆசிரியர்', counselor: '🧭 வழிகாட்டி' }
+    : { admin: '🛡️ Admin CRM', student: '🎓 Student', parent: '👪 Parent Tracker', educator: '📘 Teacher Studio', counselor: '🧭 Guidance Desk' };
+  const roleTitle = modeLabelMap[curMode] || (isTa ? '🎓 மாணவர்' : '🎓 Student');
   const pb = document.getElementById('profileActiveModeBadge');
   if (pb) pb.textContent = isTa ? `தற்போதைய நிலை: ${roleTitle}` : `Active Role: ${roleTitle}`;
   const dpm = document.getElementById('dashProfileMode');
-  if (dpm) dpm.textContent = `${roleTitle} · The Study of Super-Intelligence`;
+  if (dpm) dpm.textContent = roleTitle;
 }
 
 function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
@@ -265,7 +265,7 @@ function applyAuthenticatedSession(payload, opts = {}) {
   document.getElementById('btnUnlockTop')?.classList.add('hidden');
   document.getElementById('btnCmdKTop')?.classList.remove('hidden');
   document.getElementById('btnAdminAlertsNav')?.classList.remove('hidden');
-  document.getElementById('btnLogout')?.classList.remove('hidden');
+  document.getElementById('btnTopProfileMenu')?.classList.remove('hidden');
   document.getElementById('portalView')?.classList.add('hidden');
   document.getElementById('appView')?.classList.remove('hidden');
 
@@ -303,10 +303,28 @@ async function logoutSession() {
   document.getElementById('btnUnlockTop')?.classList.remove('hidden');
   document.getElementById('btnCmdKTop')?.classList.add('hidden');
   document.getElementById('btnAdminAlertsNav')?.classList.add('hidden');
+  document.getElementById('btnTopProfileMenu')?.classList.add('hidden');
+  document.getElementById('topProfileDropdown')?.classList.add('hidden');
   document.getElementById('globalAdminAlertBar')?.classList.add('hidden');
   if (_adminAlertPollTimer) { clearInterval(_adminAlertPollTimer); _adminAlertPollTimer = null; }
-  document.getElementById('btnLogout')?.classList.add('hidden');
   document.getElementById('btnPushNotifyModal')?.classList.add('hidden');
+}
+
+function toggleTopProfileMenu(ev) {
+  ev?.stopPropagation?.();
+  document.getElementById('topProfileDropdown')?.classList.toggle('hidden');
+}
+function closeTopProfileMenu() {
+  document.getElementById('topProfileDropdown')?.classList.add('hidden');
+}
+window.toggleTopProfileMenu = toggleTopProfileMenu;
+window.closeTopProfileMenu = closeTopProfileMenu;
+if (typeof document !== 'undefined' && !window._topProfOutsideHooked) {
+  window._topProfOutsideHooked = true;
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('btnTopProfileMenu');
+    if (wrap && !wrap.contains(e.target)) closeTopProfileMenu();
+  });
 }
 
 function isCurrentUserAdmin(h, activePhone) {
@@ -404,12 +422,19 @@ function renderProfileState(h) {
   }
   if (document.getElementById('uAvatar')) document.getElementById('uAvatar').src = profile.avatar_url || 'https://cdn.aisology.win/logo.png';
   if (document.getElementById('dashProfileAvatar')) document.getElementById('dashProfileAvatar').src = profile.avatar_url || 'https://cdn.aisology.win/logo.png';
+  if (document.getElementById('topNavAvatar')) document.getElementById('topNavAvatar').src = profile.avatar_url || 'https://cdn.aisology.win/logo.png';
+  if (document.getElementById('topNavName')) document.getElementById('topNavName').textContent = displayName.split(' ')[0] || 'Account';
+  if (document.getElementById('topDropFullName')) document.getElementById('topDropFullName').textContent = displayName;
   if (document.getElementById('dashProfileName')) document.getElementById('dashProfileName').textContent = displayName;
   if (document.getElementById('railAvatar')) document.getElementById('railAvatar').src = profile.avatar_url || 'https://cdn.aisology.win/logo.png';
   if (document.getElementById('railUserName')) document.getElementById('railUserName').textContent = displayName;
   const metaLocation = hasPin ? `📍 ${geo.district || ''} (${geo.pincode})` : (profile.full_address || profile.location || 'Tamil Nadu, India');
+  const metaJoined = [activePhone ? `@${activePhone}` : null, metaLocation].filter(Boolean).join(' · ');
   if (document.getElementById('dashProfileMeta')) {
-    document.getElementById('dashProfileMeta').textContent = [activePhone ? `@${activePhone}` : null, metaLocation].filter(Boolean).join(' · ');
+    document.getElementById('dashProfileMeta').textContent = metaJoined;
+  }
+  if (document.getElementById('topDropMeta')) {
+    document.getElementById('topDropMeta').textContent = metaJoined;
   }
   const clean10Phone = String(activePhone || '').replace(/\D/g, '').slice(-10);
   const tgHelp = document.getElementById('dashTgHelperBtn');
@@ -444,7 +469,11 @@ function renderProfileState(h) {
   document.getElementById('tab-admin')?.classList.toggle('hidden', !isAdmin);
   document.getElementById('dashAdminBtn')?.classList.toggle('hidden', !isAdmin);
 
-  const curMode = isAdmin ? 'admin' : String(h.effective_role_id || h.active_hub || STATE.hub || 'student').toLowerCase();
+  const curMode = (isAdmin && !window._adminPreviewStudentMode)
+    ? 'admin'
+    : (isAdmin && window._adminPreviewStudentMode)
+      ? 'student'
+      : String(h.effective_role_id || h.active_hub || STATE.hub || 'student').toLowerCase();
   window._activeModeId = curMode;
   renderRoleBasedHomeLayout(curMode, isAdmin);
   refreshDashboardLanguageLabels();
@@ -462,31 +491,27 @@ function renderRoleBasedHomeLayout(curMode, isAdmin = false) {
   const focusActions = document.getElementById('dashRoleFocusActions');
   const modePill = document.getElementById('dashProfileMode');
   const secHead = document.getElementById('dashRoleSectionHeading');
+  const adminBackBtn = document.getElementById('dashAdminPreviewBackBtn');
 
   const roleLabels = {
-    admin: '🛡️ Super Admin CRM · The Study of Super-Intelligence',
-    parent: '👪 Parent & Guardian Tracker · The Study of Super-Intelligence',
-    educator: '📘 Teacher / Coach Studio · The Study of Super-Intelligence',
-    counselor: '🧭 Admissions Counselor Desk · The Study of Super-Intelligence',
-    student: '🎓 Learner · The Study of Super-Intelligence',
+    admin: '🛡️ Admin CRM',
+    parent: '👪 Parent Tracker',
+    educator: '📘 Teacher Studio',
+    counselor: '🧭 Guidance Desk',
+    student: '🎓 Student',
   };
   if (modePill) modePill.textContent = roleLabels[mode] || roleLabels.student;
+  if (adminBackBtn) adminBackBtn.classList.toggle('hidden', !(isAdmin && window._adminPreviewStudentMode));
 
   if (journeyStrip) journeyStrip.classList.toggle('hidden', !isStudent);
-  if (pulseStrip) pulseStrip.classList.toggle('hidden', !isStudent);
+  if (pulseStrip) pulseStrip.classList.remove('hidden');
 
   if (focusCard) {
-    if (isStudent && !isAdmin) {
+    if (isStudent) {
       focusCard.classList.add('hidden');
     } else {
       focusCard.classList.remove('hidden');
-      if (isAdmin) {
-        if (focusTitle) focusTitle.textContent = '🛡️ Admin CRM Mode Active (Previewing User View)';
-        if (focusSub) focusSub.textContent = 'Return anytime to your full Course Builder, Test Builder & Users/Roles CRM.';
-        if (focusActions) {
-          focusActions.innerHTML = `<button type="button" class="btn btn-wa" style="padding:6px 12px;font-size:11.5px;" onclick="window._adminPreviewStudentMode=false;switchWorkspaceTileView('role_admin')">🏢 Back to Admin CRM →</button>`;
-        }
-      } else if (mode === 'parent') {
+      if (mode === 'parent') {
         if (focusTitle) focusTitle.textContent = '👪 Parent Tracker & Weekly Progress Report';
         if (focusSub) focusSub.textContent = 'Monitor child daily study hours, test accuracy & share Sunday reports via ₹0 Telegram or WhatsApp.';
         if (focusActions) {

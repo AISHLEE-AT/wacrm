@@ -201,7 +201,6 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
     final int currentIndex = _calculateSelectedIndex(context);
     final String location = GoRouterState.of(context).matchedLocation;
     final bool isTa = ref.watch(appLangProvider) == 'ta';
-    final bool isHome = location == '/home' || location == '/dashboard';
 
     String? moduleLabel;
     IconData? moduleIcon;
@@ -242,99 +241,70 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
               child: Row(
                 children: [
                   Expanded(
-                    child: isHome
-                        ? Align(
-                            alignment: Alignment.centerLeft,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF132238),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: const Color(0xFF10B981).withValues(alpha: 0.32),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(LucideIcons.house, color: Color(0xFF34D399), size: 12),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    isTa ? 'படிப்பு முகப்பு' : 'Study Home',
-                                    style: const TextStyle(
-                                      color: Color(0xFFE2E8F0),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        : Row(
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.asset('assets/icon/app_icon.png', width: 30, height: 30, fit: BoxFit.cover),
+                        ),
+                        const SizedBox(width: 8),
+                        const Flexible(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: Image.asset('assets/icon/app_icon.png', width: 30, height: 30, fit: BoxFit.cover),
-                              ),
-                              const SizedBox(width: 8),
-                              const Flexible(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'AISOLOGY',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 15.5,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.white,
-                                        letterSpacing: 0.4,
-                                        height: 1.05,
-                                      ),
-                                    ),
-                                    Text(
-                                      'The Study of Super-Intelligence',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 8.2,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF34D399),
-                                        letterSpacing: 0.15,
-                                      ),
-                                    ),
-                                  ],
+                              Text(
+                                'AISOLOGY',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                  letterSpacing: 0.4,
+                                  height: 1.05,
                                 ),
                               ),
-                              if (moduleLabel != null) ...[
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF1E293B),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: const Color(0xFF334155)),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (moduleIcon != null) ...[
-                                        Icon(moduleIcon, color: const Color(0xFF38BDF8), size: 11),
-                                        const SizedBox(width: 3),
-                                      ],
-                                      Text(
-                                        moduleLabel,
-                                        style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 10, fontWeight: FontWeight.bold),
-                                      ),
-                                    ],
-                                  ),
+                              Text(
+                                'The Study of Super-Intelligence',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 8.2,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF34D399),
+                                  letterSpacing: 0.15,
                                 ),
-                              ],
+                              ),
                             ],
                           ),
+                        ),
+                        if (moduleLabel != null) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1E293B),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFF334155)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (moduleIcon != null) ...[
+                                  Icon(moduleIcon, color: const Color(0xFF38BDF8), size: 11),
+                                  const SizedBox(width: 3),
+                                ],
+                                Text(
+                                  moduleLabel,
+                                  style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 10, fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                   const SizedBox(width: 6),
                   Row(
