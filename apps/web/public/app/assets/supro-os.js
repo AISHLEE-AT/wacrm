@@ -2544,10 +2544,16 @@ function renderAdminTestoCards() {
   if (!box) return;
   box.innerHTML = (_admTestoState.slots || []).map((s) => {
     const h = Number(s.hour_number);
+    const isStrict = s.strict_cbt !== false;
+    const isFs = s.enforce_fullscreen !== false;
+    const isCopy = s.block_copy_paste !== false;
+    const isTab = s.track_tab_switches !== false;
+    const isShufQ = s.shuffle_questions !== false;
+    const isShufO = s.shuffle_options !== false;
     return `
       <div class="list-row" style="cursor:default;padding:12px;">
         <div class="between" style="gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-          <strong style="font-size:13px;">📝 Hour ${h}/8 · ${esc(s.slot_time)} ${s.has_custom_questions ? `<span class="badge ok" style="font-size:10px;">☁️ ${Number(s.question_count)} Qs Live</span>` : '<span class="badge info" style="font-size:10px;">Bank Fallback</span>'}</strong>
+          <strong style="font-size:13px;">📝 Hour ${h}/8 · ${esc(s.slot_time)} ${s.has_custom_questions ? `<span class="badge ok" style="font-size:10px;">☁️ ${Number(s.question_count)} Qs Live</span>` : '<span class="badge info" style="font-size:10px;">Bank Fallback</span>'} ${isStrict ? '<span class="badge amber" style="font-size:10px;">🔒 Strict</span>' : '<span class="badge info" style="font-size:10px;">🔓 Open</span>'}</strong>
           <button type="button" class="btn btn-blue" style="padding:4px 9px;font-size:11px;" id="admTestoAiBtn_${h}" onclick="aiGenerateAdminTestoHour(${h})">✨ AI Create CBT (Gemini)</button>
         </div>
         <div class="row" style="gap:6px;margin-bottom:6px;">
@@ -2556,11 +2562,19 @@ function renderAdminTestoCards() {
         </div>
         <input id="admTestoScope_${h}" type="text" value="${esc(s.syllabus_scope || '')}" placeholder="Syllabus scope / topic" style="margin-bottom:6px;font-size:11.5px;" />
         <div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap;">
-          <label style="font-size:10.5px;">Mins <input id="admTestoMin_${h}" type="number" min="5" max="180" value="${Number(s.duration_minutes || 20)}" style="width:54px;padding:3px;" /></label>
-          <label style="font-size:10.5px;">+Mark <input id="admTestoPos_${h}" type="number" step="0.25" value="${Number(s.positive_mark || 1)}" style="width:54px;padding:3px;" /></label>
-          <label style="font-size:10.5px;">-Neg <input id="admTestoNeg_${h}" type="number" step="0.25" value="${Number(s.negative_mark || 0)}" style="width:54px;padding:3px;" /></label>
-          <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;"><input id="admTestoStrict_${h}" type="checkbox" ${s.strict_cbt !== false ? 'checked' : ''} /> Strict CBT</label>
-          <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;"><input id="admTestoCalc_${h}" type="checkbox" ${s.allow_calculator ? 'checked' : ''} /> Calc</label>
+          <label style="font-size:10.5px;">Mins <input id="admTestoMin_${h}" type="number" min="3" max="180" value="${Number(s.duration_minutes || 20)}" style="width:52px;padding:3px;" /></label>
+          <label style="font-size:10.5px;">+Mark <input id="admTestoPos_${h}" type="number" step="0.25" value="${Number(s.positive_mark || 1)}" style="width:50px;padding:3px;" /></label>
+          <label style="font-size:10.5px;">-Neg <input id="admTestoNeg_${h}" type="number" step="0.25" value="${Number(s.negative_mark || 0)}" style="width:50px;padding:3px;" /></label>
+          <label style="font-size:10.5px;">MaxViol <input id="admTestoMaxViol_${h}" type="number" min="0" max="15" value="${Number(s.max_violations ?? (isStrict ? 3 : 0))}" style="width:46px;padding:3px;" /></label>
+          <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;"><input id="admTestoCalc_${h}" type="checkbox" ${s.allow_calculator ? 'checked' : ''} /> 🧮 Calc</label>
+        </div>
+        <div class="row" style="gap:8px;margin-bottom:6px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,.5);border:1px solid var(--line);flex-wrap:wrap;">
+          <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;font-weight:700;color:${isStrict ? '#fde68a' : '#7dd3fc'};"><input id="admTestoStrict_${h}" type="checkbox" ${isStrict ? 'checked' : ''} onchange="toggleAdminTestoMasterSecurity(${h}, this.checked)" /> 🔒 Strict Security</label>
+          <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;"><input id="admTestoFs_${h}" type="checkbox" ${isFs ? 'checked' : ''} onchange="syncAdminTestoStrictCheckbox(${h})" /> ⛶ Fullscrn Lock</label>
+          <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;"><input id="admTestoCopy_${h}" type="checkbox" ${isCopy ? 'checked' : ''} onchange="syncAdminTestoStrictCheckbox(${h})" /> 🚫 Block Copy</label>
+          <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;"><input id="admTestoTab_${h}" type="checkbox" ${isTab ? 'checked' : ''} onchange="syncAdminTestoStrictCheckbox(${h})" /> 👁️ Tab Auto-Submit</label>
+          <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;"><input id="admTestoShufQ_${h}" type="checkbox" ${isShufQ ? 'checked' : ''} /> 🔀 Shuf Q</label>
+          <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;"><input id="admTestoShufO_${h}" type="checkbox" ${isShufO ? 'checked' : ''} /> 🎲 Shuf Opt</label>
         </div>
         <label style="font-size:11px;">🎥 Exam Explainer / Solution YouTube Link</label>
         <div class="row" style="gap:5px;margin-bottom:8px;">
@@ -2593,10 +2607,101 @@ function previewAdminVideoUrl(url, title) {
   mountCleanEduYoutubePlayer(vid, 0).catch(() => {});
 }
 
+function toggleAdminTestoMasterSecurity(h, checked) {
+  const isStrict = Boolean(checked);
+  ['Fs', 'Copy', 'Tab'].forEach((k) => {
+    const el = document.getElementById(`admTesto${k}_${h}`);
+    if (el) el.checked = isStrict;
+  });
+  const mv = document.getElementById(`admTestoMaxViol_${h}`);
+  if (mv) mv.value = isStrict ? String(Math.max(1, Number(mv.value || 3))) : '0';
+}
+
+function syncAdminTestoStrictCheckbox(h) {
+  const fs = Boolean(document.getElementById(`admTestoFs_${h}`)?.checked);
+  const cp = Boolean(document.getElementById(`admTestoCopy_${h}`)?.checked);
+  const tb = Boolean(document.getElementById(`admTestoTab_${h}`)?.checked);
+  const master = document.getElementById(`admTestoStrict_${h}`);
+  const mv = document.getElementById(`admTestoMaxViol_${h}`);
+  const anyStrict = fs || cp || tb;
+  if (master) master.checked = anyStrict;
+  if (mv) mv.value = anyStrict ? String(Math.max(1, Number(mv.value || 3))) : '0';
+}
+
+function readAdminTestoHourSecurityPayload(h) {
+  const strictCbt = Boolean(document.getElementById(`admTestoStrict_${h}`)?.checked);
+  return {
+    durationMinutes: Number(document.getElementById(`admTestoMin_${h}`)?.value || 20),
+    positiveMark: Number(document.getElementById(`admTestoPos_${h}`)?.value || 1),
+    negativeMark: Number(document.getElementById(`admTestoNeg_${h}`)?.value || 0),
+    strictCbt,
+    enforceFullscreen: Boolean(document.getElementById(`admTestoFs_${h}`)?.checked),
+    blockCopyPaste: Boolean(document.getElementById(`admTestoCopy_${h}`)?.checked),
+    trackTabSwitches: Boolean(document.getElementById(`admTestoTab_${h}`)?.checked),
+    shuffleQuestions: Boolean(document.getElementById(`admTestoShufQ_${h}`)?.checked),
+    shuffleOptions: Boolean(document.getElementById(`admTestoShufO_${h}`)?.checked),
+    allowCalculator: Boolean(document.getElementById(`admTestoCalc_${h}`)?.checked),
+    maxViolations: strictCbt ? Math.max(1, Number(document.getElementById(`admTestoMaxViol_${h}`)?.value || 3)) : 0,
+  };
+}
+
+async function applyAdminTestoSecurityPreset(preset) {
+  const slots = _admTestoState.slots || [];
+  if (!slots.length) return;
+  const presets = {
+    open_practice: { strict: false, fs: false, copy: false, tab: false, mv: 0, calc: true, shufQ: false, shufO: false },
+    board_standard: { strict: true, fs: true, copy: true, tab: true, mv: 5, calc: false, shufQ: true, shufO: true },
+    banking_strict: { strict: true, fs: true, copy: true, tab: true, mv: 3, calc: true, shufQ: true, shufO: true },
+  };
+  const cfg = presets[preset] || presets.board_standard;
+  slots.forEach((s) => {
+    const h = Number(s.hour_number);
+    const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v; };
+    setChk(`admTestoStrict_${h}`, cfg.strict);
+    setChk(`admTestoFs_${h}`, cfg.fs);
+    setChk(`admTestoCopy_${h}`, cfg.copy);
+    setChk(`admTestoTab_${h}`, cfg.tab);
+    setChk(`admTestoShufQ_${h}`, cfg.shufQ);
+    setChk(`admTestoShufO_${h}`, cfg.shufO);
+    setChk(`admTestoCalc_${h}`, cfg.calc);
+    const mv = document.getElementById(`admTestoMaxViol_${h}`);
+    if (mv) mv.value = String(cfg.mv);
+  });
+  try {
+    await Promise.all(
+      slots.map((s) => {
+        const h = Number(s.hour_number);
+        const sec = readAdminTestoHourSecurityPayload(h);
+        return api('/api/testo/admin/day-plan/save', {
+          method: 'POST',
+          body: JSON.stringify({
+            track: _admTestoState.track,
+            board: _admTestoState.board,
+            dayNumber: _admTestoState.day,
+            hourNumber: h,
+            examTitle: document.getElementById(`admTestoTitle_${h}`)?.value?.trim() || s.exam_title,
+            subject: document.getElementById(`admTestoSubj_${h}`)?.value?.trim() || s.subject || 'General',
+            syllabusScope: document.getElementById(`admTestoScope_${h}`)?.value?.trim() || s.syllabus_scope || '',
+            ...sec,
+            youtubeUrl: document.getElementById(`admTestoYt_${h}`)?.value?.trim() || s.youtube_url || '',
+            questions: s.questions || [],
+            updatedBy: STATE.phone || 'admin',
+          }),
+        });
+      })
+    );
+    (window.suproToast || window.alert)(`✅ Applied & Published '${preset}' security policy across all 8 Hours for Day ${_admTestoState.day}!`);
+    await loadAdminTestoStudio();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message || 'Preset update failed', true);
+  }
+}
+
 async function aiGenerateAdminTestoHour(h) {
   const btn = document.getElementById(`admTestoAiBtn_${h}`);
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Gemini...'; }
   try {
+    const sec = readAdminTestoHourSecurityPayload(h);
     const res = await api('/api/testo/admin/day-plan/ai-generate', {
       method: 'POST',
       timeoutMs: 32000,
@@ -2609,6 +2714,7 @@ async function aiGenerateAdminTestoHour(h) {
         topicTitle: document.getElementById(`admTestoScope_${h}`)?.value?.trim() || document.getElementById(`admTestoTitle_${h}`)?.value?.trim() || '',
         youtubeUrl: document.getElementById(`admTestoYt_${h}`)?.value?.trim() || '',
         questionCount: 10,
+        ...sec,
         phone: STATE.phone || '',
         autoPublish: true,
       }),
@@ -2625,6 +2731,7 @@ async function aiGenerateAdminTestoHour(h) {
 async function saveAdminTestoHour(h) {
   try {
     const existing = (_admTestoState.slots || []).find((x) => Number(x.hour_number) === Number(h)) || {};
+    const sec = readAdminTestoHourSecurityPayload(h);
     await api('/api/testo/admin/day-plan/save', {
       method: 'POST',
       body: JSON.stringify({
@@ -2635,11 +2742,7 @@ async function saveAdminTestoHour(h) {
         examTitle: document.getElementById(`admTestoTitle_${h}`)?.value?.trim() || existing.exam_title,
         subject: document.getElementById(`admTestoSubj_${h}`)?.value?.trim() || existing.subject || 'General',
         syllabusScope: document.getElementById(`admTestoScope_${h}`)?.value?.trim() || '',
-        durationMinutes: Number(document.getElementById(`admTestoMin_${h}`)?.value || 20),
-        positiveMark: Number(document.getElementById(`admTestoPos_${h}`)?.value || 1),
-        negativeMark: Number(document.getElementById(`admTestoNeg_${h}`)?.value || 0),
-        strictCbt: Boolean(document.getElementById(`admTestoStrict_${h}`)?.checked),
-        allowCalculator: Boolean(document.getElementById(`admTestoCalc_${h}`)?.checked),
+        ...sec,
         youtubeUrl: document.getElementById(`admTestoYt_${h}`)?.value?.trim() || '',
         questions: existing.questions || [],
         updatedBy: STATE.phone || 'admin',
@@ -2725,12 +2828,12 @@ async function loadTestoDailyCbtSchedule() {
           <div class="list-row" style="cursor:default;padding:12px;${s.is_admin_published ? 'border-color:rgba(16,185,129,.45);' : ''}">
             <div class="between" style="gap:4px;margin-bottom:4px;">
               <strong style="font-size:12.5px;">⏰ Hour ${s.hour_number}/8 · ${esc(s.slot_time)}</strong>
-              ${s.has_custom_questions ? '<span class="badge ok" style="font-size:10px;">☁️ Admin CBT</span>' : '<span class="badge info" style="font-size:10px;">QBank CBT</span>'}
+              <span>${s.has_custom_questions ? '<span class="badge ok" style="font-size:10px;">☁️ Admin CBT</span>' : '<span class="badge info" style="font-size:10px;">QBank CBT</span>'} ${s.strict_cbt !== false ? '<span class="badge amber" style="font-size:10px;">🔒 Strict</span>' : '<span class="badge info" style="font-size:10px;">🔓 Open</span>'}</span>
             </div>
             <h4 style="margin:2px 0;font-size:13.5px;">${esc(s.exam_title)}</h4>
-            <p class="sub" style="margin:0 0 8px;font-size:11.5px;">${esc(s.subject)} · ${Number(s.question_count)} Qs · ${Number(s.duration_minutes)}m · 🛡️ ${s.strict_cbt ? 'Strict Proctoring' : 'Standard'}</p>
+            <p class="sub" style="margin:0 0 8px;font-size:11.5px;">${esc(s.subject)} · ${Number(s.question_count)} Qs · ${Number(s.duration_minutes)}m · ${s.strict_cbt !== false ? '🛡️ Strict Proctored CBT' : '🔓 Open Practice Mode'}</p>
             <div class="row" style="gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-wa" style="padding:5px 11px;font-size:11.5px;" onclick="launchSecureCbtBriefing(${Number(day)}, ${Number(s.hour_number)}, ${JSON.stringify(s.subject || '')})">🛡️ Start Secure CBT →</button>
+              <button type="button" class="btn btn-wa" style="padding:5px 11px;font-size:11.5px;" onclick="launchSecureCbtBriefing(${Number(day)}, ${Number(s.hour_number)}, ${JSON.stringify(s.subject || '')})">${s.strict_cbt !== false ? '🛡️ Start Secure CBT →' : '📝 Start Practice CBT →'}</button>
               ${hasYt ? `<button type="button" class="chip-btn" style="padding:5px 9px;font-size:11.5px;border-color:rgba(244,63,94,.4);color:#fda4af;" onclick="previewAdminVideoUrl(${JSON.stringify(s.youtube_url)}, ${JSON.stringify(`Hour ${s.hour_number} Solution: ${s.exam_title}`)})">🎥 Video Solution</button>` : ''}
             </div>
           </div>
@@ -2755,6 +2858,10 @@ const _secCbt = {
   timerHandle: null,
   violations: 0,
   maxViolations: 3,
+  strictCbt: true,
+  enforceFullscreen: true,
+  blockCopyPaste: true,
+  trackTabSwitches: true,
   proctorBound: false,
   scratchText: '',
   calcExpr: '',
@@ -2764,20 +2871,29 @@ const _secCbt = {
 function openSecureCbtModalWithData(startPayload) {
   const modal = document.getElementById('modalSecureCbt');
   if (!modal) return;
+  const ex = startPayload.exam || {};
+  const secObj = ex.security || {};
   _secCbt.token = startPayload.session_token;
-  _secCbt.exam = startPayload.exam;
+  _secCbt.exam = ex;
   _secCbt.questions = startPayload.questions || [];
   _secCbt.idx = 0;
   _secCbt.responses = {};
   _secCbt.questions.forEach((_, i) => {
     _secCbt.responses[i] = { answer: '', status: i === 0 ? 'NOT_ANSWERED' : 'NOT_VISITED', time_ms: 0, changed: false };
   });
-  _secCbt.timeLeft = Number(startPayload.exam?.duration_seconds || 900);
+  _secCbt.timeLeft = Number(ex.duration_seconds || 900);
   _secCbt.violations = 0;
-  _secCbt.maxViolations = Number(startPayload.exam?.max_violations || 3);
+  _secCbt.strictCbt = ex.strict_cbt !== undefined ? Boolean(ex.strict_cbt) : true;
+  _secCbt.enforceFullscreen = _secCbt.strictCbt && Boolean(secObj.enforce_fullscreen ?? ex.enforce_fullscreen ?? true);
+  _secCbt.blockCopyPaste = _secCbt.strictCbt && Boolean(secObj.block_copy_paste ?? ex.block_copy_paste ?? true);
+  _secCbt.trackTabSwitches = _secCbt.strictCbt && Boolean(secObj.track_tab_switches ?? ex.track_tab_switches ?? true);
+  _secCbt.maxViolations = _secCbt.strictCbt ? Number(ex.max_violations || 3) : 0;
   _secCbt.submitted = false;
   _secCbt.activeSection = 'ALL';
   _secCbt.lang = STATE.lang === 'ta' ? 'ta' : 'en';
+
+  const box = document.getElementById('modalSecureCbtBox');
+  if (box) box.style.userSelect = _secCbt.blockCopyPaste ? 'none' : 'text';
 
   modal.classList.remove('hidden');
   renderSecureCbtInstructions();
@@ -2815,11 +2931,15 @@ function renderSecureCbtInstructions() {
   const ex = _secCbt.exam || {};
   if (!body) return;
   const instList = Array.isArray(ex.instructions) ? ex.instructions : [];
+  const isStrict = _secCbt.strictCbt;
+  const declText = isStrict && _secCbt.trackTabSwitches
+    ? `I have read all instructions. Active security checks (${[_secCbt.enforceFullscreen ? 'Fullscreen' : '', _secCbt.blockCopyPaste ? 'Anti-Copy' : '', _secCbt.trackTabSwitches ? `Tab-Switch Auto-Submit after ${Number(_secCbt.maxViolations || 3)} violations` : ''].filter(Boolean).join(', ')}) apply.`
+    : 'I have read all instructions. This assessment runs in Open Practice Mode (proctoring lock disabled) so learners can practice comfortably.';
   body.innerHTML = `
     <div class="between" style="gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px;">
       <div>
-        <span class="ver-pill">BANKING / NTA PROCTORED CBT BRIEFING</span>
-        <h3 style="margin:6px 0 2px;">${esc(ex.exam_title || 'Secure CBT Exam')}</h3>
+        <span class="ver-pill">${isStrict ? 'BANKING / NTA PROCTORED CBT BRIEFING' : 'OPEN PRACTICE CBT BRIEFING (PROCTORING OFF)'}</span>
+        <h3 style="margin:6px 0 2px;">${esc(ex.exam_title || 'CBT Exam')}</h3>
         <p class="sub" style="margin:0;">${esc(ex.track_label || '')} (${esc(ex.board || '')}) · Day ${Number(ex.day_number || 1)} Hour ${Number(ex.hour_number || 1)}</p>
       </div>
       <button type="button" class="chip-btn" onclick="closeSecureCbtModal()">✕ Cancel</button>
@@ -2828,30 +2948,30 @@ function renderSecureCbtInstructions() {
       <div class="goal-stat-pill"><small>Questions</small><strong>${Number(ex.total_questions || 0)}</strong></div>
       <div class="goal-stat-pill"><small>Duration</small><strong>${Math.round(Number(ex.duration_seconds || 900) / 60)} Mins</strong></div>
       <div class="goal-stat-pill"><small>Marking</small><strong>+${Number(ex.positive_mark || 1)} / -${Number(ex.negative_mark || 0)}</strong></div>
-      <div class="goal-stat-pill"><small>Tab-Switch Limit</small><strong style="color:#fda4af;">${Number(ex.max_violations || 3)} Max</strong></div>
+      <div class="goal-stat-pill"><small>Security Mode</small><strong style="color:${isStrict ? '#fda4af' : '#7dd3fc'};">${isStrict && _secCbt.trackTabSwitches ? `${Number(_secCbt.maxViolations || 3)} Max Viol` : 'Open (No Lock)'}</strong></div>
     </div>
     <div class="list-row" style="cursor:default;margin-bottom:10px;">
       <h4 style="margin-top:0;">General Instructions &amp; CBT Security Protocol</h4>
       <ul style="margin:6px 0 0 18px;line-height:1.65;font-size:12.5px;">
         ${instList.map((t) => `<li>${esc(t)}</li>`).join('')}
-        <li>Option randomization &amp; server-side grading active (answer keys unlock only after submission).</li>
+        <li>Server-side grading active (answer keys unlock only after submission).</li>
         <li>Palette Legend: <span class="badge ok">Green = Answered</span> <span class="badge amber">Purple = Marked for Review</span> <span class="badge info">Purple+Dot = Answered &amp; Marked (Evaluated)</span></li>
       </ul>
     </div>
     <label style="display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.3);cursor:pointer;font-size:12.5px;margin-bottom:12px;">
       <input type="checkbox" id="cbtAgreeChk" onchange="document.getElementById('cbtBeginBtn').disabled=!this.checked" />
-      <span><strong>Declaration:</strong> I have read all instructions. I understand copy/paste, DevTools, and tab-switching are monitored and ${Number(ex.max_violations || 3)} violations will auto-submit my exam.</span>
+      <span><strong>Declaration:</strong> ${esc(declText)}</span>
     </label>
     <div class="between" style="gap:8px;flex-wrap:wrap;">
       ${ex.youtube_url ? `<button type="button" class="chip-btn" onclick="previewAdminVideoUrl(${JSON.stringify(ex.youtube_url)}, 'Pre-Exam Guidance Video')">🎥 Watch Pre-Exam Video</button>` : '<span></span>'}
-      <button type="button" class="btn btn-wa" id="cbtBeginBtn" disabled onclick="beginActiveSecureCbt()">🚀 Enter Fullscreen &amp; Start CBT →</button>
+      <button type="button" class="btn btn-wa" id="cbtBeginBtn" disabled onclick="beginActiveSecureCbt()">${_secCbt.enforceFullscreen ? '🚀 Enter Fullscreen &amp; Start CBT →' : '📝 Start Open Practice CBT →'}</button>
     </div>
   `;
 }
 
 function beginActiveSecureCbt() {
   const box = document.getElementById('modalSecureCbtBox');
-  if (box && box.requestFullscreen && _secCbt.exam?.strict_cbt) {
+  if (box && box.requestFullscreen && _secCbt.enforceFullscreen) {
     box.requestFullscreen().catch(() => {});
   }
   _secCbt.qEnteredAt = Date.now();
@@ -2887,7 +3007,7 @@ function syncCbtHeartbeat() {
 }
 
 async function handleCbtViolationEvent(type, detail) {
-  if (_secCbt.submitted || !_secCbt.token || !_secCbt.exam?.strict_cbt) return;
+  if (_secCbt.submitted || !_secCbt.token || !_secCbt.strictCbt || !_secCbt.trackTabSwitches) return;
   _secCbt.violations += 1;
   const badge = document.getElementById('secCbtViolBadge');
   if (badge) {
@@ -2903,44 +3023,53 @@ async function handleCbtViolationEvent(type, detail) {
     method: 'POST',
     body: JSON.stringify({ session_token: _secCbt.token, violation_type: type, detail }),
   }).catch(() => null);
-  if (res?.should_auto_submit || _secCbt.violations >= _secCbt.maxViolations) {
+  if (res?.should_auto_submit || (_secCbt.maxViolations > 0 && _secCbt.violations >= _secCbt.maxViolations)) {
     finalizeSecureCbt('violation_auto_submit');
   }
 }
 
 function attachCbtProctoringListeners() {
   if (_secCbt.proctorBound) return;
+  if (!_secCbt.strictCbt && !_secCbt.blockCopyPaste) return;
   _secCbt.proctorBound = true;
-  window._secCbtVisHandler = () => {
-    if (document.hidden && !_secCbt.submitted) handleCbtViolationEvent('tab_switch', 'Document hidden');
-  };
-  window._secCbtBlurHandler = () => {
-    if (!_secCbt.submitted) handleCbtViolationEvent('window_blur', 'Lost focus');
-  };
-  window._secCbtKeyHandler = (e) => {
-    if (_secCbt.submitted) return;
-    if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'u', 'p', 's'].includes(String(e.key || '').toLowerCase())) {
-      e.preventDefault();
-      handleCbtViolationEvent('copy_shortcut_blocked', e.key);
-    } else if (e.key === 'F12' || e.key === 'PrintScreen') {
-      e.preventDefault();
-      handleCbtViolationEvent('restricted_key', e.key);
-    }
-  };
-  window._secCbtCtxHandler = (e) => { if (!_secCbt.submitted) e.preventDefault(); };
-  document.addEventListener('visibilitychange', window._secCbtVisHandler);
-  window.addEventListener('blur', window._secCbtBlurHandler);
-  document.addEventListener('keydown', window._secCbtKeyHandler, true);
-  document.addEventListener('contextmenu', window._secCbtCtxHandler, true);
+  if (_secCbt.strictCbt && _secCbt.trackTabSwitches) {
+    window._secCbtVisHandler = () => {
+      if (document.hidden && !_secCbt.submitted) handleCbtViolationEvent('tab_switch', 'Document hidden');
+    };
+    window._secCbtBlurHandler = () => {
+      if (!_secCbt.submitted) handleCbtViolationEvent('window_blur', 'Lost focus');
+    };
+    document.addEventListener('visibilitychange', window._secCbtVisHandler);
+    window.addEventListener('blur', window._secCbtBlurHandler);
+  }
+  if (_secCbt.blockCopyPaste) {
+    window._secCbtKeyHandler = (e) => {
+      if (_secCbt.submitted) return;
+      if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'u', 'p', 's'].includes(String(e.key || '').toLowerCase())) {
+        e.preventDefault();
+        if (_secCbt.trackTabSwitches) handleCbtViolationEvent('copy_shortcut_blocked', e.key);
+      } else if (e.key === 'F12' || e.key === 'PrintScreen') {
+        e.preventDefault();
+        if (_secCbt.trackTabSwitches) handleCbtViolationEvent('restricted_key', e.key);
+      }
+    };
+    window._secCbtCtxHandler = (e) => { if (!_secCbt.submitted) e.preventDefault(); };
+    document.addEventListener('keydown', window._secCbtKeyHandler, true);
+    document.addEventListener('contextmenu', window._secCbtCtxHandler, true);
+  }
 }
 
 function detachCbtProctoringListeners() {
   if (!_secCbt.proctorBound) return;
   _secCbt.proctorBound = false;
-  document.removeEventListener('visibilitychange', window._secCbtVisHandler);
-  window.removeEventListener('blur', window._secCbtBlurHandler);
-  document.removeEventListener('keydown', window._secCbtKeyHandler, true);
-  document.removeEventListener('contextmenu', window._secCbtCtxHandler, true);
+  if (window._secCbtVisHandler) document.removeEventListener('visibilitychange', window._secCbtVisHandler);
+  if (window._secCbtBlurHandler) window.removeEventListener('blur', window._secCbtBlurHandler);
+  if (window._secCbtKeyHandler) document.removeEventListener('keydown', window._secCbtKeyHandler, true);
+  if (window._secCbtCtxHandler) document.removeEventListener('contextmenu', window._secCbtCtxHandler, true);
+  window._secCbtVisHandler = null;
+  window._secCbtBlurHandler = null;
+  window._secCbtKeyHandler = null;
+  window._secCbtCtxHandler = null;
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
 }
 
@@ -2971,7 +3100,9 @@ function renderActiveSecureCbtScreen() {
     <div class="between" style="gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line);">
       <div class="row" style="gap:6px;flex-wrap:wrap;">
         <span class="badge ok">${esc(ex.exam_title)}</span>
-        <span class="badge amber" id="secCbtViolBadge">🛡️ Violations: ${_secCbt.violations}/${_secCbt.maxViolations}</span>
+        ${_secCbt.strictCbt && _secCbt.trackTabSwitches
+          ? `<span class="badge amber" id="secCbtViolBadge">🛡️ Violations: ${_secCbt.violations}/${_secCbt.maxViolations}</span>`
+          : `<span class="badge info" id="secCbtViolBadge">${_secCbt.strictCbt ? '🛡️ Guarded Mode' : '🔓 Open Practice'}</span>`}
       </div>
       <div class="row" style="gap:6px;flex-wrap:wrap;">
         <span class="badge info mono" style="font-size:13px;">⏳ <strong id="secCbtTimer">${fmtEduTime(_secCbt.timeLeft)}</strong></span>
@@ -3116,7 +3247,7 @@ function renderSecureCbtScorecard(out) {
   body.innerHTML = `
     <div class="between" style="gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px;">
       <div>
-        <span class="badge ${s.proctor_status === 'verified_clean' ? 'ok' : 'amber'}">${s.proctor_status === 'verified_clean' ? '🛡️ Verified Clean CBT (0 Violations)' : `⚠️ Proctored Flag (${Number(s.violation_count || 0)} Violation)`}</span>
+        <span class="badge ${s.proctor_status === 'open_practice' ? 'info' : s.proctor_status === 'verified_clean' ? 'ok' : 'amber'}">${s.proctor_status === 'open_practice' ? '📘 Open Practice Attempt (Proctoring Off)' : s.proctor_status === 'verified_clean' ? '🛡️ Verified Clean CBT (0 Violations)' : `⚠️ Proctored Flag (${Number(s.violation_count || 0)} Violation)`}</span>
         <h3 style="margin:6px 0 2px;">🏆 ${esc(s.exam_title || 'CBT Scorecard')}</h3>
       </div>
       <button type="button" class="btn btn-wa" onclick="closeSecureCbtModal()">Done &amp; Return</button>
@@ -3167,6 +3298,9 @@ window.setAdminDayPreset = setAdminDayPreset;
 window.openAdminTestoTelegramCommand = openAdminTestoTelegramCommand;
 window.triggerAdminTestoMissingAlertUi = triggerAdminTestoMissingAlertUi;
 window.loadAdminTestoStudio = loadAdminTestoStudio;
+window.toggleAdminTestoMasterSecurity = toggleAdminTestoMasterSecurity;
+window.syncAdminTestoStrictCheckbox = syncAdminTestoStrictCheckbox;
+window.applyAdminTestoSecurityPreset = applyAdminTestoSecurityPreset;
 window.aiGenerateAdminTestoHour = aiGenerateAdminTestoHour;
 window.saveAdminTestoHour = saveAdminTestoHour;
 window.previewAdminVideoUrl = previewAdminVideoUrl;

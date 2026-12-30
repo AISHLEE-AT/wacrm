@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS public.testo_course_day_exams (
   shuffle_questions BOOLEAN NOT NULL DEFAULT TRUE,
   shuffle_options BOOLEAN NOT NULL DEFAULT TRUE,
   allow_calculator BOOLEAN NOT NULL DEFAULT FALSE,
+  security_config JSONB NOT NULL DEFAULT '{}'::jsonb,
   youtube_url TEXT DEFAULT '',
   notes_url TEXT DEFAULT '',
   questions JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -138,6 +139,7 @@ CREATE TABLE IF NOT EXISTS public.testo_cbt_sessions (
   negative_mark NUMERIC(5, 2) NOT NULL DEFAULT 0.0,
   passing_pct INTEGER NOT NULL DEFAULT 40,
   allow_calculator BOOLEAN NOT NULL DEFAULT FALSE,
+  security_config JSONB NOT NULL DEFAULT '{}'::jsonb,
   youtube_url TEXT DEFAULT '',
   question_snapshot JSONB NOT NULL DEFAULT '[]'::jsonb,
   responses JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -149,6 +151,12 @@ CREATE TABLE IF NOT EXISTS public.testo_cbt_sessions (
   submitted_at TIMESTAMPTZ,
   score_summary JSONB NOT NULL DEFAULT '{}'::jsonb
 );
+
+ALTER TABLE IF EXISTS public.testo_course_day_exams
+  ADD COLUMN IF NOT EXISTS security_config JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+ALTER TABLE IF EXISTS public.testo_cbt_sessions
+  ADD COLUMN IF NOT EXISTS security_config JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 CREATE INDEX IF NOT EXISTS idx_testo_cbt_sessions_phone
   ON public.testo_cbt_sessions (user_phone, started_at DESC);

@@ -1688,6 +1688,7 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
         duration_minutes, positive_mark, negative_mark, passing_pct,
         strict_cbt, max_violations, shuffle_questions, shuffle_options,
         allow_calculator, youtube_url, notes_url, questionsJson, ai_generated, updated_by,
+        securityConfigJson,
       ] = params;
       const row = {
         course_id,
@@ -1715,6 +1716,7 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
         ai_generated: Boolean(ai_generated),
         updated_by,
         updated_at: new Date().toISOString(),
+        security_config: securityConfigJson ? JSON.parse(securityConfigJson) : {},
       };
       dayExamsDb.set(`${course_id}:${day_number}:${hour_number}`, row);
       return { rows: [row] };
@@ -1724,7 +1726,7 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
         session_token, user_phone, learner_key, user_name, course_id, track_key, school_board,
         day_number, hour_number, exam_title, strict_cbt, max_violations, duration_seconds,
         positive_mark, negative_mark, passing_pct, allow_calculator, youtube_url,
-        questionSnapshotJson, started_at, expires_at,
+        questionSnapshotJson, started_at, expires_at, securityConfigJson,
       ] = params;
       const row = {
         session_token, user_phone, learner_key, user_name, course_id, track_key, school_board,
@@ -1736,6 +1738,7 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
         question_snapshot: JSON.parse(questionSnapshotJson),
         responses: {}, violation_log: [], violation_count: 0,
         status: 'in_progress', started_at, expires_at, score_summary: {},
+        security_config: securityConfigJson ? JSON.parse(securityConfigJson) : {},
       };
       cbtSessionsDb.set(session_token, row);
       return { rows: [row] };
@@ -1891,7 +1894,90 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
     const schedAfter = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?track=banking&board=ALL&day=2`).then((r) => r.json());
     assert.strictEqual(schedAfter.slots[1].youtube_url, 'https://www.youtube.com/watch?v=testoHr2Vid');
 
-    console.log('✅ TestO Banking/NTA Secure CBT, Proctoring Lock, AI CBT Builder & Video Solution assertions passed!');
+    // 8. Lower-class default Open Practice Mode (LKG has strict_cbt=false, zero violation auto-submit, open_practice scorecard)
+    const lkgSched = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?track=lkg&board=TNSB&day=1`).then((r) => r.json());
+    assert.strictEqual(lkgSched.slots[0].strict_cbt, false);
+    assert.strictEqual(lkgSched.slots[0].enforce_fullscreen, false);
+    assert.strictEqual(lkgSched.slots[0].block_copy_paste, false);
+    assert.strictEqual(lkgSched.slots[0].track_tab_switches, false);
+
+    const lkgStart = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876543210', track: 'lkg', board: 'TNSB', dayNumber: 1, hourNumber: 1 }),
+    }).then((r) => r.json());
+    assert.strictEqual(lkgStart.exam.strict_cbt, false);
+    assert.strictEqual(lkgStart.exam.security.enforce_fullscreen, false);
+
+    const lkgViol = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/violation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_token: lkgStart.session_token, violation_type: 'tab_switch' }),
+    }).then((r) => r.json());
+    assert.strictEqual(lkgViol.proctoring_disabled, true);
+    assert.strictEqual(lkgViol.should_auto_submit, false);
+
+    const lkgSubmit = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_token: lkgStart.session_token, responses: {} }),
+    }).then((r) => r.json());
+    assert.strictEqual(lkgSubmit.score_summary.proctor_status, 'open_practice');
+
+    // 9. Admin overrides: (a) Disable security on Banking Day 2 Hour 3, (b) Enable partial security on Class 5 AI Generate, (c) Telegram tadm_sec: toggle
+    const bankingOpenSave = await fetch(`http://127.0.0.1:${port}/api/testo/admin/day-plan/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        track: 'banking',
+        board: 'ALL',
+        dayNumber: 2,
+        hourNumber: 3,
+        examTitle: 'Open Drill Hour 3',
+        subject: 'Speed Math',
+        strictCbt: false,
+        enforceFullscreen: false,
+        blockCopyPaste: false,
+        trackTabSwitches: false,
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(bankingOpenSave.success, true);
+    const bankingAfterOpen = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?track=banking&board=ALL&day=2`).then((r) => r.json());
+    assert.strictEqual(bankingAfterOpen.slots[2].strict_cbt, false);
+    assert.strictEqual(bankingAfterOpen.slots[0].strict_cbt, true);
+
+    const c5StrictAi = await fetch(`http://127.0.0.1:${port}/api/testo/admin/day-plan/ai-generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        track: 'class_5',
+        board: 'TNSB',
+        dayNumber: 1,
+        hourNumber: 1,
+        subject: 'Olympiad Math',
+        questionCount: 2,
+        strictCbt: true,
+        enforceFullscreen: true,
+        blockCopyPaste: true,
+        trackTabSwitches: false,
+        maxViolations: 4,
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(c5StrictAi.success, true);
+    const c5Sched = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?track=class_5&board=TNSB&day=1`).then((r) => r.json());
+    assert.strictEqual(c5Sched.slots[0].strict_cbt, true);
+    assert.strictEqual(c5Sched.slots[0].enforce_fullscreen, true);
+    assert.strictEqual(c5Sched.slots[0].block_copy_paste, true);
+    assert.strictEqual(c5Sched.slots[0].track_tab_switches, false);
+
+    const tgSecFlip = await handleTelegramUpdate({
+      update_id: 992003,
+      callback_query: { id: 'tcb_sec1', from: { id: 999888777 }, message: { chat: { id: 999888777 } }, data: 'tadm_sec:banking:ALL:2:3' },
+    });
+    assert.strictEqual(tgSecFlip.action, 'tg_testo_sec_toggled');
+    assert.strictEqual(tgSecFlip.strictCbt, true);
+
+    console.log('✅ TestO Banking/NTA Secure CBT, Configurable Security Toggles, Proctoring Lock, AI CBT Builder & Video Solution assertions passed!');
   } finally {
     pool.query = origQuery;
     axios.post = origAxiosPost;

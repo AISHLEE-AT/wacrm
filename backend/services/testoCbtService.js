@@ -79,6 +79,12 @@ function ensureTestoCbtSchema() {
           submitted_at TIMESTAMPTZ,
           score_summary JSONB NOT NULL DEFAULT '{}'::jsonb
         );
+
+        ALTER TABLE IF EXISTS public.testo_course_day_exams
+          ADD COLUMN IF NOT EXISTS security_config JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+        ALTER TABLE IF EXISTS public.testo_cbt_sessions
+          ADD COLUMN IF NOT EXISTS security_config JSONB NOT NULL DEFAULT '{}'::jsonb;
       `)
       .catch(() => {
         _testoSchemaPromise = null;
@@ -102,19 +108,24 @@ function getExamPatternForTrack(trackKey = 'class_10') {
   const k = String(trackKey || '').toLowerCase();
   if (['lkg', 'ukg', 'class_1', 'class_2', 'class_3', 'class_4', 'class_5'].includes(k)) {
     return {
-      patternName: 'Junior Star Friendly CBT',
+      patternName: 'Junior Friendly Open Practice CBT',
       positiveMark: 1,
       negativeMark: 0,
       defaultMinutes: 15,
       defaultCount: 10,
       passingPct: 40,
-      strictCbt: true,
+      strictCbt: false,
+      enforceFullscreen: false,
+      blockCopyPaste: false,
+      trackTabSwitches: false,
+      shuffleQuestions: false,
+      shuffleOptions: true,
       maxViolations: 5,
       allowCalculator: false,
       instructions: [
-        'Fun picture-style & bilingual multiple choice questions.',
+        'Junior Friendly Practice Test: Fullscreen lock & tab-switch auto-submit are OFF by default.',
         'No negative marks for wrong answers (+1 / 0).',
-        'Complete carefully without switching tabs or closing the test.',
+        'Answer calmly at your own pace and submit when finished.',
       ],
     };
   }
@@ -127,6 +138,11 @@ function getExamPatternForTrack(trackKey = 'class_10') {
       defaultCount: 15,
       passingPct: 50,
       strictCbt: true,
+      enforceFullscreen: true,
+      blockCopyPaste: true,
+      trackTabSwitches: true,
+      shuffleQuestions: true,
+      shuffleOptions: true,
       maxViolations: 3,
       allowCalculator: false,
       instructions: [
@@ -145,6 +161,11 @@ function getExamPatternForTrack(trackKey = 'class_10') {
       defaultCount: 15,
       passingPct: 45,
       strictCbt: true,
+      enforceFullscreen: true,
+      blockCopyPaste: true,
+      trackTabSwitches: true,
+      shuffleQuestions: true,
+      shuffleOptions: true,
       maxViolations: 3,
       allowCalculator: k === 'gate',
       instructions: [
@@ -163,6 +184,11 @@ function getExamPatternForTrack(trackKey = 'class_10') {
       defaultCount: 15,
       passingPct: 45,
       strictCbt: true,
+      enforceFullscreen: true,
+      blockCopyPaste: true,
+      trackTabSwitches: true,
+      shuffleQuestions: true,
+      shuffleOptions: true,
       maxViolations: 3,
       allowCalculator: false,
       instructions: [
@@ -180,6 +206,11 @@ function getExamPatternForTrack(trackKey = 'class_10') {
       defaultCount: 15,
       passingPct: 45,
       strictCbt: true,
+      enforceFullscreen: true,
+      blockCopyPaste: true,
+      trackTabSwitches: true,
+      shuffleQuestions: true,
+      shuffleOptions: true,
       maxViolations: 3,
       allowCalculator: false,
       instructions: [
@@ -198,6 +229,11 @@ function getExamPatternForTrack(trackKey = 'class_10') {
       defaultCount: 15,
       passingPct: 50,
       strictCbt: true,
+      enforceFullscreen: true,
+      blockCopyPaste: true,
+      trackTabSwitches: true,
+      shuffleQuestions: true,
+      shuffleOptions: true,
       maxViolations: 3,
       allowCalculator: true,
       instructions: [
@@ -215,6 +251,11 @@ function getExamPatternForTrack(trackKey = 'class_10') {
     defaultCount: 12,
     passingPct: 40,
     strictCbt: true,
+    enforceFullscreen: true,
+    blockCopyPaste: true,
+    trackTabSwitches: true,
+    shuffleQuestions: true,
+    shuffleOptions: true,
     maxViolations: 3,
     allowCalculator: false,
     instructions: [
@@ -223,6 +264,60 @@ function getExamPatternForTrack(trackKey = 'class_10') {
       'Fullscreen proctoring active: stay inside the exam window until Finish Exam.',
     ],
   };
+}
+
+function resolveHourSecurityConfig(input = {}, patternDefaults = {}) {
+  const strictCbt = input.strictCbt !== undefined
+    ? Boolean(input.strictCbt)
+    : (input.strict_cbt !== undefined ? Boolean(input.strict_cbt) : Boolean(patternDefaults.strictCbt));
+
+  const enforceFullscreen = strictCbt
+    ? (input.enforceFullscreen ?? input.enforce_fullscreen ?? patternDefaults.enforceFullscreen ?? true)
+    : false;
+  const blockCopyPaste = strictCbt
+    ? (input.blockCopyPaste ?? input.block_copy_paste ?? patternDefaults.blockCopyPaste ?? true)
+    : false;
+  const trackTabSwitches = strictCbt
+    ? (input.trackTabSwitches ?? input.track_tab_switches ?? patternDefaults.trackTabSwitches ?? true)
+    : false;
+
+  return {
+    strict_cbt: Boolean(strictCbt),
+    enforce_fullscreen: Boolean(enforceFullscreen),
+    block_copy_paste: Boolean(blockCopyPaste),
+    track_tab_switches: Boolean(trackTabSwitches),
+    shuffle_questions: Boolean(input.shuffleQuestions ?? input.shuffle_questions ?? patternDefaults.shuffleQuestions ?? true),
+    shuffle_options: Boolean(input.shuffleOptions ?? input.shuffle_options ?? patternDefaults.shuffleOptions ?? true),
+    allow_calculator: Boolean(input.allowCalculator ?? input.allow_calculator ?? patternDefaults.allowCalculator ?? false),
+    max_violations: strictCbt
+      ? Math.max(1, Math.min(10, Number(input.maxViolations ?? input.max_violations ?? patternDefaults.maxViolations ?? 3)))
+      : 0,
+  };
+}
+
+function buildSecurityInstructions(pattern, security) {
+  const base = Array.isArray(pattern.instructions)
+    ? pattern.instructions.slice(0, 2)
+    : [`Marking Scheme: +${pattern.positiveMark} / -${pattern.negativeMark}.`];
+
+  if (!security.strict_cbt) {
+    return [
+      ...base.filter((l) => !/violation|fullscreen|proctored/i.test(l)),
+      'Open Practice Mode (Relaxed Security): Fullscreen lock and tab-switch auto-submit are disabled for this exam.',
+    ];
+  }
+
+  const guards = [];
+  if (security.enforce_fullscreen) guards.push('Fullscreen Lock');
+  if (security.block_copy_paste) guards.push('Anti-Copy/Paste Guard');
+  if (security.track_tab_switches) guards.push(`Tab-Switch Limit (${security.max_violations} Max triggers auto-submit)`);
+
+  return [
+    ...base.filter((l) => !/violation/i.test(l)),
+    guards.length
+      ? `Active Security Controls: ${guards.join(' · ')}.`
+      : 'Standard CBT Mode enabled by Admin.',
+  ];
 }
 
 function normalizeQuestionItem(raw = {}, idx = 0, fallbackSubject = 'General') {
@@ -348,12 +443,46 @@ async function fetchQuestionBankFallback({ trackKey, board, subject = '', count 
   }
 
   const { fetchMockQuestionsForTrack } = require('./waExamCoachingService');
-  const mockRows = await fetchMockQuestionsForTrack(trackKey, {
+  const mockOut = await fetchMockQuestionsForTrack({
+    trackKey,
     board: board === 'ALL' ? 'TNSB' : board,
     count: safeCount,
     subject: subject || undefined,
-  }).catch(() => []);
-  return (mockRows || []).slice(0, safeCount).map((r, i) => normalizeQuestionItem(r, i, r.subject));
+  }).catch(() => ({ questions: [] }));
+  const mockRows = Array.isArray(mockOut) ? mockOut : (Array.isArray(mockOut?.questions) ? mockOut.questions : []);
+  if (mockRows.length > 0) {
+    return mockRows.slice(0, safeCount).map((r, i) => normalizeQuestionItem(r, i, r.subject));
+  }
+
+  const cleanSub = String(subject || trackKey || 'General').trim();
+  return Array.from({ length: safeCount }, (_, i) =>
+    normalizeQuestionItem(
+      {
+        id: `fallback_${trackKey}_${i + 1}`,
+        section: cleanSub,
+        difficulty: i % 2 === 0 ? 'Easy' : 'Medium',
+        question_en: `${cleanSub} Practice Check #${i + 1}: Which method ensures accurate concept mastery for ${trackKey}?`,
+        question_ta: `${cleanSub} பயிற்சி கேள்வி #${i + 1}: ${trackKey} தேர்வில் துல்லியமான புரிதலை உறுதி செய்யும் முறை எது?`,
+        options: {
+          A: 'Review fundamentals, verify definitions, and solve step-by-step',
+          B: 'Guess without reading the prompt',
+          C: 'Skip unit checks and formula verification',
+          D: 'Memorize random option letters',
+        },
+        options_ta: {
+          A: 'அடிப்படைகளைப் புரிந்து கொண்டு படிப்படியாக தீர்க்கவும்',
+          B: 'கேள்வியைப் படிக்காமல் யூகிக்கவும்',
+          C: 'அலகுகள் மற்றும் சூத்திரங்களை தவிர்க்கவும்',
+          D: 'விடை எழுத்துக்களை மட்டும் மனப்பாடம் செய்யவும்',
+        },
+        correct_option: 'A',
+        explanation_en: 'Careful concept understanding and step-by-step verification improve accuracy.',
+        explanation_ta: 'அடிப்படை கருத்து மற்றும் படிப்படியான சரிபார்ப்பு துல்லியத்தை உயர்த்தும்.',
+      },
+      i,
+      cleanSub
+    )
+  );
 }
 
 async function fetchStoredDayExams(lookupKeys, dayNumber) {
@@ -390,6 +519,20 @@ async function getTestoDaySchedule({ trackInput = 'class_10', courseId = '', boa
     const baseSrc = rawClasses[idx % Math.max(1, rawClasses.length)] || {};
     const qList = Array.isArray(matched?.questions) ? matched.questions : [];
     const sub = matched?.subject || baseSrc.subject || track.label || 'Core';
+    const rawSecCfg = matched?.security_config && typeof matched.security_config === 'object' ? matched.security_config : {};
+    const sec = resolveHourSecurityConfig(
+      matched
+        ? {
+            ...rawSecCfg,
+            strict_cbt: matched.strict_cbt,
+            max_violations: matched.max_violations,
+            shuffle_questions: matched.shuffle_questions,
+            shuffle_options: matched.shuffle_options,
+            allow_calculator: matched.allow_calculator,
+          }
+        : {},
+      pattern
+    );
 
     return {
       hour_number: hourNum,
@@ -403,9 +546,15 @@ async function getTestoDaySchedule({ trackInput = 'class_10', courseId = '', boa
       positive_mark: matched ? Number(matched.positive_mark) : pattern.positiveMark,
       negative_mark: matched ? Number(matched.negative_mark) : pattern.negativeMark,
       passing_pct: Number(matched?.passing_pct || pattern.passingPct),
-      strict_cbt: matched ? Boolean(matched.strict_cbt) : pattern.strictCbt,
-      max_violations: Number(matched?.max_violations || pattern.maxViolations),
-      allow_calculator: matched ? Boolean(matched.allow_calculator) : pattern.allowCalculator,
+      strict_cbt: sec.strict_cbt,
+      enforce_fullscreen: sec.enforce_fullscreen,
+      block_copy_paste: sec.block_copy_paste,
+      track_tab_switches: sec.track_tab_switches,
+      shuffle_questions: sec.shuffle_questions,
+      shuffle_options: sec.shuffle_options,
+      max_violations: sec.max_violations,
+      allow_calculator: sec.allow_calculator,
+      security_config: sec,
       question_count: qList.length > 0 ? qList.length : tpl.count,
       has_custom_questions: qList.length > 0,
       youtube_url: sanitizeUrl(matched?.youtube_url || ''),
@@ -445,10 +594,13 @@ async function saveAdminTestoHourExam({
   positiveMark,
   negativeMark,
   passingPct,
-  strictCbt = true,
-  maxViolations = 3,
-  shuffleQuestions = true,
-  shuffleOptions = true,
+  strictCbt,
+  enforceFullscreen,
+  blockCopyPaste,
+  trackTabSwitches,
+  maxViolations,
+  shuffleQuestions,
+  shuffleOptions,
   allowCalculator,
   youtubeUrl = '',
   notesUrl = '',
@@ -461,6 +613,10 @@ async function saveAdminTestoHourExam({
   const cleanHour = Math.max(0, Math.min(8, Number(hourNumber) || 1));
   const { track, normBoard, writeKey } = resolvePlanStorageKeys({ trackInput, courseId, board });
   const defaults = getExamPatternForTrack(track.key);
+  const secCfg = resolveHourSecurityConfig(
+    { strictCbt, enforceFullscreen, blockCopyPaste, trackTabSwitches, maxViolations, shuffleQuestions, shuffleOptions, allowCalculator },
+    defaults
+  );
 
   const normalizedQs = (Array.isArray(questions) ? questions : []).map((q, i) =>
     normalizeQuestionItem(q, i, subject)
@@ -470,7 +626,7 @@ async function saveAdminTestoHourExam({
   const finalPos = Math.max(0.5, Number(positiveMark ?? defaults.positiveMark));
   const finalNeg = Math.max(0, Number(negativeMark ?? defaults.negativeMark));
   const finalPass = Math.max(10, Math.min(100, Number(passingPct ?? defaults.passingPct)));
-  const finalViol = Math.max(1, Math.min(10, Number(maxViolations ?? defaults.maxViolations)));
+  const finalViol = secCfg.strict_cbt ? secCfg.max_violations : 0;
   const cleanYt = sanitizeUrl(youtubeUrl);
   const cleanNotes = sanitizeUrl(notesUrl);
 
@@ -481,14 +637,14 @@ async function saveAdminTestoHourExam({
        duration_minutes, positive_mark, negative_mark, passing_pct,
        strict_cbt, max_violations, shuffle_questions, shuffle_options,
        allow_calculator, youtube_url, notes_url, questions, ai_generated,
-       updated_by, updated_at
+       updated_by, updated_at, security_config
      ) VALUES (
        $1, $2, $3, $4, $5,
        $6, $7, $8, $9, $10,
        $11, $12, $13, $14,
        $15, $16, $17, $18,
        $19, $20, $21, $22::jsonb, $23,
-       $24, NOW()
+       $24, NOW(), $25::jsonb
      )
      ON CONFLICT (course_id, day_number, hour_number) DO UPDATE SET
        track_key = EXCLUDED.track_key,
@@ -512,7 +668,8 @@ async function saveAdminTestoHourExam({
        questions = EXCLUDED.questions,
        ai_generated = EXCLUDED.ai_generated,
        updated_by = EXCLUDED.updated_by,
-       updated_at = NOW()
+       updated_at = NOW(),
+       security_config = EXCLUDED.security_config
      RETURNING *`,
     [
       writeKey,
@@ -529,16 +686,17 @@ async function saveAdminTestoHourExam({
       finalPos,
       finalNeg,
       finalPass,
-      Boolean(strictCbt),
+      secCfg.strict_cbt,
       finalViol,
-      Boolean(shuffleQuestions),
-      Boolean(shuffleOptions),
-      allowCalculator !== undefined ? Boolean(allowCalculator) : defaults.allowCalculator,
+      secCfg.shuffle_questions,
+      secCfg.shuffle_options,
+      secCfg.allow_calculator,
       cleanYt,
       cleanNotes,
       JSON.stringify(normalizedQs),
       Boolean(aiGenerated),
       String(updatedBy || 'admin').slice(0, 64),
+      JSON.stringify(secCfg),
     ]
   );
 
@@ -551,6 +709,7 @@ async function saveAdminTestoHourExam({
     exam_title: examTitle,
     youtube_url: cleanYt,
     questions: normalizedQs,
+    security_config: secCfg,
   };
 }
 
@@ -566,6 +725,17 @@ async function generateAdminAiCbtExam({
   phone = '',
   explicitGeminiKey = '',
   youtubeUrl = '',
+  strictCbt,
+  enforceFullscreen,
+  blockCopyPaste,
+  trackTabSwitches,
+  maxViolations,
+  shuffleQuestions,
+  shuffleOptions,
+  allowCalculator,
+  durationMinutes,
+  positiveMark,
+  negativeMark,
   autoPublish = true,
 } = {}) {
   const { track, normBoard } = resolvePlanStorageKeys({ trackInput, board });
@@ -656,13 +826,18 @@ Return strictly valid JSON with this exact shape:
       subject,
       syllabusScope,
       examPattern: pattern.patternName,
-      durationMinutes: pattern.defaultMinutes,
-      positiveMark: pattern.positiveMark,
-      negativeMark: pattern.negativeMark,
+      durationMinutes: durationMinutes ?? pattern.defaultMinutes,
+      positiveMark: positiveMark ?? pattern.positiveMark,
+      negativeMark: negativeMark ?? pattern.negativeMark,
       passingPct: pattern.passingPct,
-      strictCbt: pattern.strictCbt,
-      maxViolations: pattern.maxViolations,
-      allowCalculator: pattern.allowCalculator,
+      strictCbt,
+      enforceFullscreen,
+      blockCopyPaste,
+      trackTabSwitches,
+      maxViolations,
+      shuffleQuestions,
+      shuffleOptions,
+      allowCalculator,
       youtubeUrl,
       questions: normalizedQs,
       aiGenerated: true,
@@ -732,37 +907,39 @@ async function startSecureCbtSession({
     });
   }
 
-  const orderedQuestions = shuffleArrayWithSeed(rawQuestions, true)
+  const sec = resolveHourSecurityConfig(hourCfg || {}, schedule.pattern);
+  const orderedQuestions = shuffleArrayWithSeed(rawQuestions, sec.shuffle_questions)
     .slice(0, Math.max(1, rawQuestions.length))
     .map((q, idx) => ({
-      ...randomizeQuestionOptions(q, true),
+      ...randomizeQuestionOptions(q, sec.shuffle_options),
       index: idx,
     }));
 
   const durationSeconds = Math.max(180, Number(hourCfg?.duration_minutes || schedule.pattern.defaultMinutes) * 60);
   const posMark = Number(hourCfg?.positive_mark ?? schedule.pattern.positiveMark);
   const negMark = Number(hourCfg?.negative_mark ?? schedule.pattern.negativeMark);
-  const maxViolations = Number(hourCfg?.max_violations ?? schedule.pattern.maxViolations);
-  const strictCbt = hourCfg?.strict_cbt !== false;
-  const allowCalculator = Boolean(hourCfg?.allow_calculator ?? schedule.pattern.allowCalculator);
+  const maxViolations = sec.max_violations;
+  const strictCbt = sec.strict_cbt;
+  const allowCalculator = sec.allow_calculator;
   const passingPct = Number(hourCfg?.passing_pct ?? schedule.pattern.passingPct);
   const examTitle = hourCfg?.exam_title || `${schedule.track.label} Day ${schedule.day_number} CBT`;
   const youtubeUrl = sanitizeUrl(hourCfg?.youtube_url || '');
   const sessionToken = `cbt_${crypto.randomBytes(18).toString('hex')}`;
   const startedAt = new Date();
   const expiresAt = new Date(startedAt.getTime() + durationSeconds * 1000);
+  const instructions = buildSecurityInstructions(schedule.pattern, sec);
 
   await pool.query(
     `INSERT INTO public.testo_cbt_sessions (
        session_token, user_phone, learner_key, user_name, course_id, track_key, school_board,
        day_number, hour_number, exam_title, strict_cbt, max_violations, duration_seconds,
        positive_mark, negative_mark, passing_pct, allow_calculator, youtube_url,
-       question_snapshot, responses, status, started_at, expires_at
+       question_snapshot, responses, status, started_at, expires_at, security_config
      ) VALUES (
        $1, $2, $3, $4, $5, $6, $7,
        $8, $9, $10, $11, $12, $13,
        $14, $15, $16, $17, $18,
-       $19::jsonb, '{}'::jsonb, 'in_progress', $20, $21
+       $19::jsonb, '{}'::jsonb, 'in_progress', $20, $21, $22::jsonb
      )`,
     [
       sessionToken,
@@ -786,6 +963,7 @@ async function startSecureCbtSession({
       JSON.stringify(orderedQuestions),
       startedAt.toISOString(),
       expiresAt.toISOString(),
+      JSON.stringify(sec),
     ]
   );
 
@@ -805,6 +983,12 @@ async function startSecureCbtSession({
       exam_title_ta: hourCfg?.exam_title_ta || examTitle,
       pattern_name: hourCfg?.mode || schedule.pattern.patternName,
       strict_cbt: strictCbt,
+      enforce_fullscreen: sec.enforce_fullscreen,
+      block_copy_paste: sec.block_copy_paste,
+      track_tab_switches: sec.track_tab_switches,
+      shuffle_questions: sec.shuffle_questions,
+      shuffle_options: sec.shuffle_options,
+      security: sec,
       max_violations: maxViolations,
       duration_seconds: durationSeconds,
       expires_at: expiresAt.toISOString(),
@@ -813,7 +997,7 @@ async function startSecureCbtSession({
       passing_pct: passingPct,
       allow_calculator: allowCalculator,
       youtube_url: youtubeUrl,
-      instructions: schedule.pattern.instructions,
+      instructions,
       total_questions: orderedQuestions.length,
       sections,
     },
@@ -848,12 +1032,23 @@ async function reportCbtProctorViolation({ sessionToken, violationType = 'tab_sw
   if (!sessionToken) return { ok: false, error: 'session_token required' };
 
   const cur = await pool.query(
-    `SELECT session_token, status, violation_count, max_violations, violation_log
+    `SELECT session_token, status, strict_cbt, security_config, violation_count, max_violations, violation_log
      FROM public.testo_cbt_sessions WHERE session_token = $1 LIMIT 1`,
     [String(sessionToken)]
   );
   const row = cur.rows[0];
   if (!row) return { ok: false, error: 'Session not found' };
+  const sec = row.security_config && typeof row.security_config === 'object' ? row.security_config : {};
+  if (row.strict_cbt === false || sec.track_tab_switches === false) {
+    return {
+      ok: true,
+      proctoring_disabled: true,
+      violation_count: 0,
+      max_violations: 0,
+      should_auto_submit: false,
+      status: row.status,
+    };
+  }
   if (row.status !== 'in_progress') {
     return {
       ok: true,
@@ -1036,7 +1231,10 @@ async function submitSecureCbtSession({
     avg_seconds_per_question: Math.round(totalTimeMs / Math.max(1, questions.length) / 1000),
     violation_count: Number(sess.violation_count || 0),
     max_violations: Number(sess.max_violations || 3),
-    proctor_status: Number(sess.violation_count || 0) === 0 ? 'verified_clean' : 'flagged',
+    strict_cbt: sess.strict_cbt !== false,
+    proctor_status: sess.strict_cbt === false
+      ? 'open_practice'
+      : (Number(sess.violation_count || 0) === 0 ? 'verified_clean' : 'flagged'),
     section_breakdown: Object.values(sectionStats),
   };
 

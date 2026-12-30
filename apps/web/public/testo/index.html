@@ -24,8 +24,8 @@
   <script>
     (function(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){document.documentElement.classList.add('is-tg-mini');tg.ready();tg.expand();if(typeof tg.requestFullscreen==='function'&&!tg.isFullscreen){tg.requestFullscreen();}if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#060A14');if(tg.setBackgroundColor)tg.setBackgroundColor('#060A14');}}catch(_){}})();
   </script>
-  <link rel="stylesheet" href="/assets/supro-2027.css?v=202735" />
-  <link rel="stylesheet" href="/assets/supro-studio.css?v=202735" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202736" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202736" />
 </head>
 <body>
   <div class="shell" id="cbtShellRoot">
@@ -137,9 +137,9 @@
       <div class="glass-card" style="padding:24px;max-width:860px;margin:0 auto;">
         <div class="between" style="flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line);padding-bottom:12px;">
           <div>
-            <span class="ver-pill">BANKING / NTA PROCTORED CBT DECLARATION</span>
+            <span id="briefSecurityVerPill" class="ver-pill">BANKING / NTA PROCTORED CBT DECLARATION</span>
             <h2 id="briefExamTitle" style="margin:8px 0 2px;">Secure CBT Exam</h2>
-            <p id="briefExamSub" class="sub" style="margin:0;">Read carefully before launching full-screen lock.</p>
+            <p id="briefExamSub" class="sub" style="margin:0;">Read carefully before starting.</p>
           </div>
           <button type="button" class="chip-btn" onclick="cancelBriefing()">← Back to Hub</button>
         </div>
@@ -148,7 +148,7 @@
           <div class="stat-tile"><strong id="briefQCount">10</strong><span>Questions</span></div>
           <div class="stat-tile"><strong id="briefDuration">20 Mins</strong><span>Time Limit</span></div>
           <div class="stat-tile"><strong id="briefMarks">+1 / -0.25</strong><span>Marking Scheme</span></div>
-          <div class="stat-tile"><strong id="briefViolMax">3 Max</strong><span>Violation Auto-Submit</span></div>
+          <div class="stat-tile"><strong id="briefViolMax">3 Max</strong><span>Security Lock</span></div>
         </div>
 
         <div class="tile" style="margin-top:14px;">
@@ -159,7 +159,7 @@
 
         <label style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.32);margin-top:14px;cursor:pointer;">
           <input type="checkbox" id="briefAgreeChk" onchange="document.getElementById('briefLaunchBtn').disabled=!this.checked" />
-          <span style="font-size:13px;"><strong>I declare:</strong> I will not copy, switch browser tabs, open external tools, or exit fullscreen. Reaching max violations automatically submits my test.</span>
+          <span id="briefDeclText" style="font-size:13px;"><strong>I declare:</strong> I will not copy, switch browser tabs, open external tools, or exit fullscreen. Reaching max violations automatically submits my test.</span>
         </label>
 
         <div class="between" style="margin-top:16px;gap:8px;flex-wrap:wrap;">
@@ -282,7 +282,7 @@
     </footer>
   </div>
 
-  <script src="/assets/supro-2027-shell.js?v=202735"></script>
+  <script src="/assets/supro-2027-shell.js?v=202736"></script>
   <script>
     const API_BASE = localStorage.getItem('supro_api') ||
       ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8080' : 'https://api.aisology.win');
@@ -424,16 +424,17 @@
         document.getElementById('patternLiveBadge').textContent = `${pat.patternName || 'Secure CBT'} · +${pat.positiveMark ?? 1} / -${pat.negativeMark ?? 0}`;
         box.innerHTML = (res.slots || []).map((s) => {
           const hasYt = Boolean(extractYtId(s.youtube_url || ''));
+          const isStrict = s.strict_cbt !== false;
           return `
             <div class="tile" style="${s.is_admin_published ? 'border-color:rgba(16,185,129,.45);' : ''}">
-              <div class="between" style="gap:6px;">
+              <div class="between" style="gap:6px;flex-wrap:wrap;">
                 <span class="badge ${s.has_custom_questions ? 'ok' : 'info'}">Hour ${s.hour_number}/8 · ${esc(s.slot_time)}</span>
-                <span class="badge amber">+${Number(s.positive_mark || 1)} / -${Number(s.negative_mark || 0)}</span>
+                <span><span class="badge ${isStrict ? 'amber' : 'info'}">${isStrict ? '🔒 Strict' : '🔓 Open'}</span> <span class="badge amber">+${Number(s.positive_mark || 1)} / -${Number(s.negative_mark || 0)}</span></span>
               </div>
               <h3 style="margin:10px 0 4px;font-size:16px;">${esc(s.exam_title)}</h3>
-              <p class="sub" style="margin:0 0 12px;">${esc(s.subject)} · ${Number(s.question_count)} Qs · ${Number(s.duration_minutes)} Mins · 🛡️ Strict CBT</p>
+              <p class="sub" style="margin:0 0 12px;">${esc(s.subject)} · ${Number(s.question_count)} Qs · ${Number(s.duration_minutes)} Mins · ${isStrict ? '🛡️ Strict CBT' : '🔓 Open Practice'}</p>
               <div class="row" style="gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-wa" style="flex:1;padding:8px;font-size:12.5px;" onclick='openPreExamBriefing(${day}, ${Number(s.hour_number)}, ${JSON.stringify(s.subject || "")})'>🛡️ Start Secure CBT →</button>
+                <button type="button" class="btn btn-wa" style="flex:1;padding:8px;font-size:12.5px;" onclick='openPreExamBriefing(${day}, ${Number(s.hour_number)}, ${JSON.stringify(s.subject || "")})'>${isStrict ? '🛡️ Start Secure CBT →' : '📝 Start Practice CBT →'}</button>
                 ${hasYt ? `<span class="badge ok">🎥 Video Sol.</span>` : ''}
               </div>
             </div>
@@ -463,6 +464,18 @@
       } catch {}
     }
 
+    function getExamSecFlags() {
+      const ex = activeExamMeta || {};
+      const sec = ex.security || {};
+      const strictCbt = ex.strict_cbt !== undefined ? Boolean(ex.strict_cbt) : true;
+      return {
+        strictCbt,
+        enforceFullscreen: strictCbt && Boolean(sec.enforce_fullscreen ?? ex.enforce_fullscreen ?? true),
+        blockCopyPaste: strictCbt && Boolean(sec.block_copy_paste ?? ex.block_copy_paste ?? true),
+        trackTabSwitches: strictCbt && Boolean(sec.track_tab_switches ?? ex.track_tab_switches ?? true),
+      };
+    }
+
     async function openPreExamBriefing(day, hour, subject) {
       pendingExamConfig = { day, hour, subject };
       const track = document.getElementById('cbtTrackSel').value || 'class_10';
@@ -489,12 +502,18 @@
         responses = {};
         questions.forEach((_, i) => { responses[i] = { answer: '', status: i === 0 ? 'NOT_ANSWERED' : 'NOT_VISITED', time_ms: 0, changed: false }; });
 
+        const flags = getExamSecFlags();
+        document.getElementById('briefSecurityVerPill').textContent = flags.strictCbt ? 'BANKING / NTA PROCTORED CBT DECLARATION' : 'OPEN PRACTICE CBT BRIEFING (PROCTORING OFF)';
         document.getElementById('briefExamTitle').textContent = activeExamMeta.exam_title;
         document.getElementById('briefExamSub').textContent = `${activeExamMeta.track_label} (${activeExamMeta.board}) · Day ${activeExamMeta.day_number} Hour ${activeExamMeta.hour_number}`;
         document.getElementById('briefQCount').textContent = String(questions.length);
         document.getElementById('briefDuration').textContent = `${Math.round(activeExamMeta.duration_seconds / 60)} Mins`;
         document.getElementById('briefMarks').textContent = `+${activeExamMeta.positive_mark} / -${activeExamMeta.negative_mark}`;
-        document.getElementById('briefViolMax').textContent = `${activeExamMeta.max_violations} Max`;
+        document.getElementById('briefViolMax').textContent = (flags.strictCbt && flags.trackTabSwitches) ? `${activeExamMeta.max_violations} Max` : 'Open (No Lock)';
+        document.getElementById('briefDeclText').innerHTML = (flags.strictCbt && flags.trackTabSwitches)
+          ? `<strong>I declare:</strong> Active security controls apply (${[flags.enforceFullscreen ? 'Fullscreen' : '', flags.blockCopyPaste ? 'Anti-Copy' : '', `Auto-Submit after ${activeExamMeta.max_violations} tab-switch violations`].filter(Boolean).join(', ')}).`
+          : `<strong>I declare:</strong> I have read all instructions. This assessment runs in Open Practice Mode (proctoring lock disabled).`;
+        document.getElementById('briefLaunchBtn').textContent = flags.enforceFullscreen ? '🚀 Enter Fullscreen & Start CBT →' : '📝 Start Open Practice CBT →';
         document.getElementById('briefInstList').innerHTML = (activeExamMeta.instructions || []).map((t) => `<li>${esc(t)}</li>`).join('');
         document.getElementById('briefPreVideoBtn').classList.toggle('hidden', !extractYtId(activeExamMeta.youtube_url));
         document.getElementById('briefVideoContainer').classList.add('hidden');
@@ -518,19 +537,24 @@
 
     function enterFullscreenSecureCbt() {
       destroyCleanYt();
-      if (document.documentElement.requestFullscreen && activeExamMeta?.strict_cbt) {
+      const flags = getExamSecFlags();
+      if (document.documentElement.requestFullscreen && flags.enforceFullscreen) {
         document.documentElement.requestFullscreen().catch(() => {});
       }
       currentIdx = 0;
       violations = 0;
-      maxViolations = Number(activeExamMeta?.max_violations || 3);
+      maxViolations = (flags.strictCbt && flags.trackTabSwitches) ? Number(activeExamMeta?.max_violations || 3) : 0;
       timeLeft = Number(activeExamMeta?.duration_seconds || 1200);
       qEnteredAt = Date.now();
       cbtActive = true;
 
+      document.getElementById('phaseActive').style.userSelect = flags.blockCopyPaste ? 'none' : 'text';
       document.getElementById('calcToolWrap').classList.toggle('hidden', !activeExamMeta?.allow_calculator);
-      document.getElementById('badgeStuName').textContent = localStorage.getItem('supro_name') || 'Proctored Scholar';
-      document.getElementById('violationCountEl').textContent = `${violations}/${maxViolations}`;
+      document.getElementById('badgeStuName').textContent = localStorage.getItem('supro_name') || (flags.strictCbt ? 'Proctored Scholar' : 'Scholar');
+      document.getElementById('badgeStuInfo').textContent = flags.strictCbt ? 'Session Proctored' : 'Open Practice Mode';
+      document.getElementById('violationsPill').innerHTML = (flags.strictCbt && flags.trackTabSwitches)
+        ? `🛡️ Violations: <strong id="violationCountEl">0/${maxViolations}</strong>`
+        : `🔓 Open Practice Mode`;
       document.getElementById('phaseBriefing').classList.add('hidden');
       document.getElementById('phaseActive').classList.remove('hidden');
       document.getElementById('headerControls').classList.remove('hidden');
@@ -637,9 +661,11 @@
     }
 
     async function logViolation(type, detail) {
-      if (!cbtActive || !activeExamMeta?.strict_cbt) return;
+      const flags = getExamSecFlags();
+      if (!cbtActive || !flags.strictCbt || !flags.trackTabSwitches) return;
       violations++;
-      document.getElementById('violationCountEl').textContent = `${violations}/${maxViolations}`;
+      const vEl = document.getElementById('violationCountEl');
+      if (vEl) vEl.textContent = `${violations}/${maxViolations}`;
       const w = document.getElementById('tabWarningBadge');
       if (w) { w.textContent = `🚨 Proctoring Alert (${type}): ${violations}/${maxViolations}`; w.classList.remove('hidden'); }
       const r = await fetch(`${API_BASE}/api/testo/cbt/violation`, {
@@ -647,18 +673,32 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_token: activeSessionToken, violation_type: type, detail }),
       }).then((x) => x.json()).catch(() => null);
-      if (r?.should_auto_submit || violations >= maxViolations) submitExam('violation_auto_submit');
+      if (r?.should_auto_submit || (maxViolations > 0 && violations >= maxViolations)) submitExam('violation_auto_submit');
     }
 
-    document.addEventListener('visibilitychange', () => { if (document.hidden && cbtActive) logViolation('tab_switch', 'Hidden'); });
-    window.addEventListener('blur', () => { if (cbtActive) logViolation('window_blur', 'Focus lost'); });
+    document.addEventListener('visibilitychange', () => {
+      const flags = getExamSecFlags();
+      if (document.hidden && cbtActive && flags.strictCbt && flags.trackTabSwitches) logViolation('tab_switch', 'Hidden');
+    });
+    window.addEventListener('blur', () => {
+      const flags = getExamSecFlags();
+      if (cbtActive && flags.strictCbt && flags.trackTabSwitches) logViolation('window_blur', 'Focus lost');
+    });
     document.addEventListener('keydown', (e) => {
-      if (!cbtActive) return;
+      const flags = getExamSecFlags();
+      if (!cbtActive || !flags.blockCopyPaste) return;
       if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'u', 'p', 's'].includes(String(e.key || '').toLowerCase())) {
-        e.preventDefault(); logViolation('copy_blocked', e.key);
-      } else if (e.key === 'F12' || e.key === 'PrintScreen') { e.preventDefault(); logViolation('restricted_key', e.key); }
+        e.preventDefault();
+        if (flags.trackTabSwitches) logViolation('copy_blocked', e.key);
+      } else if (e.key === 'F12' || e.key === 'PrintScreen') {
+        e.preventDefault();
+        if (flags.trackTabSwitches) logViolation('restricted_key', e.key);
+      }
     }, true);
-    document.addEventListener('contextmenu', (e) => { if (cbtActive) e.preventDefault(); }, true);
+    document.addEventListener('contextmenu', (e) => {
+      const flags = getExamSecFlags();
+      if (cbtActive && flags.blockCopyPaste) e.preventDefault();
+    }, true);
 
     async function submitExam(reason = 'user_submit') {
       if (!cbtActive) return;
@@ -675,8 +715,17 @@
 
       const s = out.score_summary || {};
       const rev = out.review || [];
-      document.getElementById('resProctorBadge').textContent = s.proctor_status === 'verified_clean' ? '🛡️ VERIFIED CLEAN CBT (0 VIOLATIONS)' : `⚠️ PROCTOR FLAG (${s.violation_count || violations} VIOLATIONS)`;
-      document.getElementById('resProctorBadge').className = `badge ${s.proctor_status === 'verified_clean' ? 'ok' : 'amber'}`;
+      const resBadge = document.getElementById('resProctorBadge');
+      if (s.proctor_status === 'open_practice') {
+        resBadge.textContent = '📘 OPEN PRACTICE ATTEMPT (PROCTORING OFF)';
+        resBadge.className = 'badge info';
+      } else if (s.proctor_status === 'verified_clean') {
+        resBadge.textContent = '🛡️ VERIFIED CLEAN CBT (0 VIOLATIONS)';
+        resBadge.className = 'badge ok';
+      } else {
+        resBadge.textContent = `⚠️ PROCTOR FLAG (${s.violation_count || violations} VIOLATIONS)`;
+        resBadge.className = 'badge amber';
+      }
       document.getElementById('resStuName').textContent = s.exam_title || 'AISOLOGY CBT';
       document.getElementById('resSubDetails').textContent = `${activeExamMeta?.track_label || ''} · Day ${s.day_number || 1} Hour ${s.hour_number || 1}`;
       document.getElementById('resScore').textContent = `${s.net_marks ?? 0} / ${s.max_marks ?? 0}`;

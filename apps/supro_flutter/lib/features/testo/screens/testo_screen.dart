@@ -520,12 +520,17 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
         initialStatus[i] = i == 0 ? 'NOT_ANSWERED' : 'NOT_VISITED';
       }
 
+      final secMap = (examMeta['security'] as Map?)?.cast<String, dynamic>() ?? const {};
+      final isStrict = examMeta['strict_cbt'] == true;
+      final trackTabs = isStrict && (secMap['track_tab_switches'] ?? examMeta['track_tab_switches'] ?? true) != false;
+      final enforceProctoring = isStrict && trackTabs;
+
       setState(() {
         _secureSessionToken = payload['session_token']?.toString() ?? '';
         _secureExamMeta = examMeta;
-        _isStrictSecureCbt = examMeta['strict_cbt'] == true;
+        _isStrictSecureCbt = enforceProctoring;
         _violationCount = 0;
-        _maxViolations = int.tryParse('${examMeta['max_violations'] ?? 3}') ?? 3;
+        _maxViolations = enforceProctoring ? (int.tryParse('${examMeta['max_violations'] ?? 3}') ?? 3) : 0;
         _isSubmittingSecure = false;
         _secureResultPayload = null;
         activeTest = {'displayTitle': examMeta['exam_title'], 'subject': subject};
@@ -862,6 +867,7 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
   Widget _buildExamScreen() {
     final currentQ = questions[currentIdx];
     final isSecure = _secureSessionToken.isNotEmpty;
+    final enforceLock = isSecure && _isStrictSecureCbt;
     final optionKeys = <String>[];
     final optionLabels = <String>[];
 
@@ -894,9 +900,9 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
         : (currentQ['question'] ?? currentQ['question_text'] ?? 'No question text').toString();
 
     return PopScope(
-      canPop: !isSecure,
+      canPop: !enforceLock,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && isSecure) {
+        if (!didPop && enforceLock) {
           _reportMobileProctorViolation('back_navigation_blocked', 'Attempted exit');
         }
       },
@@ -933,10 +939,12 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
             children: [
               Text(activeTest?['displayTitle'] ?? 'Mock Exam', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.white)),
               Text(
-                isSecure
+                enforceLock
                     ? 'Q ${currentIdx + 1}/${questions.length} · 🛡️ Viol $_violationCount/$_maxViolations'
-                    : 'Q ${currentIdx + 1} of ${questions.length}',
-                style: TextStyle(fontSize: 10.5, color: _violationCount > 0 ? const Color(0xFFFDA4AF) : const Color(0xFF10B981)),
+                    : (isSecure
+                        ? 'Q ${currentIdx + 1}/${questions.length} · 🔓 Open Practice'
+                        : 'Q ${currentIdx + 1} of ${questions.length}'),
+                style: TextStyle(fontSize: 10.5, color: _violationCount > 0 ? const Color(0xFFFDA4AF) : (enforceLock ? const Color(0xFF10B981) : const Color(0xFF38BDF8))),
               ),
             ],
           ),
@@ -1198,7 +1206,15 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
     final accuracy = secSummary != null
         ? '${secSummary['accuracy_pct'] ?? 0}'
         : (questions.isNotEmpty ? ((score / questions.length) * 100).toStringAsFixed(1) : '0');
-    final proctorClean = secSummary?['proctor_status'] != 'flagged' && _violationCount == 0;
+    final proctorStatus = (secSummary?['proctor_status'] ?? '').toString();
+    final isOpenPractice = proctorStatus == 'open_practice' || (_secureExamMeta != null && _secureExamMeta?['strict_cbt'] == false);
+    final proctorClean = !isOpenPractice && proctorStatus != 'flagged' && _violationCount == 0;
+    final badgeColor = isOpenPractice
+        ? const Color(0xFF38BDF8)
+        : (proctorClean ? const Color(0xFF10B981) : const Color(0xFFF59E0B));
+    final badgeText = isOpenPractice
+        ? '📘 Open Practice Attempt (Proctoring Off)'
+        : (proctorClean ? '🛡️ Verified Clean CBT (0 Violations)' : '⚠️ Proctoring Flag ($_violationCount Violations)');
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0F1E),
@@ -1223,12 +1239,16 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: (proctorClean ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withValues(alpha: 0.16),
+                      color: badgeColor.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
-                      proctorClean ? '🛡️ Verified Clean CBT (0 Violations)' : '⚠️ Proctoring Flag ($_violationCount Violations)',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: proctorClean ? const Color(0xFF6EE7B7) : const Color(0xFFFBBF24)),
+                      badgeText,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: isOpenPractice ? const Color(0xFF7DD3FC) : (proctorClean ? const Color(0xFF6EE7B7) : const Color(0xFFFBBF24)),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1974,6 +1994,7 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                     final s = _cbtScheduleSlots[i];
                     final yt = (s['youtube_url'] ?? '').toString().trim();
                     final hasYt = extractEduYouTubeVideoId(yt).isNotEmpty;
+                    final isStrictSlot = s['strict_cbt'] != false;
                     final hr = int.tryParse('${s['hour_number'] ?? i + 1}') ?? (i + 1);
                     return Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -1998,8 +2019,8 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                                 style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w800),
                               ),
                               Text(
-                                s['has_custom_questions'] == true ? '☁️ Admin CBT (${s['question_count']} Qs)' : '${s['question_count'] ?? 10} Qs',
-                                style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 10, fontWeight: FontWeight.w800),
+                                '${isStrictSlot ? '🔒 Strict' : '🔓 Open'} · ${s['has_custom_questions'] == true ? '☁️ ${s['question_count']} Qs' : '${s['question_count'] ?? 10} Qs'}',
+                                style: TextStyle(color: isStrictSlot ? const Color(0xFFFBBF24) : const Color(0xFF38BDF8), fontSize: 10, fontWeight: FontWeight.w800),
                               ),
                             ],
                           ),
@@ -2007,7 +2028,7 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                           Text((s['exam_title'] ?? '').toString(), style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 2),
                           Text(
-                            '${s['subject'] ?? ''} · ${s['duration_minutes'] ?? 20}m · +${s['positive_mark'] ?? 1}/-${s['negative_mark'] ?? 0}',
+                            '${s['subject'] ?? ''} · ${s['duration_minutes'] ?? 20}m · +${s['positive_mark'] ?? 1}/-${s['negative_mark'] ?? 0} · ${isStrictSlot ? 'Proctored CBT' : 'Open Practice'}',
                             style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
                           ),
                           const SizedBox(height: 8),
@@ -2016,14 +2037,14 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                               Expanded(
                                 child: ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF10B981),
+                                    backgroundColor: isStrictSlot ? const Color(0xFF10B981) : const Color(0xFF38BDF8),
                                     foregroundColor: Colors.black,
                                     padding: const EdgeInsets.symmetric(vertical: 8),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                   ),
                                   onPressed: () => _launchSecureServerCbt(_cbtDay, hr, (s['subject'] ?? '').toString()),
-                                  icon: const Icon(LucideIcons.shieldCheck, size: 14),
-                                  label: const Text('Start Secure CBT', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+                                  icon: Icon(isStrictSlot ? LucideIcons.shieldCheck : LucideIcons.play, size: 14),
+                                  label: Text(isStrictSlot ? 'Start Secure CBT' : 'Start Practice CBT', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
                                 ),
                               ),
                               if (hasYt) ...[

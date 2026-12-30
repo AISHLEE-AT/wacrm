@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aisology-win-2027-v29';
+const CACHE_NAME = 'aisology-win-2027-v30';
 const SHELL_URLS = [
   './',
   './index.html',

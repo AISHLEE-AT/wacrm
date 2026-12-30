@@ -463,6 +463,79 @@ async function handleTelegramUpdate(update) {
         return { action: 'tg_testo_ai_error', error: err.message };
       }
     }
+    if (data.startsWith('tadm_sec:')) {
+      const [, trackKey, board, dayStr, hrStr] = data.split(':');
+      const {
+        isTelegramAdminChat,
+        setAdminTgSession,
+        buildAdminTestoSlotPromptMessage,
+      } = require('./tutoAdminReminderService');
+      const { getTestoDaySchedule, saveAdminTestoHourExam } = require('./testoCbtService');
+      const adminInfo = await isTelegramAdminChat(chatId);
+      if (!adminInfo) return { action: 'tg_adm_forbidden' };
+      const dayNumber = Number(dayStr) || 1;
+      const hourNumber = Number(hrStr) || 1;
+      const beforeSched = await getTestoDaySchedule({
+        trackInput: trackKey || 'class_10',
+        board: board || 'TNSB',
+        dayNumber,
+      });
+      const existingSlot = (beforeSched.slots || []).find((s) => Number(s.hour_number) === hourNumber) || {};
+      const nextStrict = existingSlot.strict_cbt === false;
+      await saveAdminTestoHourExam({
+        trackInput: trackKey || 'class_10',
+        board: board || 'TNSB',
+        dayNumber,
+        hourNumber,
+        examTitle: existingSlot.exam_title,
+        examTitleTa: existingSlot.exam_title_ta,
+        subject: existingSlot.subject || 'General',
+        syllabusScope: existingSlot.syllabus_scope || '',
+        examPattern: existingSlot.mode,
+        durationMinutes: existingSlot.duration_minutes,
+        positiveMark: existingSlot.positive_mark,
+        negativeMark: existingSlot.negative_mark,
+        passingPct: existingSlot.passing_pct,
+        strictCbt: nextStrict,
+        enforceFullscreen: nextStrict,
+        blockCopyPaste: nextStrict,
+        trackTabSwitches: nextStrict,
+        maxViolations: nextStrict ? Math.max(1, Number(existingSlot.max_violations || 3)) : 0,
+        shuffleQuestions: existingSlot.shuffle_questions,
+        shuffleOptions: existingSlot.shuffle_options,
+        allowCalculator: existingSlot.allow_calculator,
+        youtubeUrl: existingSlot.youtube_url || '',
+        notesUrl: existingSlot.notes_url || '',
+        questions: Array.isArray(existingSlot.questions) ? existingSlot.questions : [],
+        aiGenerated: Boolean(existingSlot.ai_generated),
+        updatedBy: adminInfo.phone,
+      });
+      const session = await setAdminTgSession({
+        chatId,
+        adminPhone: adminInfo.phone,
+        targetApp: 'testo',
+        trackKey: trackKey || 'class_10',
+        board: board || 'TNSB',
+        dayNumber,
+        hourIndex: hourNumber,
+      });
+      const afterSched = await getTestoDaySchedule({
+        trackInput: session.track_key,
+        board: session.school_board,
+        dayNumber: session.day_number,
+      });
+      const prompt = buildAdminTestoSlotPromptMessage({
+        session,
+        trackLabel: afterSched.track?.label || session.track_key,
+        slots: afterSched.slots || [],
+      });
+      await sendTelegramMessage(
+        chatId,
+        `${nextStrict ? '🔒 <b>Strict CBT Security ENABLED</b>' : '🔓 <b>Open Practice Mode ENABLED (Security OFF)</b>'} for <b>Hour ${hourNumber}</b>\n\n${prompt.text}`,
+        { parse_mode: 'HTML', reply_markup: prompt.replyMarkup }
+      );
+      return { action: 'tg_testo_sec_toggled', hourNumber, strictCbt: nextStrict };
+    }
     if (data === 'tg_pause_today') {
       const linked = await findLinkedPhoneByTelegramChatId(chatId);
       if (linked?.phone) {

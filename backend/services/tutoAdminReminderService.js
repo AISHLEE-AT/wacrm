@@ -669,19 +669,22 @@ function buildMissingTestoTelegramCard(missingList = [], istDate = getTodayIstDa
 }
 
 function buildAdminTestoSlotPromptMessage({ session, trackLabel, slots }) {
+  const activeSlot = (slots || []).find((s) => Number(s.hour_number) === Number(session.hour_index)) || {};
+  const activeStrict = activeSlot.strict_cbt !== false;
   const lines = [
     `📝 <b>TestO CBT Studio: ${escapeTgHtml(trackLabel)} (${escapeTgHtml(session.school_board)}) · Day ${session.day_number}</b>`,
-    `👉 <b>Selected Hour: H${session.hour_index}/8</b>`,
+    `👉 <b>Selected Hour: H${session.hour_index}/8</b> · Security: ${activeStrict ? '🔒 Strict CBT' : '🔓 Open Practice'}`,
     ``,
     ...slots.map((s) => {
       const hr = Number(s.hour_number);
       const qIcon = s.has_custom_questions ? '✅' : '⬜';
       const vIcon = extractYouTubeVideoId(s.youtube_url || '') ? '🎥' : '▫';
+      const secIcon = s.strict_cbt === false ? '🔓' : '🔒';
       const active = hr === Number(session.hour_index) ? '👉 ' : '';
-      return `${active}${qIcon}${vIcon} <b>H${hr}</b>: ${escapeTgHtml(String(s.exam_title || s.subject || 'CBT').slice(0, 34))}`;
+      return `${active}${qIcon}${vIcon}${secIcon} <b>H${hr}</b>: ${escapeTgHtml(String(s.exam_title || s.subject || 'CBT').slice(0, 32))}`;
     }),
     ``,
-    `📎 <b>Paste any YouTube Solution Video URL</b> to attach an exam explanation video to <b>Hour ${session.hour_index}</b>, or tap <b>✨ AI Create CBT Exam</b> below!`,
+    `📎 <b>Paste any YouTube Solution Video URL</b> to attach an exam explanation video to <b>Hour ${session.hour_index}</b>, toggle Strict/Open security, or tap <b>✨ AI Create CBT</b> below!`,
   ];
   const row1 = [1, 2, 3, 4].map((h) => ({
     text: `${h === Number(session.hour_index) ? '👉 ' : ''}H${h}`,
@@ -691,16 +694,25 @@ function buildAdminTestoSlotPromptMessage({ session, trackLabel, slots }) {
     text: `${h === Number(session.hour_index) ? '👉 ' : ''}H${h}`,
     callback_data: `tadm_h:${session.track_key}:${session.school_board}:${session.day_number}:${h}`.slice(0, 64),
   }));
-  const aiRow = [
+  const secLabel = activeStrict
+    ? `🔒 H${session.hour_index} Strict CBT -> Switch Open`
+    : `🔓 H${session.hour_index} Open Practice -> Switch Strict`;
+  const actionRow = [
     {
       text: `✨ AI Create H${session.hour_index} CBT Qs (Gemini)`,
       callback_data: `tadm_ai:${session.track_key}:${session.school_board}:${session.day_number}:${session.hour_index}`.slice(0, 64),
     },
   ];
+  const secRow = [
+    {
+      text: secLabel,
+      callback_data: `tadm_sec:${session.track_key}:${session.school_board}:${session.day_number}:${session.hour_index}`.slice(0, 64),
+    },
+  ];
   return {
     text: lines.join('\n'),
     replyMarkup: {
-      inline_keyboard: [aiRow, row1, row2, [{ text: '📋 All Missing TestO Exams', callback_data: 'tadm_check' }]],
+      inline_keyboard: [actionRow, secRow, row1, row2, [{ text: '📋 All Missing TestO Exams', callback_data: 'tadm_check' }]],
     },
   };
 }

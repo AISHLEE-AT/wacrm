@@ -118,10 +118,16 @@ class _TestoCbtDeclarationSheetState extends State<TestoCbtDeclarationSheet> {
   @override
   Widget build(BuildContext context) {
     final ex = widget.examMeta;
+    final secMap = (ex['security'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final isStrict = ex['strict_cbt'] == true;
+    final trackTabs = isStrict && (secMap['track_tab_switches'] ?? ex['track_tab_switches'] ?? true) != false;
+    final enforceFs = isStrict && (secMap['enforce_fullscreen'] ?? ex['enforce_fullscreen'] ?? true) != false;
+    final blockCopy = isStrict && (secMap['block_copy_paste'] ?? ex['block_copy_paste'] ?? true) != false;
     final instructions = (ex['instructions'] as List?)?.map((e) => e.toString()).toList() ??
         [
-          'Strictly proctored CBT examination mode enabled.',
-          'Switching apps or minimizing during the test logs a proctoring violation.',
+          isStrict
+              ? 'Strictly proctored CBT examination mode enabled.'
+              : 'Open Practice CBT mode: proctoring lock disabled for comfortable learning.',
           'Answer key and detailed solutions unlock only after official submission.',
         ];
     final maxViol = ex['max_violations'] ?? 3;
@@ -130,6 +136,14 @@ class _TestoCbtDeclarationSheetState extends State<TestoCbtDeclarationSheet> {
     final negMark = ex['negative_mark'] ?? 0;
     final totalQs = ex['total_questions'] ?? 10;
     final hasVideo = (ex['youtube_url'] ?? '').toString().trim().isNotEmpty;
+    final activeControls = <String>[
+      if (enforceFs) 'Screen Focus',
+      if (blockCopy) 'Copy Guard',
+      if (trackTabs) 'App-Switch Auto-Submit ($maxViol max)',
+    ];
+    final declText = trackTabs
+        ? 'I read all instructions. Active security checks (${activeControls.join(', ')}) apply.'
+        : 'I read all instructions. This assessment runs in Open Practice Mode with app-switch locking disabled.';
 
     return Container(
       decoration: const BoxDecoration(
@@ -153,18 +167,26 @@ class _TestoCbtDeclarationSheetState extends State<TestoCbtDeclarationSheet> {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Icon(LucideIcons.shieldCheck, color: Color(0xFF10B981), size: 20),
+                Icon(
+                  isStrict ? LucideIcons.shieldCheck : LucideIcons.bookOpen,
+                  color: isStrict ? const Color(0xFF10B981) : const Color(0xFF38BDF8),
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'SECURE CBT CANDIDATE BRIEFING',
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF10B981)),
+                      Text(
+                        isStrict ? 'SECURE CBT CANDIDATE BRIEFING' : 'OPEN PRACTICE CBT BRIEFING',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          color: isStrict ? const Color(0xFF10B981) : const Color(0xFF38BDF8),
+                        ),
                       ),
                       Text(
-                        (ex['exam_title'] ?? 'AISOLOGY Secure CBT').toString(),
+                        (ex['exam_title'] ?? 'AISOLOGY CBT').toString(),
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
                       ),
                     ],
@@ -185,7 +207,11 @@ class _TestoCbtDeclarationSheetState extends State<TestoCbtDeclarationSheet> {
                 const SizedBox(width: 6),
                 _statPill('Marks', '+$posMark / -$negMark', const Color(0xFFF59E0B)),
                 const SizedBox(width: 6),
-                _statPill('Max Viol.', '$maxViol', const Color(0xFFF43F5E)),
+                _statPill(
+                  'Security',
+                  trackTabs ? '$maxViol Viol' : 'Open',
+                  trackTabs ? const Color(0xFFF43F5E) : const Color(0xFF38BDF8),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -199,9 +225,9 @@ class _TestoCbtDeclarationSheetState extends State<TestoCbtDeclarationSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Exam Rules & Proctoring Lock:',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+                  Text(
+                    isStrict ? 'Exam Rules & Proctoring Lock:' : 'Open Practice Mode Instructions:',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
                   ),
                   const SizedBox(height: 6),
                   ...instructions.map(
@@ -233,7 +259,7 @@ class _TestoCbtDeclarationSheetState extends State<TestoCbtDeclarationSheet> {
                     ),
                     Expanded(
                       child: Text(
-                        'I read all instructions. App-switching logs a proctoring alert and $maxViol violations auto-submit my exam.',
+                        declText,
                         style: const TextStyle(fontSize: 11.5, color: Colors.white),
                       ),
                     ),
@@ -261,14 +287,17 @@ class _TestoCbtDeclarationSheetState extends State<TestoCbtDeclarationSheet> {
                   child: ElevatedButton.icon(
                     onPressed: _agreed ? () => Navigator.of(context).pop(true) : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
+                      backgroundColor: isStrict ? const Color(0xFF10B981) : const Color(0xFF38BDF8),
                       foregroundColor: const Color(0xFF070C18),
                       disabledBackgroundColor: const Color(0xFF1E293B),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    icon: const Icon(LucideIcons.lock, size: 15),
-                    label: const Text('Start Secure CBT Now', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+                    icon: Icon(isStrict ? LucideIcons.lock : LucideIcons.play, size: 15),
+                    label: Text(
+                      isStrict ? 'Start Secure CBT Now' : 'Start Open Practice CBT',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                    ),
                   ),
                 ),
               ],

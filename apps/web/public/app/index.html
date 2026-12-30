@@ -1199,12 +1199,18 @@
 
               <div id="admTestOPane" class="hidden">
                 <div class="between" style="margin-top:10px;gap:8px;flex-wrap:wrap;">
-                  <span class="sub">🛡️ Configure TestO 365×8 Secure CBT Patterns, AI Bilingual MCQs &amp; Solution YouTube Videos:</span>
+                  <span class="sub">🛡️ Configure TestO 365×8 CBT Security (Strict Proctoring vs Open Practice), AI MCQs &amp; Solution Videos:</span>
                   <div class="row" style="gap:6px;flex-wrap:wrap;">
                     <button type="button" class="chip-btn" onclick="openAdminTestoTelegramCommand()">📲 Telegram /admintesto</button>
                     <button type="button" class="chip-btn" style="border-color:rgba(245,158,11,.45);color:#fde68a;" id="admTestoAlertBtn" onclick="triggerAdminTestoMissingAlertUi()">📢 Alert Missing Next-Day TestO</button>
                     <button type="button" class="btn btn-soft" style="padding:7px 11px;" onclick="loadAdminTestoStudio()">🔄 Refresh CBT Slots</button>
                   </div>
+                </div>
+                <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,.55);border:1px solid var(--line);">
+                  <span class="sub" style="font-size:11.5px;font-weight:700;">⚡ Quick Day Security Preset (Apply All 8 Hours):</span>
+                  <button type="button" class="chip-btn" style="font-size:11px;border-color:rgba(56,189,248,.4);color:#7dd3fc;" onclick="applyAdminTestoSecurityPreset('open_practice')">🧒 Open Practice (Security OFF)</button>
+                  <button type="button" class="chip-btn" style="font-size:11px;border-color:rgba(16,185,129,.45);color:#6ee7b7;" onclick="applyAdminTestoSecurityPreset('board_standard')">📘 Board Standard Lock</button>
+                  <button type="button" class="chip-btn" style="font-size:11px;border-color:rgba(245,158,11,.45);color:#fde68a;" onclick="applyAdminTestoSecurityPreset('banking_strict')">🛡️ Banking / NTA Max Lock</button>
                 </div>
                 <div id="admTestoCardsBox" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;">
                   <p class="sub">Click Refresh CBT Slots above to manage TestO 8-hour exams.</p>
@@ -1304,7 +1310,7 @@
     </div>
   </footer>
 
-  <script src="/assets/supro-2027-shell.js?v=202735"></script>
-  <script src="/assets/supro-os.js?v=202735"></script>
+  <script src="/assets/supro-2027-shell.js?v=202736"></script>
+  <script src="/assets/supro-os.js?v=202736"></script>
 </body>
 </html>
