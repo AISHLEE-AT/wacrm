@@ -10,9 +10,9 @@ void main() async {
   
   await dotenv.load(fileName: ".env");
 
-  // 100% OCI Cloud — No Supabase initialization needed
+  // 100% OCI + Cloudflare Cloud — No Supabase initialization needed
   // Auth is handled via OCI JWT tokens stored in SharedPreferences
-  // All data flows through https://mysupro.duckdns.org Express backend
+  // All data flows through https://api.aisology.win Express backend
 
   runApp(const ProviderScope(child: SuproApp()));
 }
@@ -25,7 +25,7 @@ class SuproApp extends ConsumerWidget {
     final goRouter = ref.watch(routerProvider);
 
     return MaterialApp.router(
-      title: 'SuprO',
+      title: 'AISOLOGY — The Study of Superintelligence',
       theme: AppTheme.darkTheme,
       routerConfig: goRouter,
       debugShowCheckedModeBanner: false,

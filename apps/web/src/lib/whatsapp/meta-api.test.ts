@@ -3,6 +3,12 @@ import {
   INTERACTIVE_LIMITS,
   sendInteractiveButtons,
   sendInteractiveList,
+  markMessageAsRead,
+  sendLocationMessage,
+  sendContactMessage,
+  sendFlowMessage,
+  getBusinessProfile,
+  updateBusinessProfile,
 } from "./meta-api";
 
 // All assertions in this file run BEFORE the network call. We stub fetch
@@ -264,6 +270,250 @@ describe("sendInteractiveList — validation", () => {
           ],
         },
       },
+    });
+  });
+});
+
+describe("markMessageAsRead", () => {
+  it("rejects an empty messageId", async () => {
+    await expect(
+      markMessageAsRead({
+        phoneNumberId: "phone_123",
+        accessToken: "token_123",
+        messageId: "",
+      })
+    ).rejects.toThrow(/requires a non-empty messageId/);
+  });
+
+  it("sends status read payload", async () => {
+    let captured: { url: string; body: unknown } | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        captured = { url, body: JSON.parse(String(init.body)) };
+        return new Response(JSON.stringify({ success: true }), { status: 200 });
+      })
+    );
+
+    const result = await markMessageAsRead({
+      phoneNumberId: "phone_123",
+      accessToken: "token_123",
+      messageId: "wamid.INCOMING_MSG_1",
+    });
+
+    expect(result).toEqual({ success: true });
+    expect(captured!.body).toEqual({
+      messaging_product: "whatsapp",
+      status: "read",
+      message_id: "wamid.INCOMING_MSG_1",
+    });
+  });
+});
+
+describe("sendLocationMessage", () => {
+  it("rejects invalid coordinates", async () => {
+    await expect(
+      sendLocationMessage({
+        phoneNumberId: "phone_123",
+        accessToken: "token_123",
+        to: "919876543210",
+        latitude: NaN,
+        longitude: 80.2,
+      })
+    ).rejects.toThrow();
+  });
+
+  it("sends location coordinates and name", async () => {
+    let captured: { url: string; body: unknown } | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        captured = { url, body: JSON.parse(String(init.body)) };
+        return new Response(JSON.stringify({ messages: [{ id: "wamid.LOC" }] }), { status: 200 });
+      })
+    );
+
+    const result = await sendLocationMessage({
+      phoneNumberId: "phone_123",
+      accessToken: "token_123",
+      to: "919876543210",
+      latitude: 13.0827,
+      longitude: 80.2707,
+      name: "SuprO Learning Center",
+      address: "Chennai, Tamil Nadu",
+    });
+
+    expect(result).toEqual({ messageId: "wamid.LOC" });
+    expect(captured!.body).toMatchObject({
+      messaging_product: "whatsapp",
+      type: "location",
+      location: {
+        latitude: 13.0827,
+        longitude: 80.2707,
+        name: "SuprO Learning Center",
+        address: "Chennai, Tamil Nadu",
+      },
+    });
+  });
+});
+
+describe("sendContactMessage", () => {
+  it("rejects when contacts array is empty", async () => {
+    await expect(
+      sendContactMessage({
+        phoneNumberId: "phone_123",
+        accessToken: "token_123",
+        to: "919876543210",
+        contacts: [],
+      })
+    ).rejects.toThrow(/requires at least one contact card/);
+  });
+
+  it("sends vCard contact details", async () => {
+    let captured: { url: string; body: unknown } | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        captured = { url, body: JSON.parse(String(init.body)) };
+        return new Response(JSON.stringify({ messages: [{ id: "wamid.CONTACT" }] }), { status: 200 });
+      })
+    );
+
+    const result = await sendContactMessage({
+      phoneNumberId: "phone_123",
+      accessToken: "token_123",
+      to: "919876543210",
+      contacts: [
+        {
+          name: { formatted_name: "Academic Counselor", first_name: "Academic" },
+          phones: [{ phone: "+919876543210", type: "WORK" }],
+        },
+      ],
+    });
+
+    expect(result).toEqual({ messageId: "wamid.CONTACT" });
+    expect(captured!.body).toMatchObject({
+      messaging_product: "whatsapp",
+      type: "contacts",
+      contacts: [
+        {
+          name: { formatted_name: "Academic Counselor" },
+          phones: [{ phone: "+919876543210", type: "WORK" }],
+        },
+      ],
+    });
+  });
+});
+
+describe("sendFlowMessage", () => {
+  it("rejects missing flowId or flowCta", async () => {
+    await expect(
+      sendFlowMessage({
+        phoneNumberId: "phone_123",
+        accessToken: "token_123",
+        to: "919876543210",
+        flowId: "",
+        flowCta: "Take Quiz",
+        bodyText: "Ready?",
+      })
+    ).rejects.toThrow(/requires flowId/);
+  });
+
+  it("sends interactive flow message with parameters", async () => {
+    let captured: { url: string; body: unknown } | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        captured = { url, body: JSON.parse(String(init.body)) };
+        return new Response(JSON.stringify({ messages: [{ id: "wamid.FLOW" }] }), { status: 200 });
+      })
+    );
+
+    const result = await sendFlowMessage({
+      phoneNumberId: "phone_123",
+      accessToken: "token_123",
+      to: "919876543210",
+      flowId: "1234567890",
+      flowCta: "Start Test",
+      bodyText: "Daily Quiz for TNPSC Prep",
+      flowToken: "quiz_day_1",
+      flowAction: "navigate",
+      flowActionPayload: { screen: "QUESTION_1" },
+    });
+
+    expect(result).toEqual({ messageId: "wamid.FLOW" });
+    expect(captured!.body).toMatchObject({
+      messaging_product: "whatsapp",
+      type: "interactive",
+      interactive: {
+        type: "flow",
+        body: { text: "Daily Quiz for TNPSC Prep" },
+        action: {
+          name: "flow",
+          parameters: {
+            flow_token: "quiz_day_1",
+            flow_id: "1234567890",
+            flow_cta: "Start Test",
+          },
+        },
+      },
+    });
+  });
+});
+
+describe("getBusinessProfile & updateBusinessProfile", () => {
+  it("fetches business profile fields", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                about: "SuprO Online Academy",
+                websites: ["https://supro.ai"],
+                vertical: "EDU",
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      })
+    );
+
+    const profile = await getBusinessProfile({
+      phoneNumberId: "phone_123",
+      accessToken: "token_123",
+    });
+
+    expect(profile.about).toBe("SuprO Online Academy");
+    expect(profile.websites).toContain("https://supro.ai");
+  });
+
+  it("updates business profile fields", async () => {
+    let captured: { url: string; body: unknown } | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        captured = { url, body: JSON.parse(String(init.body)) };
+        return new Response(JSON.stringify({ success: true }), { status: 200 });
+      })
+    );
+
+    const res = await updateBusinessProfile({
+      phoneNumberId: "phone_123",
+      accessToken: "token_123",
+      profile: {
+        about: "SuprO Learning - Study Smarter",
+        vertical: "EDU",
+      },
+    });
+
+    expect(res.success).toBe(true);
+    expect(captured!.body).toMatchObject({
+      messaging_product: "whatsapp",
+      about: "SuprO Learning - Study Smarter",
+      vertical: "EDU",
     });
   });
 });

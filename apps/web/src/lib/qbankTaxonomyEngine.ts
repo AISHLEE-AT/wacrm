@@ -8665,7 +8665,7 @@ export async function querySupabaseQuestionBank(
     // 1. Ultra-Fast OCI PostgreSQL Question Bank (30,145 Questions via GIN index)
     try {
       const isBrowser = typeof window !== 'undefined';
-      const ociBase = isBrowser ? '' : 'https://mysupro.duckdns.org';
+      const ociBase = isBrowser ? '' : 'https://api.aisology.win';
       let fetchUrl = '';
 
       if (typeof effectiveRangeStart === 'number' && typeof effectiveRangeEnd === 'number' && !textSearch) {

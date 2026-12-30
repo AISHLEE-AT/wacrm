@@ -1,9 +1,13 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/env.dart';
 import '../data/curriculum365_engine.dart';
 import '../data/whole_year_day_plan_engine.dart';
+import '../services/tuto_oci_service.dart';
 import '../widgets/student_onboarding_dialog.dart';
 import '../widgets/tuto_daily_planner_cockpit.dart';
 import 'teacho_player_sheet.dart';
@@ -17,6 +21,7 @@ class TeachoScreen extends StatefulWidget {
 
 class _TeachoScreenState extends State<TeachoScreen> {
   String _activeTab = 'daily_mission'; // 'daily_mission' | 'curriculum_grid' | 'aim_tracks'
+  bool _seniorSkipMode = false;
   String _activeAmbitionId = 'jr-ias';
 
   String _selectedCourseId = 'school-std-10';
@@ -46,9 +51,9 @@ class _TeachoScreenState extends State<TeachoScreen> {
       final prefs = await SharedPreferences.getInstance();
       final savedCourseId = prefs.getString('tuto_active_course_id');
       final savedAmbition = prefs.getString('tuto_active_ambition_id');
-      final savedBoard = prefs.getString('user-board');
-      final savedName = prefs.getString('user-name');
-      final savedPhone = prefs.getString('user-phone');
+      final savedBoard = prefs.getString('user-board') ?? prefs.getString('school_board');
+      final savedName = prefs.getString('user-name') ?? prefs.getString('user_name');
+      final savedPhone = prefs.getString('user-phone') ?? prefs.getString('user_phone');
       final savedClass = prefs.getString('student-academic-class') ??
           prefs.getString('tuto_student_registered_class') ??
           (savedCourseId != null && savedCourseId.contains('std-')
@@ -84,9 +89,11 @@ class _TeachoScreenState extends State<TeachoScreen> {
 
       await _refreshReleasedDays(doneSet);
 
-      // Check if onboarding is completed
+      // Skip duplicate onboarding prompt when unified AISOLOGY onboarding already completed
       final onboardingDone = prefs.getString('tuto_student_onboarding_completed');
-      if (onboardingDone != 'true' && mounted) {
+      final globalOnbDone = prefs.getBool('onboarding_complete') ?? false;
+      final roleSaved = (prefs.getString('supro_role_id') ?? '').isNotEmpty;
+      if (onboardingDone != 'true' && !globalOnbDone && !roleSaved && mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _openOnboardingModal();
         });
@@ -145,6 +152,14 @@ class _TeachoScreenState extends State<TeachoScreen> {
       _completedDays = next;
       _maxUnlockedDay = maxDay;
     });
+    if (isDone && _studentPhone.length >= 10) {
+      final base = AppEnv.apiUrl.isNotEmpty ? AppEnv.apiUrl : 'https://api.aisology.win';
+      http.post(
+        Uri.parse('$base/api/edu/activity'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'phone': _studentPhone, 'minutes': 30, 'lessons': 1, 'xp': 40}),
+      ).timeout(const Duration(seconds: 6)).catchError((_) => http.Response('', 500));
+    }
     await _refreshReleasedDays(next);
   }
 
@@ -188,8 +203,16 @@ class _TeachoScreenState extends State<TeachoScreen> {
           {'id': 'school-std-8', 'title': 'Class 8th Std Academic Deck'},
           {'id': 'school-std-10', 'title': 'Class 10th (SSLC) Academic Deck'},
           {'id': 'school-std-12', 'title': 'Class 12th (HSC +2) Academic Deck'},
-          {'id': 'exam-neet', 'title': 'NEET-UG Medical Master Deck'},
-          {'id': 'exam-tnpsc', 'title': 'TNPSC Group 1/2/4 Exam Deck'},
+          {'id': 'college-ug-pro', 'title': '🎓 College UG (B.Sc / B.Com / B.A)'},
+          {'id': 'college-engg-pro', 'title': '⚙️ College Engineering (B.E / B.Tech)'},
+          {'id': 'sports-academy', 'title': '🏃 Sports Academy (SAI / Athlete + Study)'},
+          {'id': 'exam-neet', 'title': '🩺 NEET-UG Medical Master Deck'},
+          {'id': 'jee-main-adv', 'title': '⚡ JEE Main & Advanced Track'},
+          {'id': 'upsc-cse', 'title': '🏛️ UPSC IAS / IPS Civil Services'},
+          {'id': 'ifs-forest', 'title': '🌲 UPSC IFS (Indian Forest Service)'},
+          {'id': 'tnpsc-group-1', 'title': '📜 TNPSC Group 1 / Group 2 / Group 4'},
+          {'id': 'mba-cat-tancet', 'title': '💼 MBA (CAT / XAT / TANCET)'},
+          {'id': 'banking-ibps-sbi', 'title': '🏦 Banking & SSC (IBPS PO / SBI / RBI)'},
           {'id': 'jr-ias', 'title': '🏛️ JrIAS Civil Services Track'},
           {'id': 'jr-er', 'title': '💻 JrER Coding & AI Robotics Track'},
           {'id': 'jr-dr', 'title': '🩺 JrDR Clinical Doctor Track'},
@@ -244,7 +267,41 @@ class _TeachoScreenState extends State<TeachoScreen> {
     );
   }
 
+  Future<void> _completeAndSyncDayUnlock(int dayNum, {bool explicitUnlock = false}) async {
+    await _handleToggleDone(dayNum);
+    if (_studentPhone.isNotEmpty) {
+      await TutoOciService.completeHourlySession(
+        phone: _studentPhone,
+        courseId: _selectedCourseId,
+        dayNumber: dayNum,
+        sessionNumber: 1,
+      );
+      final cal = await TutoOciService.unlockNextDay(
+        phone: _studentPhone,
+        courseId: _selectedCourseId,
+        dayNumber: dayNum,
+        forceSkip: explicitUnlock || _seniorSkipMode,
+      );
+      final nextUnlocked = cal?['unlocked_day'] is int ? cal!['unlocked_day'] as int : dayNum + 1;
+      if (mounted && (cal?['unlocked_next'] == true || explicitUnlock) && nextUnlocked > _maxUnlockedDay) {
+        setState(() {
+          _maxUnlockedDay = nextUnlocked.clamp(1, 365);
+        });
+      }
+    }
+  }
+
   void _openDayPlayer(int dayNum) {
+    final isLocked = !_seniorSkipMode && dayNum > _maxUnlockedDay && !_completedDays.contains(dayNum);
+    if (isLocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFFF59E0B),
+          content: Text('🔒 Day $dayNum is locked. Complete Day $_maxUnlockedDay (or enable Senior Skip) first!'),
+        ),
+      );
+      return;
+    }
     TeachoPlayerSheet.show(
       context,
       courseId: _selectedCourseId,
@@ -253,7 +310,7 @@ class _TeachoScreenState extends State<TeachoScreen> {
       topicTitle: 'Day $dayNum Structured Lesson',
       subject: 'Core Academic',
       onComplete: (xp) {
-        _handleToggleDone(dayNum);
+        _completeAndSyncDayUnlock(dayNum, explicitUnlock: true);
       },
     );
   }
@@ -543,9 +600,7 @@ class _TeachoScreenState extends State<TeachoScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: InkWell(
-                          onTap: () {
-                            setState(() => _activeTab = 'daily_mission');
-                          },
+                          onTap: () => context.go('/testo'),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
@@ -717,13 +772,55 @@ class _TeachoScreenState extends State<TeachoScreen> {
           ),
         ),
 
+        // 365-Day Official Holidays & Sequential Unlock Banner
+        Container(
+          margin: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0E172A),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.35)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '📅 365-Day Sequential Plan · Unlocked Day $_maxUnlockedDay',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFFBBF24)),
+                    ),
+                    const Text(
+                      '🎉 15 TN & National Festivals (1 hr light unlock) · Regular 6/8 hrs',
+                      style: TextStyle(fontSize: 9.5, color: Color(0xFF94A3B8)),
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Senior Skip', style: TextStyle(fontSize: 10, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w700)),
+                  Switch(
+                    value: _seniorSkipMode,
+                    activeThumbColor: const Color(0xFF00D084),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onChanged: (v) => setState(() => _seniorSkipMode = v),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
         // Results count
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Showing ${filtered.length} Admin-Released Day Plans',
+              'Showing ${filtered.length} of 365 Course Days (${TutoOciService.festivalDayMap.length} Official Festivals)',
               style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
             ),
           ),
@@ -739,15 +836,23 @@ class _TeachoScreenState extends State<TeachoScreen> {
                   itemBuilder: (ctx, i) {
                     final item = filtered[i];
                     final isDone = _completedDays.contains(item.dayNumber);
+                    final festInfo = TutoOciService.festivalDayMap[item.dayNumber];
+                    final isLocked = !_seniorSkipMode && item.dayNumber > _maxUnlockedDay && !isDone;
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: item.isMondayHoliday ? const Color(0xFF09151F) : const Color(0xFF0E172A),
+                        color: festInfo != null
+                            ? const Color(0xFF1A1508)
+                            : (item.isMondayHoliday ? const Color(0xFF09151F) : const Color(0xFF0E172A)),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isDone ? const Color(0xFF00D084).withOpacity(0.6) : item.isMondayHoliday ? const Color(0xFF00D084).withOpacity(0.3) : const Color(0xFF1E293B),
+                          color: isDone
+                              ? const Color(0xFF00D084).withOpacity(0.6)
+                              : (festInfo != null
+                                  ? const Color(0xFFF59E0B).withOpacity(0.55)
+                                  : (item.isMondayHoliday ? const Color(0xFF00D084).withOpacity(0.3) : const Color(0xFF1E293B))),
                         ),
                       ),
                       child: Column(
@@ -768,16 +873,37 @@ class _TeachoScreenState extends State<TeachoScreen> {
                                     child: Text('DAY ${item.dayNumber}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white)),
                                   ),
                                   const SizedBox(width: 8),
-                                  Text('Week ${item.weekNumber} · ${item.dayOfWeekName}', style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8), fontWeight: FontWeight.w700)),
+                                  Text(
+                                    festInfo != null
+                                        ? '🎉 ${festInfo['name']}'
+                                        : 'Week ${item.weekNumber} · ${item.dayOfWeekName}',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: festInfo != null ? const Color(0xFFFBBF24) : const Color(0xFF94A3B8),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ],
                               ),
                               Row(
                                 children: [
-                                  if (item.isMondayHoliday)
+                                  if (isLocked)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(color: const Color(0xFFF43F5E).withOpacity(0.15), borderRadius: BorderRadius.circular(4)),
+                                      child: const Text('🔒 LOCKED', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFFFDA4AF))),
+                                    )
+                                  else if (festInfo != null)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(color: const Color(0xFFF59E0B).withOpacity(0.18), borderRadius: BorderRadius.circular(4)),
+                                      child: const Text('1 HR UNLOCK', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFFFBBF24))),
+                                    )
+                                  else if (item.isMondayHoliday)
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(color: const Color(0xFF00D084).withOpacity(0.15), borderRadius: BorderRadius.circular(4)),
-                                      child: const Text('🌿 MONDAY REVIEW', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFF00D084))),
+                                      child: const Text('🌿 REVIEW DAY', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFF00D084))),
                                     )
                                   else
                                     Text('+${item.totalXpReward} XP', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFFF59E0B))),
@@ -785,8 +911,14 @@ class _TeachoScreenState extends State<TeachoScreen> {
                                   IconButton(
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints(),
-                                    icon: Icon(isDone ? LucideIcons.checkCircle2 : LucideIcons.circle, size: 18, color: isDone ? const Color(0xFF00D084) : const Color(0xFF64748B)),
-                                    onPressed: () => _handleToggleDone(item.dayNumber),
+                                    icon: Icon(
+                                      isDone ? LucideIcons.checkCircle2 : (isLocked ? LucideIcons.lock : LucideIcons.circle),
+                                      size: 18,
+                                      color: isDone ? const Color(0xFF00D084) : (isLocked ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
+                                    ),
+                                    onPressed: isLocked
+                                        ? () => _openDayPlayer(item.dayNumber)
+                                        : () => _completeAndSyncDayUnlock(item.dayNumber, explicitUnlock: true),
                                   ),
                                 ],
                               ),

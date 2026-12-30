@@ -33,7 +33,7 @@ export async function GET(
 
     // 2. Fallback to OCI backend
     try {
-      const ociBase = process.env.NEXT_PUBLIC_OCI_BACKEND_URL || 'https://mysupro.duckdns.org';
+      const ociBase = process.env.NEXT_PUBLIC_OCI_BACKEND_URL || 'https://api.aisology.win';
       const ociRes = await fetch(`${ociBase}/api/rides/${id}`, {
         headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(3000),

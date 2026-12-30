@@ -13,7 +13,7 @@ export default function IframeWrapper({ modulePath }: IframeWrapperProps) {
 
   useEffect(() => {
     // Determine target URL
-    const baseUrl = 'https://thamizhan.vercel.app';
+    const baseUrl = process.env.NEXT_PUBLIC_AISHLEE_URL ?? 'https://aisology.win';
     const targetUrl = new URL(modulePath, baseUrl);
     
     // Add referral to distinguish embedded mode if needed

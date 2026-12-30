@@ -1,0 +1,149 @@
+{
+  "last_updated": "2026-10-29T18:00:00+05:30",
+  "market_sentiment": "High Festival Demand (தீபாவளி & கார்த்திகை வரத்து)",
+  "livestock_shandies": [
+    {
+      "shandy_name_ta": "அந்தியூர் மாட்டுச் சந்தை (ஈரோடு)",
+      "shandy_name_en": "Anthiyur Cattle Shandy (Erode)",
+      "day_of_week": "வியாழன் & வெள்ளி",
+      "categories": {
+        "kangayam_cow": {
+          "label_ta": "காங்கேயம் நாட்டுப் பசு (கறவை)",
+          "price_range_min": 45000,
+          "price_range_max": 85000,
+          "unit": "per cow"
+        },
+        "murrah_buffalo": {
+          "label_ta": "முர்ரா எருமை (12+ லிட்டர் கறவை)",
+          "price_range_min": 55000,
+          "price_range_max": 95000,
+          "unit": "per buffalo"
+        },
+        "hallikar_bull": {
+          "label_ta": "ஹள்ளிகார் உழவு காளை ஜோடி",
+          "price_range_min": 70000,
+          "price_range_max": 125000,
+          "unit": "per pair"
+        }
+      }
+    },
+    {
+      "shandy_name_ta": "பொள்ளாச்சி ஆட்டுச் சந்தை (கோவை)",
+      "shandy_name_en": "Pollachi Goat & Sheep Shandy (Coimbatore)",
+      "day_of_week": "செவ்வாய்",
+      "categories": {
+        "tellicherry_goat": {
+          "label_ta": "தலச்சேரி சினை ஆடு",
+          "price_range_min": 8500,
+          "price_range_max": 14000,
+          "unit": "per goat"
+        },
+        "salem_black_goat": {
+          "label_ta": "மேச்சேரி / சேலம் பிளாக் கிடா",
+          "price_range_min": 9000,
+          "price_range_max": 16500,
+          "unit": "per buck"
+        }
+      }
+    },
+    {
+      "shandy_name_ta": "மணப்பாறை மாட்டுச் சந்தை (திருச்சி)",
+      "shandy_name_en": "Manapparai Cattle Shandy (Trichy)",
+      "day_of_week": "புதன்",
+      "categories": {
+        "country_cow": {
+          "label_ta": "நாட்டு மாட்டுக் கன்று / பசு",
+          "price_range_min": 35000,
+          "price_range_max": 75000,
+          "unit": "per animal"
+        }
+      }
+    }
+  ],
+  "grain_mandis": [
+    {
+      "mandi_name_ta": "மதுரை உழவர் நெல் அங்காடி & வணிக மையம்",
+      "mandi_name_en": "Madurai Farmer Paddy & Grain Mandi",
+      "commodities": {
+        "ponni_paddy": {
+          "label_ta": "பொன்னி நெல் (100 கிலோ மூட்டை)",
+          "price_min": 2350,
+          "price_max": 2550,
+          "unit": "₹ / quintal"
+        },
+        "seeraga_samba": {
+          "label_ta": "சீரக சம்பா நெல்",
+          "price_min": 3800,
+          "price_max": 4400,
+          "unit": "₹ / quintal"
+        },
+        "ragi_millet": {
+          "label_ta": "கேழ்வரகு / ராகி தானியம்",
+          "price_min": 3200,
+          "price_max": 3600,
+          "unit": "₹ / quintal"
+        },
+        "kambu_pearl_millet": {
+          "label_ta": "நாட்டு கம்பங் தானியம்",
+          "price_min": 2600,
+          "price_max": 2950,
+          "unit": "₹ / quintal"
+        },
+        "toor_dal": {
+          "label_ta": "நாட்டு துவரம் பருப்பு (100 கிலோ)",
+          "price_min": 14500,
+          "price_max": 16200,
+          "unit": "₹ / quintal"
+        },
+        "urad_dal": {
+          "label_ta": "உளுந்து (முழு கருப்பு உளுந்து)",
+          "price_min": 11000,
+          "price_max": 12800,
+          "unit": "₹ / quintal"
+        }
+      }
+    }
+  ],
+  "scrap_rates_today": {
+    "iron": {
+      "label_ta": "இரும்பு (Iron Scrap)",
+      "rate_per_kg": 32.0,
+      "range": "₹30 - ₹34/kg"
+    },
+    "copper": {
+      "label_ta": "தாமிரம் (Copper Scrap)",
+      "rate_per_kg": 650.0,
+      "range": "₹620 - ₹680/kg"
+    },
+    "brass": {
+      "label_ta": "பித்தளை (Brass Scrap)",
+      "rate_per_kg": 440.0,
+      "range": "₹420 - ₹460/kg"
+    },
+    "aluminium": {
+      "label_ta": "அலுமினியம் (Aluminium)",
+      "rate_per_kg": 155.0,
+      "range": "₹140 - ₹170/kg"
+    },
+    "battery": {
+      "label_ta": "பேட்டரி (Lead Inverter/Car)",
+      "rate_per_kg": 90.0,
+      "range": "₹85 - ₹95/kg"
+    },
+    "plastic": {
+      "label_ta": "பிளாஸ்டிக் (Hard Plastic)",
+      "rate_per_kg": 16.0,
+      "range": "₹14 - ₹20/kg"
+    },
+    "paper": {
+      "label_ta": "பழைய பேப்பர் / அட்டை (Paper)",
+      "rate_per_kg": 13.0,
+      "range": "₹11 - ₹15/kg"
+    },
+    "e_waste": {
+      "label_ta": "இ-வேஸ்ட் மதர்போர்டு (E-Waste)",
+      "rate_per_kg": 210.0,
+      "range": "₹180 - ₹250/kg"
+    }
+  }
+}

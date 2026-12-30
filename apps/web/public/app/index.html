@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="ta" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#060A14" />
+  <meta name="author" content="AISOLOGY" />
+  <meta name="application-name" content="AISOLOGY" />
+  <meta name="apple-mobile-web-app-title" content="AISOLOGY" />
+  <meta name="description" content="AISOLOGY (aisology.win) — Education, Coaching, Teaching &amp; Admissions Consultancy for learners aged 3 to 25 (LKG–Class 12, TNEA/NEET/JEE Admissions, TNPSC/UPSC &amp; Skills)." />
+  <meta name="keywords" content="AISOLOGY, aisology.win, LKG to Class 12, Samacheer Kalvi, CBSE, NEET, JEE, TNEA Admissions, College Counselling, TNPSC, UPSC, AI Tutor" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://aisology.win/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="AISOLOGY — Education &amp; Admissions OS" />
+  <meta property="og:url" content="https://aisology.win/" />
+  <meta property="og:title" content="AISOLOGY — The Study of Superintelligence" />
+  <meta property="og:description" content="Complete low-weight Education, Coaching, Teaching &amp; Admissions Consultancy platform for ages 3 to 25." />
+  <meta property="og:image" content="https://cdn.aisology.win/logo.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>AISOLOGY — The Study of Superintelligence</title>
+  <link rel="icon" href="https://cdn.aisology.win/favicon.ico" />
+  <link rel="icon" type="image/png" href="https://cdn.aisology.win/icon.png" />
+  <link rel="apple-touch-icon" href="https://cdn.aisology.win/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202722" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202722" />
+</head>
+<body class="is-pure-home">
+  <div class="shell">
+    <!-- ── Sticky Minimal Header ── -->
+    <header class="supro-nav">
+      <a class="brand" href="/">
+        <div class="logo-box"><img src="https://cdn.aisology.win/logo.png" alt="AISOLOGY Logo" /></div>
+        <div>
+          <h1>AISOLOGY</h1>
+          <small id="subTag">Ages 3–25 · Learning &amp; Admissions</small>
+        </div>
+      </a>
+
+      <nav class="nav-links hidden" aria-label="Primary Links"></nav>
+
+      <div class="top-actions">
+        <button type="button" class="chip-btn" onclick="shellToggleLang()" id="btnLang" data-supro-lang-btn>தமிழ் / EN</button>
+        <button id="btnPushNotify" type="button" class="chip-btn hidden" onclick="enableFreeWebPush()">Alerts</button>
+        <button id="btnLogout" type="button" class="chip-btn hidden" onclick="logoutSession()">Lock</button>
+        <button id="btnUnlockTop" type="button" class="chip-btn chip-btn-cta" onclick="openAuthDrawer()">
+          <span>⚡ Login</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── Minimal Pure Home Stage ── -->
+    <main id="portalView" class="aisology-pure-home">
+      <div class="aisology-3d-stage" id="aisology3dStage">
+        <div class="aisology-crest-wrap is-heartbeat">
+          <div class="aisology-crest-ring is-heartbeat"></div>
+          <div class="aisology-crest">
+            <img src="https://cdn.aisology.win/logo.png" alt="AISOLOGY Logo" />
+          </div>
+        </div>
+
+        <h1 class="aisology-3d-wordmark is-heartbeat" aria-label="AISOLOGY">AISOLOGY</h1>
+
+        <div class="aisology-attached-tag">
+          <span>Ages 3–25 · Coaching, Teaching &amp; Admissions</span>
+        </div>
+
+        <div class="hero-cta-row">
+          <a id="pureHomeWaBtn" href="https://wa.me/916381029380" class="btn btn-wa-colorful" onclick="event.preventDefault(); startWhatsAppLogin();">
+            <svg class="wa-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.03 2C6.51 2 2.04 6.46 2.04 11.98c0 1.76.46 3.48 1.34 5L2 22l5.15-1.35a9.94 9.94 0 0 0 4.88 1.27h.01c5.52 0 9.99-4.46 9.99-9.98C22.03 6.46 17.55 2 12.03 2zm5.82 14.18c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.38-5.15-4.58-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.6-.38.8-.38.2 0 .4 0 .58.01.18.01.43-.07.67.51.25.6.85 2.07.92 2.22.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.3.31-.13.61.18.3.78 1.28 1.67 2.07 1.15 1.02 2.11 1.34 2.41 1.49.3.15.48.13.65-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.28.1 1.74.82 2.04.97.3.15.5.22.58.35.08.13.08.73-.17 1.43z"/></svg>
+            <span>Login via WhatsApp</span>
+          </a>
+        </div>
+
+        <div id="pureWaInlineStatus" class="hidden" style="margin-top:10px;max-width:420px;">
+          <div class="status-note" id="pureWaNote">Tap Send in WhatsApp (+91 63810 29380) — AISOLOGY unlocks automatically!</div>
+          <div style="margin-top:10px;">
+            <a id="pureWaFallbackLink" href="#" target="_blank" class="chip-btn chip-btn-cta">Open WhatsApp Again ↗</a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── Slide-Over Unified Auth, 4-Digit PIN & Onboarding Drawer ───── -->
+    <div id="authDrawerBackdrop" class="drawer-backdrop hidden" onclick="if(event.target===this)closeAuthDrawer()">
+      <aside class="auth-drawer" aria-label="Unlock Aisology">
+        <div class="between">
+          <div class="brand">
+            <div class="logo-box" style="width:36px;height:36px;"><img src="https://cdn.aisology.win/logo.png" alt="Aisology" /></div>
+            <div>
+              <h2 class="title" id="tLoginTitle" style="font-size:17px;">One-Tap WhatsApp Login</h2>
+              <p class="sub" id="tLoginSub" style="margin:0;font-size:11px;">Same flow across Mobile &amp; Web · aisology.win</p>
+            </div>
+          </div>
+          <button type="button" class="chip-btn" onclick="closeAuthDrawer()">✕ Close</button>
+        </div>
+
+        <!-- STEP 1: 1-TAP WHATSAPP LOGIN OR PHONE + RETURNING PIN -->
+        <div id="authStepPhone">
+          <div style="margin-top:12px;">
+            <button type="button" class="btn btn-wa" style="width:100%;padding:13px 16px;font-size:14.5px;font-weight:800;" onclick="startWhatsAppLogin()">
+              ⚡ 1-Tap Login via WhatsApp (Zero Typing)
+            </button>
+            <p class="sub" style="margin:6px 0 0;font-size:11.5px;text-align:center;">Tap once -> hit Send in WhatsApp (+91 63810 29380) -> Auto-unlocks Mobile &amp; Web!</p>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;margin:14px 0 8px;">
+            <hr style="flex:1;border:none;border-top:1px solid var(--line);" />
+            <span class="sub" style="margin:0;font-size:10.5px;font-weight:700;">OR ENTER MOBILE / 4-DIGIT PIN</span>
+            <hr style="flex:1;border:none;border-top:1px solid var(--line);" />
+          </div>
+
+          <label for="loginPhone">Mobile / WhatsApp Number (10 Digits)</label>
+          <input id="loginPhone" type="tel" maxlength="10" placeholder="Optional: e.g. 9876543210" inputmode="numeric" oninput="window.onAuthPhoneChanged?.(this.value)" />
+
+          <div id="authCheckBadge" class="status-note hidden"></div>
+
+          <!-- Returning User Quick PIN -->
+          <div id="authReturningPinCard" class="auth-panel-card">
+            <label for="loginPin4" style="margin-top:0;">Returning User? 4-Digit Quick PIN</label>
+            <div class="row">
+              <input id="loginPin4" type="password" maxlength="4" placeholder="4-digit PIN" inputmode="numeric" style="flex:1;letter-spacing:4px;font-weight:700;" oninput="if(this.value.replace(/\D/g,'').length===4)verifyPinLogin()" />
+              <button type="button" class="btn btn-dark" onclick="verifyPinLogin()">Unlock</button>
+            </div>
+            <button type="button" id="btnForgotPinToggle" class="chip-btn hidden" style="margin-top:8px;font-size:11px;" onclick="window.revealFirstTimeOtpOptions?.()">Re-verify or Reset PIN via WhatsApp</button>
+          </div>
+
+          <!-- First-Time Verification Options -->
+          <div id="authFirstTimeOtpCard" style="margin-top:12px;">
+            <div class="bento-2" style="margin-top:0;gap:8px;grid-template-columns:1.2fr 1fr;">
+              <div>
+                <label for="loginPinCode" style="margin-top:4px;">Location Pincode (Optional)</label>
+                <input id="loginPinCode" type="tel" maxlength="6" placeholder="e.g. 606703" inputmode="numeric" />
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <button type="button" class="btn btn-soft" style="width:100%;" onclick="pinLoginGps()">Pin GPS</button>
+              </div>
+            </div>
+
+            <button type="button" id="btnTgFallback" class="btn btn-soft" style="width:100%;margin-top:10px;font-size:12px;" onclick="window.startTelegramOtpLogin?.()">
+              Enter mobile above for Telegram OTP fallback (@Aishleetech_bot)
+            </button>
+
+            <div id="waWaitBox" class="hidden" style="margin-top:12px;">
+              <div class="status-note" id="waWaitNote">Tap Send in WhatsApp — Aisology unlocks automatically once received!</div>
+              <div class="row" style="margin-top:8px;">
+                <a id="waDeepLinkBtn" href="#" target="_blank" class="btn btn-soft" style="flex:1;">Open Verification App ↗</a>
+              </div>
+              <label for="loginOtp">Backup 6-Digit OTP</label>
+              <div class="row">
+                <input id="loginOtp" type="tel" maxlength="6" placeholder="6-digit OTP" inputmode="numeric" style="flex:1;" />
+                <button type="button" class="btn btn-blue" onclick="verifyOtpLogin()">Verify OTP</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- NEW-USER ONBOARDING WIZARD (Never shown to already registered users) -->
+        <div id="authStepOnboard" class="hidden" style="margin-top:14px;">
+          <div class="between" style="margin-bottom:10px;">
+            <span class="ver-pill" id="onbStepPill">STEP 1 OF 7 · OFFICIAL IDENTITY</span>
+            <span class="badge ok" id="onbUsernameBadge" style="font-size:10.5px;">@WhatsApp</span>
+          </div>
+
+          <div id="onbStep1">
+            <h3 style="margin:6px 0 4px;">Confirm Official Name</h3>
+            <p class="sub">Your verified WhatsApp number (<strong id="onbLockedWaPhone">+91 —</strong>) is saved permanently as your AISOLOGY Username Key.</p>
+            <label for="onbFullName">Official Full Name *</label>
+            <input id="onbFullName" type="text" placeholder="Enter your official full name" />
+            <button type="button" class="btn btn-wa" style="width:100%;margin-top:16px;" onclick="window.onbNextFromName?.()">
+              Next: PIN Code &amp; Location →
+            </button>
+          </div>
+
+          <div id="onbStep2" class="hidden">
+            <h3 style="margin:6px 0 4px;">Location &amp; Complete Address</h3>
+            <p class="sub">Tap 1-Click GPS Fetch or enter your 6-digit PIN code for local school &amp; college guidance.</p>
+            <button type="button" class="btn btn-blue" style="width:100%;margin-top:8px;" onclick="window.pinOnbGps?.()">
+              📍 Single-Click Fetch Location &amp; Address
+            </button>
+            <label for="onbPincode">6-Digit PIN Code *</label>
+            <div class="row">
+              <input id="onbPincode" type="tel" maxlength="6" inputmode="numeric" placeholder="e.g. 606703" style="flex:1;" oninput="if(this.value.replace(/\D/g,'').length===6)window.lookupOnbPincode?.(this.value)" />
+              <button type="button" class="btn btn-soft" onclick="window.lookupOnbPincode?.(document.getElementById('onbPincode')?.value)">Lookup</button>
+            </div>
+            <div id="onbGeoCard" class="status-note hidden" style="margin-top:8px;"></div>
+            <label for="onbFullAddress">Complete Address</label>
+            <textarea id="onbFullAddress" rows="2" placeholder="Area, Street, Taluk, District, State - PIN"></textarea>
+            <div class="row" style="margin-top:14px;">
+              <button type="button" class="btn btn-soft" onclick="window.goOnbWizardStep?.(1)">← Back</button>
+              <button type="button" class="btn btn-wa" style="flex:1;" onclick="window.onbNextFromLocation?.()">Next: Profile Photo →</button>
+            </div>
+          </div>
+
+          <div id="onbStep3" class="hidden">
+            <h3 style="margin:6px 0 4px;">Add Account Photo</h3>
+            <div style="display:flex;flex-direction:column;align-items:center;margin:14px 0;">
+              <div class="avatar-box" style="width:92px;height:92px;border-radius:26px;">
+                <img id="onbPhotoPreview" src="https://cdn.aisology.win/logo.png" alt="Preview" />
+              </div>
+              <span id="onbPhotoStatus" class="sub" style="margin-top:6px;font-size:11px;">Ready for photo</span>
+            </div>
+            <input id="onbPhotoCamInput" type="file" accept="image/*" capture="user" class="hidden" onchange="window.uploadOnbPhoto?.(this)" />
+            <input id="onbPhotoFileInput" type="file" accept="image/*" class="hidden" onchange="window.uploadOnbPhoto?.(this)" />
+            <div class="row" style="gap:8px;">
+              <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('onbPhotoCamInput')?.click()">📷 Camera</button>
+              <button type="button" class="btn btn-soft" style="flex:1;" onclick="document.getElementById('onbPhotoFileInput')?.click()">🖼️ Upload</button>
+            </div>
+            <div class="row" style="margin-top:14px;">
+              <button type="button" class="btn btn-soft" onclick="window.goOnbWizardStep?.(2)">← Back</button>
+              <button type="button" class="btn btn-wa" style="flex:1;" onclick="window.goOnbWizardStep?.(4)">Next: Choose Learning Role →</button>
+            </div>
+          </div>
+
+          <div id="onbStep4" class="hidden">
+            <h3 style="margin:6px 0 4px;">Select Learning / Education Role</h3>
+            <p class="sub">Tailored for ages 3 to 25 learning, teaching, coaching &amp; college admissions.</p>
+            <div id="onbRolesList" class="role-grid">Loading...</div>
+            <div class="row" style="margin-top:14px;">
+              <button type="button" class="btn btn-soft" onclick="window.goOnbWizardStep?.(3)">← Back</button>
+            </div>
+          </div>
+
+          <div id="onbStep5" class="hidden">
+            <div class="between">
+              <span class="ver-pill" id="onbChosenRoleBadge">TRACK OPTIONS · STEP 5</span>
+              <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="window.goOnbWizardStep?.(4)">← Change</button>
+            </div>
+            <div id="onbDynamicQuestions" style="margin-top:10px;"></div>
+            <div class="row" style="margin-top:16px;">
+              <button type="button" class="btn btn-soft" onclick="window.goOnbWizardStep?.(4)">← Back</button>
+              <button type="button" class="btn btn-wa" style="flex:1;" onclick="window.goOnbWizardStep?.(6)">
+                Next: Gemini AI Key →
+              </button>
+            </div>
+          </div>
+
+          <div id="onbStep6" class="hidden">
+            <h3 style="margin:6px 0 4px;">Daily AI Tutor · Gemini API Key</h3>
+            <p class="sub">Connect your free Google Gemini key once for daily bilingual AI doubt solving &amp; admissions guidance.</p>
+            <a class="btn btn-dark" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="width:100%;margin:10px 0;text-align:center;">
+              🔑 Get Free Gemini API Key Online ↗
+            </a>
+            <label for="onbGeminiKey">Paste Google Gemini API Key</label>
+            <input id="onbGeminiKey" type="text" placeholder="Paste Gemini API Key (AIza...) here" autocomplete="off" />
+            <div class="row" style="margin-top:14px;">
+              <button type="button" class="btn btn-soft" onclick="window.goOnbWizardStep?.(5)">← Back</button>
+              <button type="button" class="btn btn-wa" style="flex:1;" onclick="window.finishOnbGoToPin?.(false)">
+                Save Key &amp; Set App PIN →
+              </button>
+            </div>
+            <button type="button" class="btn btn-soft" style="width:100%;margin-top:8px;font-size:12px;" onclick="window.finishOnbGoToPin?.(true)">
+              Skip for now (Add later in Profile) →
+            </button>
+          </div>
+        </div>
+
+        <!-- FINAL STEP (STEP 7): SET 4-DIGIT APP PIN -->
+        <div id="authStepSetPin" class="hidden" style="margin-top:14px;">
+          <div class="auth-panel-card highlight">
+            <span class="ver-pill">FINAL STEP · APP PIN LOCK</span>
+            <h3 style="margin:8px 0 4px;">Set Your 4-Digit App PIN</h3>
+            <p class="sub">Protects your study workspace across Web &amp; Mobile.</p>
+          </div>
+          <label for="setPinNew">New 4-Digit App PIN</label>
+          <input id="setPinNew" type="password" maxlength="4" inputmode="numeric" placeholder="••••" style="letter-spacing:6px;text-align:center;font-weight:800;font-size:18px;" />
+          <label for="setPinConfirm">Confirm 4-Digit App PIN</label>
+          <input id="setPinConfirm" type="password" maxlength="4" inputmode="numeric" placeholder="••••" style="letter-spacing:6px;text-align:center;font-weight:800;font-size:18px;" />
+          <label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px;color:var(--ink);margin-top:12px;cursor:pointer;">
+            <input id="setPinLockEnabled" type="checkbox" checked style="width:17px;height:17px;" />
+            <span>Enable App PIN Lock on open</span>
+          </label>
+          <button type="button" class="btn btn-wa" style="width:100%;margin-top:14px;" onclick="window.submitDrawerSetPin?.()">
+            Save App PIN &amp; Enter AISOLOGY →
+          </button>
+        </div>
+
+        <div id="loginMsg" class="status-note hidden"></div>
+
+        <div class="list-row" style="margin-top:18px;cursor:default;">
+          <h4>Android App &amp; ₹0 Telegram</h4>
+          <p><a href="/download" style="color:var(--brand);font-weight:700;">Download Android APK</a> · <a href="https://t.me/Aishleetech_bot" target="_blank" style="color:var(--blue);font-weight:700;">@Aishleetech_bot ₹0 Study Alerts ↗</a></p>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ── Command-K Spotlight Modal ── -->
+    <div id="cmdkModal" class="modal-bg hidden" onclick="if(event.target===this)closeCmdK()">
+      <div class="modal-box" style="max-width:520px;">
+        <div class="between" style="margin-bottom:8px;">
+          <h3 style="margin:0;">Quick Jump (Ctrl+K)</h3>
+          <button type="button" class="chip-btn" onclick="closeCmdK()">✕</button>
+        </div>
+        <input id="cmdkInput" type="text" placeholder="Jump to Courses, Mock Exams, Admissions, AI Tutor..." oninput="renderCmdK(this.value)" />
+        <div id="cmdkResults" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- ── Authenticated Education & Admissions OS Workspace (Ages 3–25) ── -->
+    <div id="appView" class="hidden">
+      <div class="studio-shell">
+        <aside class="studio-rail edu-tile-rail" aria-label="Aisology Education Navigation">
+          <div class="rail-profile-mini">
+            <img id="railAvatar" src="https://cdn.aisology.win/logo.png" alt="Profile" />
+            <div class="meta">
+              <strong id="railUserName">Aisology Learner</strong>
+              <small id="railUserGeo">Ages 3–25 · Learning &amp; Admissions</small>
+            </div>
+          </div>
+
+          <div class="studio-rail-section">Studies (Age 3–25)</div>
+          <button type="button" class="tile-nav-btn active" id="nav-edu-home" data-tile-view="edu_home" onclick="switchWorkspaceTileView('edu_home')">
+            <span class="tile-nav-ico">🎯</span>
+            <span class="tile-nav-copy"><span>Today's Study Feed</span><small>5-Step Mission &amp; Goal</small></span>
+          </button>
+          <button type="button" class="tile-nav-btn" id="nav-edu-lessons" data-tile-view="edu_lessons" onclick="switchWorkspaceTileView('edu_lessons')">
+            <span class="tile-nav-ico">📅</span>
+            <span class="tile-nav-copy"><span>300×8 Courses (KG–25)</span><small>School, Entrance, College</small></span>
+          </button>
+          <button type="button" class="tile-nav-btn" id="nav-edu-mock" data-tile-view="edu_mock" onclick="switchWorkspaceTileView('edu_mock')">
+            <span class="tile-nav-ico">📝</span>
+            <span class="tile-nav-copy"><span>Mock Tests &amp; PYQs</span><small>NEET, JEE, TNPSC, Boards</small></span>
+          </button>
+          <button type="button" class="tile-nav-btn" id="nav-edu-doubts" data-tile-view="edu_doubts" onclick="switchWorkspaceTileView('edu_doubts')">
+            <span class="tile-nav-ico">🤖</span>
+            <span class="tile-nav-copy"><span>AI Tutor &amp; Admissions</span><small>Doubts, Photo &amp; Counselling</small></span>
+          </button>
+          <button type="button" class="tile-nav-btn" id="nav-edu-analytics" data-tile-view="edu_analytics" onclick="switchWorkspaceTileView('edu_analytics')">
+            <span class="tile-nav-ico">🎓</span>
+            <span class="tile-nav-copy"><span>Admissions &amp; Cutoffs</span><small>TNEA, NEET, College Desk</small></span>
+          </button>
+          <button type="button" class="tile-nav-btn" id="nav-edu-feed" data-tile-view="edu_feed" onclick="switchWorkspaceTileView('edu_feed')">
+            <span class="tile-nav-ico">📰</span>
+            <span class="tile-nav-copy"><span>Daily CA &amp; Alerts</span><small>Exam Briefs &amp; Digests</small></span>
+          </button>
+          <button type="button" class="tile-nav-btn" id="nav-edu-mains" data-tile-view="edu_mains" onclick="switchWorkspaceTileView('edu_mains')">
+            <span class="tile-nav-ico">✍️</span>
+            <span class="tile-nav-copy"><span>Writing &amp; Mains Lab</span><small>Copy Upload &amp; AI Rubric</small></span>
+          </button>
+          <button type="button" class="tile-nav-btn" id="nav-edu-vault" data-tile-view="edu_vault" onclick="switchWorkspaceTileView('edu_vault')">
+            <span class="tile-nav-ico">🔁</span>
+            <span class="tile-nav-copy"><span>Revision &amp; Vault</span><small>SM-2 Replay &amp; Formulas</small></span>
+          </button>
+          <button type="button" class="tile-nav-btn" id="nav-edu-scholarships" data-tile-view="edu_scholarships" onclick="switchWorkspaceTileView('edu_scholarships')">
+            <span class="tile-nav-ico">🏅</span>
+            <span class="tile-nav-copy"><span>Scholarships</span><small>TN Stipends &amp; Fee Waivers</small></span>
+          </button>
+
+          <button type="button" class="tile-nav-btn hidden" id="tab-admin" data-tile-view="role_admin" onclick="switchWorkspaceTileView('role_admin')">
+            <span class="tile-nav-ico">🛡️</span>
+            <span class="tile-nav-copy"><span>Education Admin</span><small>Curriculum &amp; Admissions</small></span>
+          </button>
+
+          <div class="studio-rail-section">Account</div>
+          <button type="button" class="tile-nav-btn" id="nav-edu-settings" data-tile-view="edu_settings" onclick="switchWorkspaceTileView('edu_settings')">
+            <span class="tile-nav-ico">⚙️</span>
+            <span class="tile-nav-copy"><span>Profile, Track &amp; PIN</span><small>Class, Gemini Key &amp; Lock</small></span>
+          </button>
+          <button type="button" class="tile-nav-btn" onclick="openPinLockModal()">
+            <span class="tile-nav-ico">🔒</span>
+            <span class="tile-nav-copy"><span>Lock App</span><small>Quick PIN Protection</small></span>
+          </button>
+        </aside>
+
+        <section class="studio-main" id="studioMainPane">
+          <span id="tab-student" class="hidden"></span>
+
+          <!-- ══ VIEW 1: EDUCATION STUDY HOME ══════════════════════════════════ -->
+          <div id="viewEduHome" class="edu-view-pane">
+            <div class="edu-hero-grid">
+              <div class="glass-card" style="padding:18px;border:1.5px solid var(--border-emerald);">
+                <div class="between" style="gap:8px;flex-wrap:wrap;">
+                  <div>
+                    <span class="ver-pill" id="eduTrackBadge">AISOLOGY · CLASS 10 TNSB</span>
+                    <h2 class="title" id="eduHeroGreeting" style="font-size:19px;margin:6px 0 2px;">Welcome back, Learner!</h2>
+                    <p class="sub" id="eduDailyMinutesText" style="margin:0;">Today's Goal: 0 / 45 mins · Let's build momentum.</p>
+                  </div>
+                  <button type="button" class="btn btn-soft" style="padding:7px 11px;font-size:12px;" onclick="switchWorkspaceTileView('edu_vault')">🎯 Edit Goal</button>
+                </div>
+                <div class="mastery-track" style="margin-top:12px;height:10px;">
+                  <div class="mastery-fill" id="eduDailyGoalBar" style="width:12%;"></div>
+                </div>
+                <div class="goal-stat-row">
+                  <div class="goal-stat-pill">
+                    <small>🔥 Study Streak</small>
+                    <strong id="eduStatStreak">0 Days</strong>
+                  </div>
+                  <div class="goal-stat-pill">
+                    <small>⚡ Total XP</small>
+                    <strong id="eduStatXp">100 XP</strong>
+                  </div>
+                  <div class="goal-stat-pill">
+                    <small>🎯 Avg Accuracy</small>
+                    <strong id="eduStatAccuracy">0%</strong>
+                  </div>
+                </div>
+                <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-wa" style="padding:8px 13px;font-size:12.5px;" onclick="logEduMinutesQuick(15)">⏱️ Log +15m Study</button>
+                  <button type="button" class="btn btn-blue" style="padding:8px 13px;font-size:12.5px;" onclick="switchWorkspaceTileView('edu_mock');startInlineMockExam()">📝 Start 5-Q Mock</button>
+                  <button type="button" class="btn btn-soft" style="padding:8px 13px;font-size:12.5px;" onclick="switchWorkspaceTileView('edu_doubts')">🎓 Admissions / Doubt AI</button>
+                </div>
+              </div>
+
+              <div class="glass-card" style="padding:18px;">
+                <span class="badge ok">▶ RESUME NEXT LESSON</span>
+                <h3 id="eduNextLessonTitle" style="margin:10px 0 4px;font-size:16px;">Day 1 · Structured 300×8 Plan</h3>
+                <p id="eduNextLessonSub" class="sub" style="margin:0 0 12px;">Open today's 8-session concept + PYQ roadmap (Ages 3–25).</p>
+                <button type="button" class="btn btn-wa" style="width:100%;" onclick="switchWorkspaceTileView('edu_lessons');load300x8Schedule()">📅 Continue Today's Lesson →</button>
+                <div id="eduWeakTopicBox" class="list-row" style="margin-top:12px;cursor:default;">
+                  <div class="between" style="gap:8px;flex-wrap:wrap;">
+                    <div>
+                      <h4 style="margin:0;">💡 Focus Subject Boost</h4>
+                      <p id="eduWeakTopicText" class="sub" style="margin:2px 0 0;">Loading recommendation...</p>
+                    </div>
+                    <button type="button" class="badge ok" style="cursor:pointer;" onclick="practiceWeakestSubject()">Practice 5 Qs →</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card" style="padding:16px 18px;margin-top:14px;border:1.5px solid rgba(56,189,248,0.35);">
+              <div class="between" style="gap:8px;flex-wrap:wrap;">
+                <div>
+                  <h3 style="margin:0;font-size:15.5px;">🍽️ Today's 5-Step Guided Study Checklist</h3>
+                  <p class="sub" style="margin:2px 0 0;">Calibrated automatically for your age/class/exam goal.</p>
+                </div>
+                <span class="badge ok" id="eduSpoonfeedPctBadge">0 / 5 Done</span>
+              </div>
+              <div id="eduSpoonfeedList" style="margin-top:10px;">Loading today's guided mission...</div>
+            </div>
+
+            <div class="glass-card" style="padding:16px 18px;margin-top:14px;">
+              <div class="between" style="gap:8px;flex-wrap:wrap;">
+                <h3 style="margin:0;font-size:15px;">🗓️ Last 7 Days Consistency</h3>
+                <span class="badge info" id="eduRankBadge">Active Cohort</span>
+              </div>
+              <div id="eduHeatmapGrid" class="heatmap-7d"></div>
+            </div>
+
+            <div class="glass-card" style="padding:16px 18px;margin-top:14px;">
+              <div class="between" style="gap:8px;flex-wrap:wrap;">
+                <h3 style="margin:0;font-size:15px;">📚 Subject Mastery</h3>
+                <button type="button" class="chip-btn" onclick="switchWorkspaceTileView('edu_analytics')">Admissions &amp; Cutoffs →</button>
+              </div>
+              <div id="eduMasteryGrid" class="mastery-grid"></div>
+            </div>
+
+            <div class="glass-card" style="padding:16px 18px;margin-top:14px;">
+              <div class="between" style="gap:8px;flex-wrap:wrap;">
+                <h3 style="margin:0;font-size:15px;">🧾 Recent Mock Scores</h3>
+                <button type="button" class="chip-btn" onclick="switchWorkspaceTileView('edu_mock')">All Exams →</button>
+              </div>
+              <div id="eduRecentTestsBox" style="margin-top:10px;"></div>
+            </div>
+          </div>
+
+          <!-- ══ VIEW 1B: DAILY CA & EXAM DIGESTS ════════ -->
+          <div id="viewEduFeed" class="edu-view-pane hidden">
+            <div class="glass-card" style="padding:18px;">
+              <div class="between" style="flex-wrap:wrap;gap:8px;">
+                <div>
+                  <span class="ver-pill">DAILY KNOWLEDGE &amp; EXAM FEED</span>
+                  <h3 style="margin:6px 0 2px;">📰 Prelim Bits, Entrance Alerts &amp; School Digests</h3>
+                </div>
+                <div class="row" style="gap:6px;flex-wrap:wrap;">
+                  <select id="caScopeSel" style="width:165px;" onchange="loadCurrentAffairsFeed()">
+                    <option value="">Auto (My Track)</option>
+                    <option value="primary">Ages 3–10 (LKG–Class 5)</option>
+                    <option value="school">Class 6–12 Digest</option>
+                    <option value="entrance">NEET / JEE Bite</option>
+                    <option value="upsc">UPSC / Degree</option>
+                    <option value="tnpsc">TNPSC Unit 8 &amp; 9</option>
+                  </select>
+                  <button type="button" class="btn btn-wa" style="padding:7px 12px;font-size:12px;" onclick="completeSpoonfeedStepUi('feed')">✅ Mark Read (+20 XP)</button>
+                </div>
+              </div>
+              <div id="eduCurrentAffairsList" style="margin-top:12px;">Loading today's feed...</div>
+            </div>
+          </div>
+
+          <!-- ══ VIEW 1C: MAINS & WRITING EVALUATOR ══════════ -->
+          <div id="viewEduMains" class="edu-view-pane hidden">
+            <div class="bento-2">
+              <div class="tile" style="grid-column:1 / -1;">
+                <div class="between" style="flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <span class="ver-pill">WRITING &amp; DESCRIPTIVE ANSWER EVALUATOR</span>
+                    <h3 style="margin:6px 0 2px;">✍️ Handwritten Copy &amp; Essay Evaluation Lab</h3>
+                  </div>
+                  <span class="badge ok" id="mainsRubricBadge">Rubric Active</span>
+                </div>
+                <div id="mainsDailyPromptCard" class="list-row" style="margin-top:8px;cursor:default;">Loading today's prompt...</div>
+                <div style="margin-top:10px;">
+                  <label for="mainsQuestionInp">Question / Prompt</label>
+                  <input id="mainsQuestionInp" placeholder="Paste question or essay prompt..." />
+                </div>
+                <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;">
+                  <select id="mainsMarksSel" style="width:140px;">
+                    <option value="5">5 Marks (Board)</option>
+                    <option value="10">10 Marks (Mains)</option>
+                    <option value="15" selected>15 Marks (Mains)</option>
+                    <option value="250">250 Marks Paper</option>
+                  </select>
+                  <input id="mainsPhotoFile" type="file" accept="image/*" class="hidden" onchange="onMainsCopyPicked(this)" />
+                  <button type="button" class="btn btn-soft" onclick="document.getElementById('mainsPhotoFile').click()">📸 Attach Answer Copy</button>
+                  <span id="mainsPhotoName" class="sub">No photo attached</span>
+                </div>
+                <textarea id="mainsAnswerText" rows="4" placeholder="Type structured answer or attach handwritten photo above..." style="margin-top:8px;"></textarea>
+                <div class="row" style="margin-top:10px;">
+                  <button type="button" class="btn btn-wa" onclick="submitMainsForEvaluation()">⚡ Evaluate with Rubric (+50 XP)</button>
+                </div>
+                <div id="mainsEvalOut" class="list-row hidden" style="margin-top:12px;cursor:default;"></div>
+              </div>
+
+              <div class="tile" style="grid-column:1 / -1;">
+                <div class="between">
+                  <h3>📑 Evaluated Copies &amp; Model Answers</h3>
+                  <button type="button" class="chip-btn" onclick="loadMainsHistory()">🔄 Refresh</button>
+                </div>
+                <div id="mainsHistoryList" style="margin-top:8px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ VIEW 2: 300×8 LESSONS (AGES 3 LKG TO 25 DEGREE / EXAMS) ══════════════ -->
+          <div id="viewEduLessons" class="edu-view-pane hidden">
+            <div class="bento-2">
+              <div class="tile" style="grid-column:1 / -1;">
+                <div class="between" style="flex-wrap:wrap;gap:6px;">
+                  <h3>🎯 Target Curriculum (Ages 3 LKG–12th · NEET/JEE · College UG/Engg · TNPSC/UPSC)</h3>
+                  <span class="badge ok" id="examTrackBadge">TNSB • Class 10</span>
+                </div>
+                <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;">
+                  <select id="exLevelSel" style="width:210px;">
+                    <option value="lkg">LKG Foundation (Age 3–4)</option><option value="ukg">UKG Mastery (Age 4–5)</option>
+                    <option value="class_1">1st Standard</option><option value="class_2">2nd Standard</option>
+                    <option value="class_3">3rd Standard</option><option value="class_4">4th Standard</option>
+                    <option value="class_5">5th Standard</option><option value="class_6">6th Standard</option>
+                    <option value="class_7">7th Standard</option><option value="class_8">8th Standard (NTSE)</option>
+                    <option value="class_9">9th Standard</option><option value="class_10" selected>10th Board (SSLC/CBSE)</option>
+                    <option value="class_11">11th (+1 Higher Sec)</option><option value="class_12">12th Board (+2 HSC/CBSE)</option>
+                    <option value="neet">NEET (UG) Medical (/720)</option><option value="jee">JEE Main &amp; Adv</option>
+                    <option value="nda">NDA &amp; Defence</option><option value="tnpsc_4">TNPSC Group 4 &amp; VAO</option>
+                    <option value="tnpsc_2">TNPSC Group 2 &amp; 2A</option><option value="tnpsc_1">TNPSC Group 1</option>
+                    <option value="upsc">UPSC CSE (IAS / IPS)</option>
+                    <option value="mba">MBA (CAT / TANCET)</option>
+                    <option value="banking">Banking &amp; SSC</option>
+                    <option value="college_ug">College UG (B.Sc / B.Com / B.A)</option>
+                    <option value="college_engg">College Engg (B.E / B.Tech)</option>
+                  </select>
+                  <select id="exBoardSel" style="width:150px;">
+                    <option value="TNSB">📗 TNSB State</option>
+                    <option value="CBSE">📘 CBSE (NCERT)</option>
+                  </select>
+                  <button class="btn btn-wa" style="padding:8px 12px;" onclick="enrollExamTrack()">Save Track</button>
+                  <button class="btn btn-blue" style="padding:8px 12px;" onclick="loadDailyTutoCapsule()">📚 Daily Lesson</button>
+                </div>
+                <div id="tutoLessonBox" class="list-row hidden" style="margin-top:8px;cursor:default;"></div>
+              </div>
+
+              <div class="tile" style="grid-column:1 / -1;">
+                <div class="between" style="flex-wrap:wrap;gap:6px;">
+                  <h3>🗓️ 365-Day × 8-Hour Study Roadmap</h3>
+                  <span class="badge info" id="v2Day300Badge">Day 1 Unlocked</span>
+                </div>
+                <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <select id="v2DayTrack" style="flex:1;min-width:190px;">
+                    <option value="lkg">LKG Foundation (Age 3–4)</option>
+                    <option value="ukg">UKG Mastery (Age 4–5)</option>
+                    <option value="class_1">Class 1 (Primary)</option>
+                    <option value="class_5">Class 5 (Primary)</option>
+                    <option value="class_8">Class 8 (Middle)</option>
+                    <option value="class_10" selected>Class 10 (Board Year)</option>
+                    <option value="class_12">Class 12 (+2 Stream)</option>
+                    <option value="college_ug">College UG (B.Sc / B.Com / B.A)</option>
+                    <option value="college_engg">College Engineering (B.E / B.Tech)</option>
+                    <option value="neet">NEET UG Medical</option>
+                    <option value="jee">JEE Main &amp; Advanced</option>
+                    <option value="tnpsc_1">TNPSC Group 1 / 2 / 4</option>
+                    <option value="upsc">IAS / UPSC Civil Services</option>
+                    <option value="mba">MBA (CAT / TANCET)</option>
+                    <option value="banking">Banking &amp; SSC</option>
+                  </select>
+                  <select id="v2DayBoard" style="width:165px;">
+                    <option value="TNSB">TN Samacheer Kalvi</option>
+                    <option value="CBSE">CBSE NCERT</option>
+                    <option value="INTL">International (ICSE/IB)</option>
+                  </select>
+                  <input id="v2DayNum" type="number" min="1" max="365" value="1" style="width:82px;" title="Day 1-365" />
+                  <button class="btn btn-wa" style="padding:7px 12px;" onclick="load300x8Schedule()">📅 Load Day</button>
+                  <label style="display:flex;align-items:center;gap:5px;margin:0;text-transform:none;font-size:11.5px;color:var(--muted);cursor:pointer;">
+                    <input id="v5ForceSkipChk" type="checkbox" style="width:14px;height:14px;" onchange="load300x8Schedule()" />
+                    <span>Open All Days</span>
+                  </label>
+                </div>
+                <div id="v5CalendarOverviewBox" style="margin-top:10px;"></div>
+                <div id="v2Day300Box" style="margin-top:8px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ VIEW 3: INLINE CBT MOCK EXAMS & DAILY QUIZ ═══════════════════ -->
+          <div id="viewEduMock" class="edu-view-pane hidden">
+            <div class="bento-2">
+              <div class="tile" style="grid-column:1 / -1;">
+                <div class="between" style="flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <h3 style="margin:0;">📅 Calendar Test Series &amp; PYQ Bank</h3>
+                    <p class="sub" style="margin:2px 0 0;">Timed CBT practice for Boards, NEET, JEE, TNPSC &amp; UPSC.</p>
+                  </div>
+                  <div class="row" style="gap:6px;">
+                    <select id="pyqExamSel" style="width:155px;" onchange="loadPyqPracticeSet()">
+                      <option value="">🎯 PYQ Bank (All)</option>
+                      <option value="NEET_UG">NEET UG PYQ</option>
+                      <option value="TNPSC_G1">TNPSC G1/G4 PYQ</option>
+                      <option value="UPSC_CSE">UPSC CSE PYQ</option>
+                      <option value="CLASS_10_BOARD">Board Exam PYQ</option>
+                    </select>
+                    <button type="button" class="btn btn-blue" style="padding:7px 11px;font-size:12px;" onclick="loadPyqPracticeSet()">📚 Run PYQs</button>
+                  </div>
+                </div>
+                <div id="eduTestSeriesBox" style="margin-top:10px;">Loading test series...</div>
+              </div>
+
+              <div class="tile" style="grid-column:1 / -1;">
+                <div class="between" style="flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <h3 style="margin:0;">📝 Timed Inline CBT Mock Exam Simulator</h3>
+                    <p class="sub" style="margin:2px 0 0;">Speed telemetry &amp; negative-mark analysis with book citations.</p>
+                  </div>
+                  <a class="chip-btn" href="/testo">Full-Screen CBT ↗</a>
+                </div>
+                <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;">
+                  <select id="cbtSubjectSel" style="flex:1;min-width:170px;">
+                    <option value="General">🎯 Mixed Exam Pattern</option>
+                    <option value="Mathematics">📐 Mathematics</option>
+                    <option value="Physics">⚡ Physics</option>
+                    <option value="Chemistry">🧪 Chemistry</option>
+                    <option value="Biology">🩺 Biology</option>
+                    <option value="Science">🔬 Science</option>
+                    <option value="Tamil">📚 Tamil / General Tamil</option>
+                    <option value="General Studies">🏛️ General Studies / GK</option>
+                  </select>
+                  <select id="cbtCountSel" style="width:130px;">
+                    <option value="5" selected>5 Questions</option>
+                    <option value="10">10 Questions</option>
+                    <option value="15">15 Questions</option>
+                  </select>
+                  <button type="button" class="btn btn-wa" onclick="startInlineMockExam()">▶️ Start Timed Mock</button>
+                </div>
+                <div id="inlineCbtRunnerBox" class="inline-cbt-shell hidden" style="margin-top:12px;"></div>
+              </div>
+
+              <div class="tile">
+                <div class="between">
+                  <h3>⚡ Quick 1-Question Warmup</h3>
+                  <span class="badge ok" id="quizStreakBadge">🔥 Streak: 0</span>
+                </div>
+                <div class="row" style="margin-top:6px;gap:6px;">
+                  <select id="quizTopic" style="flex:1;" onchange="loadQuiz()">
+                    <option value="">🎯 All Study Topics</option>
+                    <option value="neet">🩺 NEET Biology/Chem</option>
+                    <option value="tnpsc">🏛️ TNPSC Group 2 &amp; 4</option>
+                    <option value="math">📐 Maths</option>
+                    <option value="physics">⚡ Physics</option>
+                  </select>
+                  <button class="btn btn-soft" style="padding:7px 10px;" onclick="loadQuiz()">🔄 Next</button>
+                </div>
+                <div id="quizCard" style="margin-top:8px;">Loading...</div>
+              </div>
+
+              <div class="tile">
+                <h3>🏆 Official Exam History</h3>
+                <div id="examReportRows" style="margin-top:8px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ VIEW 4: AI TUTOR & ADMISSIONS COUNSELLING DESK ════════════════════ -->
+          <div id="viewEduDoubts" class="edu-view-pane hidden">
+            <div class="glass-card" style="padding:16px 18px;">
+              <div class="between" style="margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+                <div>
+                  <span class="ver-pill">AI TUTOR &amp; ADMISSIONS CONSULTANCY</span>
+                  <h3 style="margin:6px 0 0;">🤖 Bilingual Academic Doubt Solver &amp; College Admissions Desk</h3>
+                </div>
+                <span class="badge info" id="aiContextBadge">Ages 3–25 Education</span>
+              </div>
+              <div class="ai-omni">
+                <input id="chatInput" placeholder="Ask Maths/Science doubts, School/College admissions, TNEA cutoff, NEET counselling or study plan..." onkeydown="if(event.key==='Enter')sendChat()" />
+                <input id="omniFile" type="file" accept="image/*,application/pdf" class="hidden" onchange="onOmniFilePicked(this)" />
+                <button class="btn btn-soft" style="padding:9px 11px;" title="Attach Textbook Photo / Scorecard PDF" onclick="document.getElementById('omniFile').click()">📸</button>
+                <button class="btn btn-soft" style="padding:9px 11px;" title="Voice Input (Tamil / English)" onclick="startVoiceInput()">🎙️</button>
+                <button class="btn btn-wa" style="padding:9px 16px;" onclick="sendChat()">Ask AI</button>
+              </div>
+              <div id="omniAttachRow" class="row hidden" style="margin-top:7px;">
+                <span class="badge ok" id="omniAttachLabel">📎 Attached</span>
+                <button class="chip-btn" style="padding:3px 9px;font-size:11px;" onclick="clearOmniAttach()">✕ Clear</button>
+              </div>
+              <div class="row" style="margin-top:8px;gap:6px;" id="quickPrompts"></div>
+              <div id="chatBox" class="chat-drawer hidden"></div>
+              <div id="aiGeminiBanner" class="hidden" style="margin-top:10px;padding:11px 13px;border-radius:14px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.25);font-size:12px;line-height:1.5;">
+                <div class="between" style="gap:8px;flex-wrap:wrap;">
+                  <strong>🔑 Add Your Free Gemini API Key for Unlimited AI Tutor</strong>
+                  <div class="row" style="gap:6px;">
+                    <a class="badge ok" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="text-decoration:none;">🌐 Get Key Online ↗</a>
+                    <button type="button" class="badge" style="cursor:pointer;" onclick="toggleSetup(true)">⚙️ Save Key</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bento-2" style="margin-top:14px;">
+              <div class="tile">
+                <h3>🧠 Concept &amp; Admissions Quick Solver</h3>
+                <div class="row" style="margin-top:8px;">
+                  <input id="stuQuestion" placeholder="Ask subject doubt or college admission query..." style="flex:1;" />
+                  <button class="btn btn-blue" onclick="askStudentTutor()">Solve &amp; Save</button>
+                </div>
+                <div id="stuAnswer" class="list-row hidden" style="margin-top:10px;cursor:default;"></div>
+              </div>
+
+              <div class="tile">
+                <div class="between">
+                  <h3>📜 Saved Doubt History</h3>
+                  <button type="button" class="chip-btn" onclick="loadEduDashboard()">🔄 Refresh</button>
+                </div>
+                <div id="eduDoubtsHistoryList" style="margin-top:8px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ VIEW 5: ADMISSIONS, CUTOFFS & PSYCHOMETRIC ANALYTICS ═══════════ -->
+          <div id="viewEduAnalytics" class="edu-view-pane hidden">
+            <div class="bento-2">
+              <div class="tile" style="grid-column:1 / -1;border-color:rgba(16,185,129,0.35);">
+                <h3>🎓 Admissions &amp; Cutoff Consultancy (TNEA · NEET · JEE · Arts/Science · TNPSC)</h3>
+                <p class="sub">Instant score-to-college band guidance, scholarship waivers, and admission roadmap for ages 3–25.</p>
+                <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;">
+                  <select id="cutExam" style="width:155px;">
+                    <option value="tnea">TNEA Engg /200</option>
+                    <option value="neet">NEET Medical /720</option>
+                    <option value="tnpsc">TNPSC /200</option>
+                  </select>
+                  <input id="cutScore" type="number" placeholder="Expected score or cutoff" style="flex:1;min-width:160px;" />
+                  <select id="cutComm" style="width:92px;">
+                    <option value="BC">BC</option>
+                    <option value="MBC">MBC</option>
+                    <option value="SC">SC</option>
+                    <option value="ST">ST</option>
+                    <option value="OC">OC</option>
+                  </select>
+                  <button class="btn btn-wa" style="padding:8px 14px;" onclick="checkMarksCutoff()">Check Admissions &amp; Cutoffs</button>
+                </div>
+                <div id="cutResult" class="list-row hidden" style="margin-top:8px;cursor:default;"></div>
+              </div>
+
+              <div class="tile" style="grid-column:1 / -1;">
+                <div class="between">
+                  <h3>📊 Subject Mastery &amp; Speed Telemetry</h3>
+                  <span class="badge ok" id="stuXpBadge">🏆 100 XP</span>
+                </div>
+                <div id="stuProgressSummary" class="status-note" style="margin-top:8px;">Loading progress...</div>
+                <div id="eduPsychoStatsBox" style="margin-top:12px;"></div>
+                <div id="eduAnalyticsMastery" class="mastery-grid" style="margin-top:12px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ VIEW 6: REVISION VAULT & STUDY GOAL ═════════════════════════════ -->
+          <div id="viewEduVault" class="edu-view-pane hidden">
+            <div class="bento-2">
+              <div class="tile" style="grid-column:1 / -1;border-color:rgba(16,185,129,0.4);">
+                <div class="between" style="flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <h3 style="margin:0;">🔁 Spaced-Repetition Replay (SM-2 Mistake Deck)</h3>
+                    <p class="sub" style="margin:2px 0 0;">Wrong mock questions &amp; formulas scheduled at optimal recall intervals.</p>
+                  </div>
+                  <button type="button" class="chip-btn" onclick="loadRevisionDueQueue()">🔄 Refresh Due Cards</button>
+                </div>
+                <div id="eduRevisionDueBox" style="margin-top:10px;">Loading due cards...</div>
+              </div>
+
+              <div class="tile">
+                <h3>🎯 Daily Study Goal</h3>
+                <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;">
+                  <select id="eduGoalMinsSel" style="flex:1;">
+                    <option value="30">30 mins / day (Kids Age 3–9)</option>
+                    <option value="45" selected>45 mins / day (School Standard)</option>
+                    <option value="60">60 mins / day (Board / Entrance)</option>
+                    <option value="90">90 mins / day (Intensive)</option>
+                    <option value="120">120 mins / day (Full Prep)</option>
+                  </select>
+                  <button type="button" class="btn btn-wa" onclick="saveEduGoalFromUi()">Save Target</button>
+                </div>
+              </div>
+
+              <div class="tile">
+                <h3>📝 Add Formula / Revision Card</h3>
+                <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;">
+                  <input id="vaultSubjectInp" placeholder="Subject" style="width:140px;" />
+                  <input id="vaultTitleInp" placeholder="Formula or Chapter Title" style="flex:1;min-width:160px;" />
+                </div>
+                <textarea id="vaultNoteInp" rows="2" placeholder="Formula, rule, or quick revision note..." style="margin-top:8px;"></textarea>
+                <button type="button" class="btn btn-blue" style="width:100%;margin-top:8px;" onclick="saveVaultNoteFromUi()">🔖 Save to Revision Vault</button>
+              </div>
+
+              <div class="tile" style="grid-column:1 / -1;">
+                <div class="between" style="flex-wrap:wrap;gap:8px;">
+                  <h3 style="margin:0;">🔖 Saved Questions &amp; Formulas</h3>
+                  <div class="row" style="gap:6px;">
+                    <button type="button" class="chip-btn active" onclick="filterEduBookmarks('all', this)">All</button>
+                    <button type="button" class="chip-btn" onclick="filterEduBookmarks('question', this)">Questions</button>
+                    <button type="button" class="chip-btn" onclick="filterEduBookmarks('formula', this)">Formulas</button>
+                  </div>
+                </div>
+                <div id="eduBookmarksList" style="margin-top:10px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ VIEW 7: SCHOLARSHIPS & STIPENDS ══════════════════════════════ -->
+          <div id="viewEduScholarships" class="edu-view-pane hidden">
+            <div class="glass-card" style="padding:18px;">
+              <div class="between" style="flex-wrap:wrap;gap:8px;">
+                <div>
+                  <span class="ver-pill">SCHOLARSHIPS &amp; ADMISSION FEE WAIVERS</span>
+                  <h3 style="margin:6px 0 2px;">🏅 Government Stipends, First-Graduate &amp; Merit Aid</h3>
+                  <p class="sub" style="margin:0;">Save and track education scholarships directly on your account.</p>
+                </div>
+              </div>
+              <div id="scholarshipsList" style="margin-top:12px;"></div>
+            </div>
+          </div>
+
+          <!-- ══ VIEW 8: ACCOUNT, PROFILE, TRACK, GEMINI KEY & PIN SETTINGS ═══ -->
+          <div id="viewEduSettings" class="edu-view-pane hidden">
+            <div class="glass-card" style="padding:16px 18px;margin-bottom:14px;">
+              <div class="between" style="flex-wrap:wrap;gap:12px;">
+                <div class="row" style="gap:13px;">
+                  <div class="avatar-box"><img id="uAvatar" src="https://cdn.aisology.win/logo.png" alt="Profile" /></div>
+                  <div>
+                    <div class="row" style="gap:7px;flex-wrap:wrap;">
+                      <strong id="uName" style="font-size:18px;letter-spacing:-0.02em;">Aisology Learner</strong>
+                      <span class="badge ok" id="uPhoneBadge">@WhatsApp</span>
+                      <span class="badge amber" id="uFamilyScore">AI Active</span>
+                    </div>
+                    <p id="uGeoLabel" class="sub" style="margin-top:3px;">📍 Add Pincode for local school/college counseling context.</p>
+                  </div>
+                </div>
+                <div class="row" style="gap:8px;flex-wrap:wrap;">
+                  <span class="badge info" id="profileActiveModeBadge">Active Mode: Student</span>
+                  <button type="button" class="btn btn-wa" style="padding:7px 12px;font-size:12px;" onclick="window.openModeSwitchModal?.()">🔄 Switch Role</button>
+                  <button type="button" class="btn btn-soft" style="padding:7px 12px;font-size:12px;" onclick="window.openModeSwitchModal?.(window._activeModeId || 'student', true)">✏️ Edit Track Details</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="setupCard" class="glass-card" style="border:1.5px solid var(--brand);">
+              <div class="between">
+                <div>
+                  <h2 class="title" style="font-size:17px;">⚡ Profile, Location, Gemini Key &amp; PIN Lock</h2>
+                  <p class="sub">WhatsApp Username Key: <strong id="setupUsernameKey">+91 —</strong></p>
+                </div>
+                <span class="badge ok" id="setupStatusBadge">Ready</span>
+              </div>
+              <div class="bento-2" style="margin-top:8px;">
+                <div>
+                  <label for="setupName">👤 Official Name / பெயர்</label>
+                  <input id="setupName" placeholder="e.g. Deepika / Karthik" />
+                </div>
+                <div>
+                  <label for="hubPincode">1️⃣ Pincode &amp; GPS</label>
+                  <div class="row">
+                    <input id="hubPincode" type="tel" maxlength="6" placeholder="e.g. 606703" style="flex:1;" inputmode="numeric" />
+                    <button class="btn btn-soft" onclick="pinAppGps()">📍 Fetch GPS</button>
+                  </div>
+                </div>
+                <div style="grid-column:1 / -1;">
+                  <label for="setupFullAddress">🏡 Address (Area, Taluk, District, PIN)</label>
+                  <input id="setupFullAddress" placeholder="Area, District, State - PIN" />
+                </div>
+                <div>
+                  <label>📷 Profile Photo</label>
+                  <input id="setupPhotoCam" type="file" accept="image/*" capture="user" class="hidden" onchange="uploadWorkspacePhoto(this)" />
+                  <input id="setupPhotoFile" type="file" accept="image/*" class="hidden" onchange="uploadWorkspacePhoto(this)" />
+                  <div class="row">
+                    <button type="button" class="btn btn-soft" onclick="document.getElementById('setupPhotoCam').click()">📷 Camera</button>
+                    <button type="button" class="btn btn-soft" onclick="document.getElementById('setupPhotoFile').click()">🖼️ Upload</button>
+                  </div>
+                </div>
+                <div style="grid-column:1 / -1;">
+                  <label for="setupGeminiKey">2️⃣ Personal Gemini API Key (Day-to-Day AI Tutor)</label>
+                  <div class="row">
+                    <input id="setupGeminiKey" type="password" placeholder="Paste AIza... key here" style="flex:1;" />
+                    <a class="btn btn-dark" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔑 Get Free Key Online ↗</a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="list-row" style="margin-top:14px;cursor:default;">
+                <div class="between" style="flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <h4 style="margin:0;">🔐 App PIN Lock</h4>
+                    <p class="sub" id="pinLockStatusText" style="margin:2px 0 0;">App PIN Lock: Enabled</p>
+                  </div>
+                  <div class="row" style="gap:8px;">
+                    <label style="display:flex;align-items:center;gap:6px;margin:0;text-transform:none;font-size:12.5px;color:var(--ink);cursor:pointer;">
+                      <input id="togglePinLockChk" type="checkbox" checked style="width:16px;height:16px;" onchange="toggleAppPinLock(this.checked)" />
+                      <span>PIN Lock ON</span>
+                    </label>
+                    <button type="button" class="btn btn-soft" style="padding:6px 10px;font-size:11.5px;" onclick="openPinLockModal()">🔒 Lock Now</button>
+                    <button type="button" class="btn btn-blue" style="padding:6px 11px;font-size:11.5px;" onclick="requestPinEditWhatsAppOtp()">📱 View / Edit PIN (WA OTP)</button>
+                  </div>
+                </div>
+                <div id="pinOtpVerifyBox" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);">
+                  <div id="pinOtpStatusNote" class="status-note">Enter the 6-digit OTP sent to your WhatsApp.</div>
+                  <div class="row" style="margin-top:8px;">
+                    <input id="secWaOtpInput" type="tel" maxlength="6" placeholder="6-digit WA OTP" inputmode="numeric" style="flex:1;max-width:200px;" />
+                    <button type="button" class="btn btn-wa" onclick="verifyPinEditWhatsAppOtp()">Verify OTP</button>
+                    <a id="pinOtpWaLink" href="#" target="_blank" class="chip-btn hidden">Open WhatsApp ↗</a>
+                  </div>
+                </div>
+                <div id="pinEditUnlockedBox" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);">
+                  <span class="badge ok" id="pinViewMetaBadge">WhatsApp Verified</span>
+                  <div class="row" style="margin-top:8px;">
+                    <input id="setupAppPin" type="password" maxlength="4" placeholder="New 4-digit PIN" inputmode="numeric" style="flex:1;" />
+                    <input id="setupAppPinConfirm" type="password" maxlength="4" placeholder="Confirm PIN" inputmode="numeric" style="flex:1;" />
+                    <button type="button" class="btn btn-wa" onclick="saveNewPinWithOtpTicket()">Save New PIN</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="list-row" style="margin-top:14px;cursor:default;border-color:rgba(14,165,233,0.35);">
+                <div class="between" style="flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <h4 style="margin:0;">🔔 Class-Wise Daily Telegram Study Alerts (₹0)</h4>
+                    <p class="sub" style="margin:2px 0 0;">Free @Aishleetech_bot study slot nudges for your class/exam plan.</p>
+                  </div>
+                  <span class="badge info" id="tgAlertLinkBadge">Checking...</span>
+                </div>
+                <div class="row" style="margin-top:10px;gap:12px;flex-wrap:wrap;align-items:center;">
+                  <a id="tgAlertConnectLink" class="btn btn-wa" href="https://t.me/Aishleetech_bot" target="_blank" rel="noopener" style="padding:7px 12px;font-size:12px;">🔗 Connect @Aishleetech_bot ↗</a>
+                  <label style="display:flex;align-items:center;gap:5px;margin:0;text-transform:none;font-size:12px;color:var(--ink);cursor:pointer;">
+                    <input id="tgHourlyChk" type="checkbox" checked style="width:15px;height:15px;" onchange="saveTelegramAlertSettingsUi()" />
+                    <span>Hourly Slot Alerts</span>
+                  </label>
+                  <label style="display:flex;align-items:center;gap:5px;margin:0;text-transform:none;font-size:12px;color:var(--ink);cursor:pointer;">
+                    <input id="tgDailyChk" type="checkbox" checked style="width:15px;height:15px;" onchange="saveTelegramAlertSettingsUi()" />
+                    <span>Daily Recap</span>
+                  </label>
+                  <button type="button" class="btn btn-blue" style="padding:6px 11px;font-size:11.5px;" onclick="testTelegramAlertUi()">🔔 Test Alert</button>
+                  <button type="button" class="btn btn-soft" style="padding:6px 11px;font-size:11.5px;" onclick="pauseTelegramAlertsTodayUi()">🔕 Pause Today</button>
+                </div>
+                <div id="tgAlertRecentBox" class="sub" style="margin-top:8px;">Link Telegram once above to enable ₹0 study alerts.</div>
+              </div>
+
+              <div class="between" style="margin-top:12px;">
+                <small class="sub">Save Profile &amp; Track preferences to AISOLOGY DB.</small>
+                <div class="row">
+                  <button class="btn btn-soft" onclick="switchWorkspaceTileView('edu_home')">Done</button>
+                  <button class="btn btn-wa" onclick="saveQuickSetup(false)">✅ Save Profile</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Education Admin Link Panel (Admins Only) -->
+          <div id="panel-admin" class="bento-2 hidden">
+            <div class="tile" style="grid-column:1 / -1;">
+              <div class="between" style="flex-wrap:wrap;gap:8px;">
+                <div>
+                  <span class="badge ok" id="adminRoleBadge">Education Admin</span>
+                  <h3 style="margin:6px 0 4px;">🛡️ AISOLOGY Education &amp; Admissions Admin</h3>
+                  <p class="sub">Manage 300×8 curriculum, course tracks, student submissions, and admissions inquiries cleanly in the Admin Studio.</p>
+                </div>
+                <a class="btn btn-wa" href="https://crm.aisology.win/admin/tuto" target="_blank" rel="noopener">Open TutO Admin Studio ↗</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Registered User Role / Track Switch & Special-Input Modal -->
+  <div id="modalSwitchMode" class="modal-bg hidden" onclick="if(event.target===this)closeModal('modalSwitchMode')">
+    <div class="modal-box" style="max-width:540px;">
+      <div class="between" style="margin-bottom:8px;">
+        <div>
+          <span class="ver-pill" id="modeSwitchBadge">SWITCH ROLE / TRACK</span>
+          <h3 id="modeSwitchTitle" style="margin:6px 0 2px;">Choose Your Education Role</h3>
+          <p class="sub" id="modeSwitchSub" style="margin:0;">Reuses your existing profile data — no repeat onboarding.</p>
+        </div>
+        <button type="button" class="chip-btn" onclick="closeModal('modalSwitchMode')">✕</button>
+      </div>
+
+      <div id="modeSwitchProfileStrip" class="status-note" style="margin:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span id="modeSwitchProfileSummary">Saved Profile Ready</span>
+        <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="closeModal('modalSwitchMode');switchWorkspaceTileView('edu_settings')">Edit in Profile ↗</button>
+      </div>
+
+      <div id="modeSwitchListView">
+        <div id="modeSwitchRolesList" class="role-grid">Loading modes...</div>
+      </div>
+
+      <div id="modeSwitchSpecialView" class="hidden" style="margin-top:10px;">
+        <div id="modeSwitchDynamicFields"></div>
+        <div class="row" style="margin-top:16px;gap:8px;">
+          <button type="button" class="btn btn-soft" onclick="window.backToModeSwitchList?.()">← All Roles</button>
+          <button type="button" class="btn btn-wa" style="flex:1;" onclick="window.submitModeSwitchSpecialInputs?.()">Save Track &amp; Switch →</button>
+        </div>
+      </div>
+
+      <div id="modeSwitchMsg" class="status-note status-err hidden" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- App PIN Lock Screen Modal -->
+  <div id="modalPinLock" class="modal-bg hidden" style="z-index:120;">
+    <div class="modal-box" style="max-width:390px;text-align:center;">
+      <div class="logo-box" style="width:52px;height:52px;margin:0 auto 10px;"><img src="https://cdn.aisology.win/logo.png" alt="AISOLOGY" /></div>
+      <span class="ver-pill">APP PIN LOCK ACTIVE</span>
+      <h3 style="margin:10px 0 4px;">Unlock AISOLOGY</h3>
+      <p class="sub" id="pinLockUserMeta">Enter your 4-digit App PIN to continue.</p>
+      <input id="modalLockPinInput" type="password" maxlength="4" inputmode="numeric" placeholder="••••"
+             style="letter-spacing:8px;text-align:center;font-weight:800;font-size:22px;margin-top:12px;"
+             oninput="if(this.value.replace(/\D/g,'').length===4)unlockWithAppPin()" />
+      <div id="modalLockMsg" class="status-note status-err hidden"></div>
+      <div class="row" style="margin-top:14px;">
+        <button type="button" class="btn btn-wa" style="flex:1;" onclick="unlockWithAppPin()">Unlock App</button>
+      </div>
+      <button type="button" class="chip-btn" style="margin-top:12px;width:100%;" onclick="document.getElementById('modalPinLock').classList.add('hidden');logoutSession();">Re-Login via WhatsApp</button>
+    </div>
+  </div>
+
+  <!-- Minimal Official Footer -->
+  <footer class="supro-footer">
+    <div class="footer-bottom">
+      <span>© 2027 AISOLOGY (aisology.win) · Ages 3–25 Education, Coaching &amp; Admissions</span>
+      <span>
+        <a href="/privacy">Privacy</a> ·
+        <a href="/terms">Terms</a> ·
+        <a href="/download">Android APK</a> ·
+        <a href="mailto:support@aisology.win">support@aisology.win</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="/assets/supro-2027-shell.js?v=202722"></script>
+  <script src="/assets/supro-os.js?v=202722"></script>
+</body>
+</html>

@@ -78,10 +78,10 @@ export default function DashboardError({
           <Trash2 className="w-4 h-4 text-red-400" /> Reset Page Cache
         </button>
         <Link
-          href="/rideo"
+          href="/dashboard"
           className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center gap-2 border border-slate-700 transition"
         >
-          <Home className="w-4 h-4" /> Go to Home
+          <Home className="w-4 h-4" /> Go to Dashboard
         </Link>
       </div>
     </div>

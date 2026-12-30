@@ -1,15 +1,10 @@
-import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:http/http.dart' as http;
-import 'env.dart';
 
 class MainLayout extends StatefulWidget {
   final Widget child;
-
   const MainLayout({super.key, required this.child});
 
   @override
@@ -17,90 +12,59 @@ class MainLayout extends StatefulWidget {
 }
 
 class _MainLayoutState extends State<MainLayout> {
-  String? _lastTrackedLocation;
-  Timer? _globalPresenceTimer;
-
   @override
   void initState() {
     super.initState();
-    _startGlobalPresenceHeartbeat();
+    _syncLastModuleFromRoute();
   }
 
-  @override
-  void dispose() {
-    _globalPresenceTimer?.cancel();
-    super.dispose();
-  }
-
-  void _startGlobalPresenceHeartbeat() {
-    _sendHeartbeat();
-    _globalPresenceTimer = Timer.periodic(const Duration(seconds: 45), (_) => _sendHeartbeat());
-  }
-
-  Future<void> _sendHeartbeat() async {
+  Future<void> _syncLastModuleFromRoute() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final phone = prefs.getString('user_phone');
-      if (phone == null || phone.isEmpty) return;
-
-      final nowIso = DateTime.now().toIso8601String();
-      await http.post(
-        Uri.parse('${AppEnv.apiUrl}/api/profile/update'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'phone': phone, 'updated_at': nowIso}),
-      ).timeout(const Duration(seconds: 4));
+      if (!mounted) return;
+      final location = GoRouterState.of(context).matchedLocation;
+      const eduModules = [
+        '/teacho',
+        '/tuto',
+        '/testo',
+        '/admissions',
+        '/career',
+        '/edu/analytics',
+        '/edu/mains',
+        '/edu/feed',
+        '/sia',
+        '/admin',
+      ];
+      if (eduModules.any((m) => location.startsWith(m))) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('selected_module', location);
+      }
     } catch (_) {}
   }
 
-  void _trackLocation(String location) async {
-    const modules = ['/ride', '/admin', '/driveo', '/dealo', '/teacho', '/tuto', '/rento', '/agro', '/groupo', '/career', '/touro', '/testo', '/tvo', '/moneyo', '/gameo'];
-    if (modules.contains(location)) {
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final phone = prefs.getString('user_phone');
-        if (phone != null && phone.isNotEmpty) {
-          await http.post(
-            Uri.parse('${AppEnv.apiUrl}/api/profile/update'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'phone': phone, 'default_module': location}),
-          ).timeout(const Duration(seconds: 4));
-        }
-      } catch (_) {}
-    }
-  }
-
   int _calculateSelectedIndex(BuildContext context) {
-    final String location = GoRouterState.of(context).uri.path;
-    if (location.startsWith('/home')) return 0;
-    if (location.startsWith('/inbox') || location.startsWith('/crm')) return 2;
-    if (location.startsWith('/ai_hub')) return 3;
-    if (location.startsWith('/profile') || location.startsWith('/dashboard')) return 4;
-    
-    // Everything else (admin, teacho, tuto, ride, etc.) falls into the "Module" tab
-    return 1; 
+    final location = GoRouterState.of(context).matchedLocation;
+    if (location == '/home' || location == '/dashboard') return 0;
+    if (location.startsWith('/teacho') || location.startsWith('/tuto') || location.startsWith('/testo') || location.startsWith('/edu')) {
+      return 1;
+    }
+    if (location.startsWith('/sia') || location.startsWith('/ai-assistant')) return 2;
+    if (location.startsWith('/admissions') || location.startsWith('/career')) return 3;
+    return 0;
   }
 
-  void _onItemTapped(int index, BuildContext context) async {
+  void _onItemTapped(int index, BuildContext context) {
     switch (index) {
       case 0:
         context.go('/home');
         break;
       case 1:
-        final location = GoRouterState.of(context).uri.path;
-        if (location == '/home' || location == '/profile' || location == '/dashboard' || location == '/ai_hub' || location == '/inbox') {
-          final prefs = await SharedPreferences.getInstance();
-          final selectedModule = prefs.getString('selected_module') ?? '/driveo';
-          if (mounted) context.go(selectedModule);
-        }
+        context.go('/teacho');
         break;
       case 2:
-        context.go('/inbox');
+        context.go('/sia');
         break;
       case 3:
-        context.go('/ai_hub');
-        break;
-      case 4:
-        context.go('/profile');
+        context.go('/admissions');
         break;
     }
   }
@@ -108,69 +72,131 @@ class _MainLayoutState extends State<MainLayout> {
   @override
   Widget build(BuildContext context) {
     final int currentIndex = _calculateSelectedIndex(context);
-    final String location = GoRouterState.of(context).uri.path;
-    
-    // Track location changes
-    if (location != _lastTrackedLocation) {
-      _lastTrackedLocation = location;
-      Future.microtask(() => _trackLocation(location));
+    final String location = GoRouterState.of(context).matchedLocation;
+
+    String? moduleLabel;
+    IconData? moduleIcon;
+    if (location.startsWith('/teacho') || location.startsWith('/tuto')) {
+      moduleLabel = 'TutO Study';
+      moduleIcon = LucideIcons.graduationCap;
+    } else if (location.startsWith('/testo')) {
+      moduleLabel = 'TestO Exams';
+      moduleIcon = LucideIcons.clipboardCheck;
+    } else if (location.startsWith('/admissions') || location.startsWith('/career')) {
+      moduleLabel = 'Admissions';
+      moduleIcon = LucideIcons.compass;
+    } else if (location.startsWith('/edu/analytics')) {
+      moduleLabel = 'Analytics';
+      moduleIcon = LucideIcons.trendingUp;
+    } else if (location.startsWith('/edu/mains')) {
+      moduleLabel = 'Mains Eval';
+      moduleIcon = LucideIcons.fileText;
+    } else if (location.startsWith('/edu/feed')) {
+      moduleLabel = 'Exam Alerts';
+      moduleIcon = LucideIcons.newspaper;
+    } else if (location.startsWith('/admin') || location.startsWith('/tuto_admin')) {
+      moduleLabel = 'Edu Admin';
+      moduleIcon = LucideIcons.shieldCheck;
     }
-    
-    // Dynamic label for the Module tab
-    String moduleLabel = 'Module';
-    IconData moduleIcon = LucideIcons.zap;
-    
-    if (location.startsWith('/admin')) { moduleLabel = 'Admin'; moduleIcon = LucideIcons.shield; }
-    else if (location.startsWith('/teacho') || location.startsWith('/tuto')) { moduleLabel = 'TutO'; moduleIcon = LucideIcons.graduationCap; }
-    else if (location.startsWith('/testo')) { moduleLabel = 'TestO'; moduleIcon = LucideIcons.award; }
-    else if (location.startsWith('/agro')) { moduleLabel = 'AgrO'; moduleIcon = LucideIcons.leaf; }
-    else if (location.startsWith('/dealo')) { moduleLabel = 'DealO'; moduleIcon = LucideIcons.shoppingBag; }
-    else if (location.startsWith('/driveo')) { moduleLabel = 'DriveO'; moduleIcon = LucideIcons.mapPin; }
-    else if (location.startsWith('/touro')) { moduleLabel = 'TourO'; moduleIcon = LucideIcons.compass; }
-    else if (location.startsWith('/moneyo')) { moduleLabel = 'MoneyO'; moduleIcon = LucideIcons.wallet; }
-    else if (location.startsWith('/tvo')) { moduleLabel = 'TvO'; moduleIcon = LucideIcons.monitorPlay; }
-    else if (location.startsWith('/ride')) { moduleLabel = 'RideO'; moduleIcon = LucideIcons.car; }
-    else if (location.startsWith('/gameo')) { moduleLabel = 'GameO'; moduleIcon = LucideIcons.gamepad2; }
-    else if (location.startsWith('/gaming_hub')) { moduleLabel = 'GameHub'; moduleIcon = LucideIcons.library; }
-    else if (location.startsWith('/ai_hub')) { moduleLabel = 'AI Bot'; moduleIcon = LucideIcons.bot; }
-    else if (location.startsWith('/rento')) { moduleLabel = 'RentO'; moduleIcon = LucideIcons.wrench; }
-    else if (location.startsWith('/groupo')) { moduleLabel = 'GroupO'; moduleIcon = LucideIcons.users; }
-    else if (location.startsWith('/career') || location.startsWith('/jobo')) { moduleLabel = 'JobO'; moduleIcon = LucideIcons.briefcase; }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0a0f1e),
+      backgroundColor: const Color(0xFF0A0F1E),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(54),
+        child: Container(
+          color: const Color(0xFF0D1526),
+          padding: const EdgeInsets.only(top: 6),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.asset('assets/icon/app_icon.png', width: 32, height: 32, fit: BoxFit.cover),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'AISOLOGY',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      if (moduleLabel != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1E293B),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF334155)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (moduleIcon != null) ...[
+                                Icon(moduleIcon, color: const Color(0xFF38BDF8), size: 11),
+                                const SizedBox(width: 4),
+                              ],
+                              Text(
+                                moduleLabel,
+                                style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 10.5, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(LucideIcons.sparkles, color: Color(0xFF10B981), size: 19),
+                        tooltip: 'SIA AI Tutor',
+                        onPressed: () => context.go('/sia'),
+                      ),
+                      IconButton(
+                        icon: const Icon(LucideIcons.user, color: Color(0xFFCBD5E1), size: 19),
+                        tooltip: 'Profile & Mode',
+                        onPressed: () => context.go('/profile'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
       body: widget.child,
-      bottomNavigationBar: BottomNavigationBar(
-        backgroundColor: const Color(0xFF0d1526),
-        selectedItemColor: const Color(0xFF10b981),
-        unselectedItemColor: const Color(0xFF64748b),
-        currentIndex: currentIndex,
-        onTap: (index) => _onItemTapped(index, context),
-        type: BottomNavigationBarType.fixed,
-        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
-        unselectedLabelStyle: const TextStyle(fontSize: 10),
-        items: [
-          const BottomNavigationBarItem(
-            icon: Icon(LucideIcons.layoutGrid),
-            label: 'Grid',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(moduleIcon),
-            label: moduleLabel,
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(LucideIcons.messageSquare),
-            label: 'WA CRM',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(LucideIcons.bot),
-            label: 'AI Bot',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(LucideIcons.user),
-            label: 'Profile',
-          ),
-        ],
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFF0D1526),
+          border: Border(top: BorderSide(color: Color(0xFF1E293B))),
+        ),
+        child: BottomNavigationBar(
+          backgroundColor: const Color(0xFF0D1526),
+          type: BottomNavigationBarType.fixed,
+          currentIndex: currentIndex,
+          selectedItemColor: const Color(0xFF10B981),
+          unselectedItemColor: const Color(0xFF64748B),
+          selectedFontSize: 11,
+          unselectedFontSize: 11,
+          onTap: (idx) => _onItemTapped(idx, context),
+          items: const [
+            BottomNavigationBarItem(icon: Icon(LucideIcons.house), label: 'Home'),
+            BottomNavigationBarItem(icon: Icon(LucideIcons.graduationCap), label: 'Study'),
+            BottomNavigationBarItem(icon: Icon(LucideIcons.sparkles), label: 'SIA AI'),
+            BottomNavigationBarItem(icon: Icon(LucideIcons.compass), label: 'Admissions'),
+          ],
+        ),
       ),
     );
   }

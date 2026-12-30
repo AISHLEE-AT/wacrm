@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   try {
     // 1. Try OCI backend directly for high-speed, zero-RLS live conversations
     try {
-      const ociRes = await fetch('https://mysupro.duckdns.org/api/conversations', { cache: 'no-store' });
+      const ociRes = await fetch('https://api.aisology.win/api/conversations', { cache: 'no-store' });
       if (ociRes.ok) {
         const json = await ociRes.json();
         const convs = Array.isArray(json) ? json : (json.conversations || json.data || []);

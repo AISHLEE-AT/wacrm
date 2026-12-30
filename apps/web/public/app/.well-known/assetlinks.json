@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.supro.app.supro_flutter",
+      "sha256_cert_fingerprints": [
+        "00:89:7F:80:1C:C5:CD:15:82:32:1C:9E:95:8E:C1:64:A4:2C:E4:A6:76:D5:23:32:A6:6B:B0:AC:D5:96:60:96"
+      ]
+    }
+  }
+]

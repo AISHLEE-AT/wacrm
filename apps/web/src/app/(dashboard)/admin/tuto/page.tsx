@@ -94,7 +94,7 @@ export default function TutOAdminStudioPage() {
   const fetchMissionSubmissions = async () => {
     setIsLoadingSubmissions(true);
     try {
-      const res = await fetch('https://mysupro.duckdns.org/api/tuto/submissions/list');
+      const res = await fetch('https://api.aisology.win/api/tuto/submissions/list');
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.submissions) {
@@ -128,7 +128,7 @@ export default function TutOAdminStudioPage() {
     const finalBonusXp = customBonusXp || bonusXpMap[sub.id] || 50;
 
     try {
-      const res = await fetch('https://mysupro.duckdns.org/api/tuto/submissions/review-and-alert', {
+      const res = await fetch('https://api.aisology.win/api/tuto/submissions/review-and-alert', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -186,7 +186,7 @@ export default function TutOAdminStudioPage() {
     setIsLoadingDayPlan(true);
     try {
       const res = await fetch(
-        `https://mysupro.duckdns.org/api/tuto/admin/day-plan/get?courseId=${encodeURIComponent(courseId)}&dayNumber=${day}&ambitionId=${encodeURIComponent(ambition)}`
+        `https://api.aisology.win/api/tuto/admin/day-plan/get?courseId=${encodeURIComponent(courseId)}&dayNumber=${day}&ambitionId=${encodeURIComponent(ambition)}`
       );
       if (res.ok) {
         const data = await res.json();
@@ -225,7 +225,7 @@ export default function TutOAdminStudioPage() {
   const handleSaveAdminDayPlan = async () => {
     setIsSavingDayPlan(true);
     try {
-      const res = await fetch('https://mysupro.duckdns.org/api/tuto/admin/day-plan/save', {
+      const res = await fetch('https://api.aisology.win/api/tuto/admin/day-plan/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1834,7 +1834,7 @@ Output JSON only matching OfficialCourseSyllabus interface with:
             BULK INGESTION JSON MODAL
             ═════════════════════════════════════════════════════════════════════ */}
         {isBulkJsonModalOpen && (
-          <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-[#060A14]/85 backdrop-blur-md flex items-center justify-center p-4">
             <div className="bg-[#0b1120] border border-slate-800 rounded-3xl w-full max-w-3xl p-6 space-y-4 shadow-2xl">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-white flex items-center gap-2">

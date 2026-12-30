@@ -1,0 +1,4 @@
+Contact: mailto:security@aisology.win
+Preferred-Languages: en, ta
+Canonical: https://aisology.win/.well-known/security.txt
+Policy: https://aisology.win/privacy

@@ -1,0 +1,63 @@
+/* ============================================================================
+ * SuprO by Aisology (aisology.win) — 2027 Neural Obsidian Design Tokens
+ * Single source of truth aligned with apps/supro_flutter/lib/core/theme.dart
+ * Default theme: Obsidian Dark (#060A14) + Sovereign Emerald (#10B981)
+ * Optional Daylight Paper toggle via html[data-mode="light"]
+ * ============================================================================ */
+
+:root {
+  color-scheme: dark;
+  --supro-bg: #060A14;
+  --supro-surface: #0A0F1E;
+  --supro-card: #0F172A;
+  --supro-card-elevated: #131F38;
+  --supro-card-glass: rgba(15, 23, 42, 0.72);
+  --supro-border: rgba(148, 163, 184, 0.16);
+  --supro-border-emerald: rgba(16, 185, 129, 0.34);
+
+  --supro-text: #F8FAFC;
+  --supro-text-muted: #94A3B8;
+  --supro-text-subtle: #64748B;
+
+  --supro-emerald: #10B981;
+  --supro-emerald-soft: rgba(16, 185, 129, 0.14);
+  --supro-cyan: #38BDF8;
+  --supro-cyan-soft: rgba(56, 189, 248, 0.14);
+  --supro-gold: #F59E0B;
+  --supro-gold-soft: rgba(245, 158, 11, 0.14);
+  --supro-violet: #8B5CF6;
+  --supro-danger: #EF4444;
+
+  --supro-shadow-card: 0 18px 45px rgba(2, 6, 23, 0.55);
+  --supro-shadow-glow: 0 0 36px rgba(16, 185, 129, 0.22);
+
+  --supro-font-sans: "Plus Jakarta Sans", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
+  --supro-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+html[data-mode="light"] {
+  color-scheme: light;
+  --supro-bg: #F4F7FA;
+  --supro-surface: #FFFFFF;
+  --supro-card: #FFFFFF;
+  --supro-card-elevated: #F8FAFC;
+  --supro-card-glass: rgba(255, 255, 255, 0.88);
+  --supro-border: rgba(15, 23, 42, 0.12);
+  --supro-border-emerald: rgba(5, 150, 105, 0.28);
+
+  --supro-text: #0F172A;
+  --supro-text-muted: #475569;
+  --supro-text-subtle: #64748B;
+
+  --supro-emerald: #059669;
+  --supro-emerald-soft: rgba(5, 150, 105, 0.1);
+  --supro-cyan: #0284C7;
+  --supro-cyan-soft: rgba(2, 132, 199, 0.1);
+  --supro-gold: #D97706;
+  --supro-gold-soft: rgba(217, 119, 6, 0.12);
+  --supro-violet: #6D28D9;
+  --supro-danger: #DC2626;
+
+  --supro-shadow-card: 0 12px 32px rgba(15, 23, 42, 0.08);
+  --supro-shadow-glow: 0 0 28px rgba(5, 150, 105, 0.16);
+}

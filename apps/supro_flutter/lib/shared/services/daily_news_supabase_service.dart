@@ -4,7 +4,7 @@ import '../../../core/env.dart';
 import '../models/daily_news_item.dart';
 
 /// OCI Cloud Service for the daily news.
-/// 100% OCI Backend (https://mysupro.duckdns.org/api/news)
+/// 100% OCI Backend (https://api.aisology.win/api/news)
 class DailyNewsSupabaseService {
   // ─── READ ───────────────────────────────────────────────────────────────────
 

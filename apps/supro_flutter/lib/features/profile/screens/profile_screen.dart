@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
@@ -10,7 +12,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/env.dart';
+import '../../../core/mode_switch_helper.dart';
+import '../../../core/session_lock.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../teacho/services/tuto_oci_service.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -28,6 +33,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   final TextEditingController _locationController = TextEditingController();
   final TextEditingController _upiController = TextEditingController();
   final TextEditingController _apiKeyController = TextEditingController();
+  final TextEditingController _pinOtpController = TextEditingController();
+  final TextEditingController _newPinController = TextEditingController();
+  final TextEditingController _confirmPinController = TextEditingController();
 
   bool _editingName = false;
   bool _editingLocation = false;
@@ -38,85 +46,71 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   bool _isSavingLocation = false;
   bool _isSavingUpi = false;
   bool _isSavingGemini = false;
+  bool _uploadingAvatar = false;
+  bool _pinLockEnabled = true;
+  bool _hasPin = false;
+  bool _pinOtpRequested = false;
+  bool _pinSecurityUnlocked = false;
+  String? _pinSecurityTicket;
+  String? _pinWaDeepLink;
+  bool _pinOtpBusy = false;
+  bool _tgLinked = false;
+  bool _tgHourlyAlerts = true;
+  bool _tgDailyAlerts = true;
+  bool _tgBusy = false;
+  String _tgConnectUrl = 'https://t.me/Aishleetech_bot';
+  String _tgUsername = '';
+  String _tgTrackLabel = 'class_10';
+  int _tgUnlockedDay = 1;
 
   String _nameState = 'User';
+  String _usernameState = '';
+  String _avatarUrl = '';
   String _locationState = 'Tamil Nadu, India';
   String _upiState = '';
   String _geminiState = '';
-  String _categoryState = 'Traveller';
+  String _categoryState = 'Student';
   bool _isLoading = true;
 
-  // Category Configuration matching Webapp
+  // Focused Ages 3–25 Education & Admissions Categories matching Webapp
   final List<Map<String, dynamic>> _userCategories = [
     {
-      'key': 'Driver',
-      'label': 'Driver Partner',
-      'badge': '🚖 DriveO',
-      'desc': 'Accept rides & auto fleet management',
-      'path': '/driveo',
-      'color': const Color(0xFF3B82F6),
+      'key': 'Student',
+      'label': 'Student / Youth (Ages 3–25)',
+      'badge': '🎓 TutO & Exams',
+      'desc': 'LKG–12, College, NEET/JEE, TNPSC & Daily 300×8 Lessons',
+      'path': '/teacho',
+      'color': const Color(0xFF38BDF8),
     },
     {
-      'key': 'Partner',
-      'label': 'Delivery / Partner',
-      'badge': '🤝 DealO',
-      'desc': 'Local business, logistics & products',
-      'path': '/dealo',
-      'color': const Color(0xFFF97316),
-    },
-    {
-      'key': 'Farmer',
-      'label': 'Farmer / Agri Expert',
-      'badge': '🌾 AgrO',
-      'desc': 'Tamil Nadu Agri TV, daily tasks & AI crop doctor',
-      'path': '/agro',
+      'key': 'Parent',
+      'label': 'Parent / Guardian',
+      'badge': '👨‍👩‍👧 Family Study',
+      'desc': 'Track child daily attendance, tests & age 3–25 admissions',
+      'path': '/home',
       'color': const Color(0xFF10B981),
     },
     {
-      'key': 'Student',
-      'label': 'Student / Candidate',
-      'badge': '🎓 TutO Super LMS',
-      'desc': 'Mock exams, courses & study material',
-      'path': '/teacho',
-      'color': const Color(0xFFA855F7),
-    },
-    {
       'key': 'Teacher',
-      'label': 'Teacher / Tutor',
-      'badge': '👨‍🏫 TutO',
-      'desc': 'Publish masterclasses & tests',
+      'label': 'Teacher / Coach',
+      'badge': '📚 Coach Studio',
+      'desc': 'Assign daily study plans, quizzes & mentor learners',
       'path': '/teacho',
-      'color': const Color(0xFF6366F1),
-    },
-    {
-      'key': 'Traveller',
-      'label': 'Traveller / Passenger',
-      'badge': '🧳 RideO & TourO',
-      'desc': 'Book taxis & pilgrimage trips',
-      'path': '/ride',
-      'color': const Color(0xFF14B8A6),
-    },
-    {
-      'key': 'Shopper',
-      'label': 'Merchant / Shopper',
-      'badge': '🛍️ DealO',
-      'desc': 'Hyperlocal marketplace deals',
-      'path': '/dealo',
       'color': const Color(0xFFF59E0B),
     },
     {
-      'key': 'Financier',
-      'label': 'Financier / Lender',
-      'badge': '💰 MoneyO',
-      'desc': 'Micro loans & finance manager',
-      'path': '/moneyo',
-      'color': const Color(0xFF06B6D4),
+      'key': 'Counselor',
+      'label': 'Admissions Counselor',
+      'badge': '🧭 Admissions',
+      'desc': 'TNEA / NEET / JoSAA cutoffs, college selection & scholarships',
+      'path': '/admissions',
+      'color': const Color(0xFFA78BFA),
     },
     {
       'key': 'Admin',
-      'label': 'Admin / Master',
-      'badge': '👑 Admin CRM',
-      'desc': 'Ecosystem & fleet control',
+      'label': 'Education Admin',
+      'badge': '👑 Admin Studio',
+      'desc': 'Curriculum, course catalog & student submissions',
       'path': '/admin',
       'color': const Color(0xFFF43F5E),
     },
@@ -136,6 +130,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     _locationController.dispose();
     _upiController.dispose();
     _apiKeyController.dispose();
+    _pinOtpController.dispose();
+    _newPinController.dispose();
+    _confirmPinController.dispose();
     super.dispose();
   }
 
@@ -144,6 +141,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     try {
       final user = ref.read(currentUserProvider);
       final phone = user?.phone ?? '';
+      final prefs = await SharedPreferences.getInstance();
+      _pinLockEnabled = prefs.getBool('supro_pin_lock_enabled') ?? true;
+      _avatarUrl = prefs.getString('user_avatar_url') ?? '';
 
       // Secure storage Gemini key
       final savedSecKey = await _secureStorage.read(key: 'gemini_api_key') ??
@@ -152,20 +152,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
         _geminiState = savedSecKey;
         _apiKeyController.text = savedSecKey;
       }
+      if (phone.isNotEmpty) _loadTelegramAlerts(phone);
 
       if (phone.isNotEmpty) {
         final clean10 = phone.replaceAll(RegExp(r'\D'), '').sliceLast10();
+        _usernameState = clean10;
         final res = await http.get(Uri.parse('${AppEnv.apiUrl}/api/auth/check?phone=$clean10')).timeout(const Duration(seconds: 6));
         if (res.statusCode == 200) {
           final data = json.decode(res.body);
           if (data is Map && data['exists'] == true) {
             _nameState = data['name'] ?? data['full_name'] ?? 'User';
             _nameController.text = _nameState;
-            _locationState = data['location'] ?? 'Tamil Nadu, India';
+            _usernameState = (data['username'] ?? clean10).toString();
+            _locationState = (data['full_address'] ?? data['location'] ?? 'Tamil Nadu, India').toString();
             _locationController.text = _locationState;
             _upiState = data['upi_id'] ?? '';
             _upiController.text = _upiState;
             _categoryState = data['category'] ?? user?.category ?? 'Traveller';
+            _avatarUrl = (data['avatar_url'] ?? _avatarUrl).toString();
+            _hasPin = data['has_pin'] == true;
+            _pinLockEnabled = data['pin_lock_enabled'] != false;
+            await prefs.setBool('supro_pin_lock_enabled', _pinLockEnabled);
+            if (_avatarUrl.isNotEmpty) await prefs.setString('user_avatar_url', _avatarUrl);
 
             final srvKey = (data['gemini_api_key'] ?? '').toString().trim();
             if (srvKey.isNotEmpty) {
@@ -268,7 +276,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                     child: ListView.builder(
                       controller: controller,
                       itemCount: _userCategories.length,
-                      itemBuilder: (context, idx) {
+                      itemBuilder: (itemCtx, idx) {
                         final cat = _userCategories[idx];
                         final isSelected = cat['key'].toString().toLowerCase() == _categoryState.toLowerCase();
 
@@ -284,21 +292,37 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                           ),
                           child: ListTile(
                             onTap: () async {
-                              Navigator.pop(context);
+                              final router = GoRouter.of(context);
+                              Navigator.pop(itemCtx);
                               final newCat = cat['key'] as String;
-                              setState(() => _categoryState = newCat);
-                              await ref.read(ociAuthStateProvider.notifier).updateCategory(newCat);
-                              await _saveField(
-                                'main_category',
-                                newCat,
-                                (_) {},
-                                (_) {},
-                                (v) => setState(() => _categoryState = v),
-                              );
                               final targetPath = cat['path'] as String;
+                              final phone = ref.read(currentUserProvider)?.phone ?? '';
+                              if (newCat != 'Admin' && phone.length >= 10) {
+                                final roleId = ModeSwitchHelper.mapCategoryToCanonicalRole(newCat);
+                                final switchRes = await ModeSwitchHelper.switchMode(
+                                  this.context,
+                                  ref,
+                                  phone: phone,
+                                  targetRoleId: roleId,
+                                  categoryHint: newCat,
+                                );
+                                if (switchRes == null || switchRes['switched'] != true) {
+                                  return;
+                                }
+                              } else {
+                                await ref.read(ociAuthStateProvider.notifier).updateCategory(newCat);
+                                await _saveField(
+                                  'main_category',
+                                  newCat,
+                                  (_) {},
+                                  (_) {},
+                                  (v) => setState(() => _categoryState = v),
+                                );
+                              }
+                              if (mounted) setState(() => _categoryState = newCat);
                               final prefs = await SharedPreferences.getInstance();
                               await prefs.setString('selected_module', targetPath);
-                              if (mounted) context.go(targetPath);
+                              if (mounted) router.go(targetPath);
                             },
                             title: Row(
                               children: [
@@ -337,15 +361,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
     );
   }
 
-  void _sendDriverAdminVerification() async {
-    final name = _nameState;
-    final text = 'Hello Admin! I have registered as a DriveO Driver Partner (Name: $name). Please verify my driver account.';
-    final url = Uri.parse('https://api.whatsapp.com/send?phone=${AppEnv.adminPhone}&text=${Uri.encodeComponent(text)}');
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    }
-  }
-
   String _formatPhone(String raw) {
     String clean = raw.replaceAll(RegExp(r'\D'), '');
     if (clean.startsWith('91') && clean.length == 12) clean = clean.substring(2);
@@ -381,8 +396,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             icon: const Icon(LucideIcons.logOut, color: Color(0xFFEF4444), size: 18),
             tooltip: 'Sign Out',
             onPressed: () async {
+              final router = GoRouter.of(context);
               await ref.read(authControllerProvider.notifier).signOut();
-              if (mounted) context.go('/login');
+              if (mounted) router.go('/login');
             },
           ),
         ],
@@ -412,7 +428,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   Widget _buildAccountTab(String displayPhone, String rawPhone, WhatsAppSessionState sessionState, bool isAdmin) {
     final catInfo = _userCategories.firstWhere(
       (c) => c['key'].toString().toLowerCase() == _categoryState.toLowerCase(),
-      orElse: () => _userCategories[5],
+      orElse: () => _userCategories[0],
     );
 
     return SingleChildScrollView(
@@ -430,23 +446,46 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
             ),
             child: Row(
               children: [
-                Container(
-                  width: 68,
-                  height: 68,
-                  decoration: BoxDecoration(
-                    color: (catInfo['color'] as Color).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: (catInfo['color'] as Color), width: 1.5),
-                  ),
-                  child: Center(
-                    child: Text(
-                      _nameState.isNotEmpty ? _nameState[0].toUpperCase() : 'U',
-                      style: TextStyle(
-                        color: catInfo['color'] as Color,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 28,
+                GestureDetector(
+                  onTap: _uploadingAvatar ? null : _showAvatarPickerSheet,
+                  child: Stack(
+                    alignment: Alignment.bottomRight,
+                    children: [
+                      Container(
+                        width: 70,
+                        height: 70,
+                        decoration: BoxDecoration(
+                          color: (catInfo['color'] as Color).withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: (catInfo['color'] as Color), width: 1.5),
+                          image: _avatarUrl.isNotEmpty
+                              ? DecorationImage(image: NetworkImage(_avatarUrl), fit: BoxFit.cover)
+                              : null,
+                        ),
+                        child: _uploadingAvatar
+                            ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF10B981)))
+                            : (_avatarUrl.isEmpty
+                                ? Center(
+                                    child: Text(
+                                      _nameState.isNotEmpty ? _nameState[0].toUpperCase() : 'U',
+                                      style: TextStyle(
+                                        color: catInfo['color'] as Color,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 28,
+                                      ),
+                                    ),
+                                  )
+                                : null),
                       ),
-                    ),
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF10B981),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(LucideIcons.camera, color: Colors.white, size: 11),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -499,31 +538,68 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                             ),
                           ],
                         ),
-                      Text(displayPhone, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+                      Text(
+                        _usernameState.isNotEmpty ? '$displayPhone · @$_usernameState' : displayPhone,
+                        style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                      ),
                       const SizedBox(height: 6),
-                      GestureDetector(
-                        onTap: _showCategoryPicker,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: (catInfo['color'] as Color).withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: (catInfo['color'] as Color).withValues(alpha: 0.4)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(catInfo['badge'], style: const TextStyle(fontSize: 12)),
-                              const SizedBox(width: 4),
-                              Text(
-                                catInfo['label'],
-                                style: TextStyle(color: catInfo['color'] as Color, fontWeight: FontWeight.bold, fontSize: 11),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          GestureDetector(
+                            onTap: _showCategoryPicker,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: (catInfo['color'] as Color).withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: (catInfo['color'] as Color).withValues(alpha: 0.4)),
                               ),
-                              const SizedBox(width: 4),
-                              Icon(LucideIcons.arrowRightLeft, color: catInfo['color'] as Color, size: 10),
-                            ],
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(catInfo['badge'], style: const TextStyle(fontSize: 12)),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    catInfo['label'],
+                                    style: TextStyle(color: catInfo['color'] as Color, fontWeight: FontWeight.bold, fontSize: 11),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(LucideIcons.arrowRightLeft, color: catInfo['color'] as Color, size: 10),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                          if (_categoryState.toLowerCase() != 'admin')
+                            GestureDetector(
+                              onTap: () {
+                                final phone = ref.read(currentUserProvider)?.phone ?? '';
+                                final roleId = ModeSwitchHelper.mapCategoryToCanonicalRole(_categoryState);
+                                ModeSwitchHelper.switchMode(
+                                  context,
+                                  ref,
+                                  phone: phone,
+                                  targetRoleId: roleId,
+                                  categoryHint: _categoryState,
+                                  forceEditSpecialInputs: true,
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0F172A),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: const Color(0xFF334155)),
+                                ),
+                                child: const Text(
+                                  'Edit Mode Details',
+                                  style: TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.w700, fontSize: 10.5),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),
@@ -533,52 +609,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
           ),
 
           const SizedBox(height: 20),
-
-          // Driver Verification Banner (if Driver)
-          if (_categoryState.toLowerCase() == 'driver')
-            Container(
-              margin: const EdgeInsets.only(bottom: 20),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFF3B82F6).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF3B82F6).withValues(alpha: 0.3)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(LucideIcons.truck, color: Color(0xFF60A5FA), size: 18),
-                      SizedBox(width: 8),
-                      Text(
-                        'DriveO Partner Account Verification',
-                        style: TextStyle(color: Color(0xFF60A5FA), fontWeight: FontWeight.bold, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'To accept 0-commission rides across Tamil Nadu, send your vehicle RC and driving license to admin for instant approval.',
-                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11, height: 1.3),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: _sendDriverAdminVerification,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      icon: const Icon(LucideIcons.messageCircle, color: Colors.white, size: 16),
-                      label: const Text('Verify Account via WhatsApp', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
 
           // 24-Hour WhatsApp Session Card
           _buildLiveWhatsAppCard(sessionState, rawPhone),
@@ -630,9 +660,66 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                   onCancel: () => setState(() => _editingGemini = false),
                   onSave: () => _saveField('gemini_api_key', _apiKeyController.text, (s) => setState(() => _isSavingGemini = s), (s) => setState(() => _editingGemini = s), (v) => setState(() => _geminiState = v)),
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'EN: Open AI Studio ↗ → Create API Key → Paste AIza...\nதமிழ்: இணைப்பைத் தொட்டு Create API Key தட்டி AIza... Paste செய்யவும்.',
+                              style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 11, height: 1.4),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: () => launchUrl(
+                              Uri.parse('https://aistudio.google.com/apikey'),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                            child: const Text('Get Key ↗', style: TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.bold, fontSize: 11.5)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(color: Color(0xFF1E293B), height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Row(
+                    children: [
+                      const Icon(LucideIcons.navigation, color: Color(0xFF38BDF8), size: 15),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          '1-Click GPS Area, District & Address Sync',
+                          style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _fetchAndSaveCurrentAddress,
+                        child: const Text('Fetch GPS', style: TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.bold, fontSize: 11.5)),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
+
+          const SizedBox(height: 20),
+
+          // Class-Wise Free Telegram Alerts Card
+          _buildTelegramAlertsCard(rawPhone),
+
+          const SizedBox(height: 18),
+
+          // App PIN Lock & WhatsApp OTP PIN Edit Settings Card
+          _buildPinSecurityCard(rawPhone),
+
           const SizedBox(height: 40),
         ],
       ),
@@ -962,7 +1049,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                 ),
                 const SizedBox(height: 12),
                 const Text('WABA Number: +91 63810 29380', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
-                const Text('Webhook URL: https://mysupro.duckdns.org/api/webhook/whatsapp', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                const Text('Webhook URL: https://api.aisology.win/api/webhooks/whatsapp', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -982,9 +1069,58 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
                     ),
                     const Spacer(),
                     TextButton.icon(
-                      onPressed: () => context.push('/inbox'),
-                      icon: const Icon(LucideIcons.messageSquare, size: 14, color: Color(0xFF10B981)),
-                      label: const Text('Open CRM Inbox', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold, fontSize: 11)),
+                      onPressed: () => context.push('/tuto_admin'),
+                      icon: const Icon(LucideIcons.graduationCap, size: 14, color: Color(0xFF10B981)),
+                      label: const Text('Open TutO Studio', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold, fontSize: 11)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Official Aisology Email Contacts Card
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0D1526),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFF1E293B)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(LucideIcons.mail, color: Color(0xFF38BDF8), size: 18),
+                    SizedBox(width: 10),
+                    Text('Official Contacts (aisology.win)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ActionChip(
+                      backgroundColor: const Color(0xFF0F172A),
+                      side: const BorderSide(color: Color(0xFF334155)),
+                      label: const Text(AppEnv.supportEmail, style: TextStyle(color: Color(0xFF38BDF8), fontSize: 11)),
+                      onPressed: () => launchUrl(Uri.parse('mailto:${AppEnv.supportEmail}'), mode: LaunchMode.externalApplication),
+                    ),
+                    ActionChip(
+                      backgroundColor: const Color(0xFF0F172A),
+                      side: const BorderSide(color: Color(0xFF334155)),
+                      label: const Text(AppEnv.partnersEmail, style: TextStyle(color: Color(0xFF10B981), fontSize: 11)),
+                      onPressed: () => launchUrl(Uri.parse('mailto:${AppEnv.partnersEmail}'), mode: LaunchMode.externalApplication),
+                    ),
+                    ActionChip(
+                      backgroundColor: const Color(0xFF0F172A),
+                      side: const BorderSide(color: Color(0xFF334155)),
+                      label: const Text(AppEnv.grievanceEmail, style: TextStyle(color: Color(0xFFF59E0B), fontSize: 11)),
+                      onPressed: () => launchUrl(Uri.parse('mailto:${AppEnv.grievanceEmail}'), mode: LaunchMode.externalApplication),
                     ),
                   ],
                 ),
@@ -1005,6 +1141,463 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
               icon: const Icon(LucideIcons.shield, color: Colors.black, size: 18),
               label: const Center(child: Text('Open Master Admin Portal', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 13))),
             ),
+        ],
+      ),
+    );
+  }
+
+  void _showAvatarPickerSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0D1526),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Update Profile Photo', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 14),
+              ListTile(
+                leading: const Icon(LucideIcons.camera, color: Color(0xFF38BDF8)),
+                title: const Text('Take Photo with Camera', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickAvatar(ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: const Icon(LucideIcons.image, color: Color(0xFF10B981)),
+                title: const Text('Upload Photo from Gallery', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickAvatar(ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAvatar(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(source: source, maxWidth: 1024, maxHeight: 1024, imageQuality: 85);
+      if (picked == null) return;
+      final phone = ref.read(currentUserProvider)?.phone ?? '';
+      if (mounted) setState(() => _uploadingAvatar = true);
+      final url = await ref.read(authControllerProvider.notifier).uploadProfilePhoto(phone: phone, filePath: picked.path);
+      if (mounted) {
+        setState(() {
+          _avatarUrl = url;
+          _uploadingAvatar = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Color(0xFF10B981), content: Text('Profile photo updated!')));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _uploadingAvatar = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.redAccent, content: Text('$e')));
+      }
+    }
+  }
+
+  Future<void> _fetchAndSaveCurrentAddress() async {
+    try {
+      final perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return;
+      final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium)).timeout(const Duration(seconds: 8));
+      final phone = ref.read(currentUserProvider)?.phone ?? '';
+      final res = await http.post(
+        Uri.parse('${AppEnv.apiUrl}/api/family/quick-setup'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'phone': phone, 'latitude': pos.latitude, 'longitude': pos.longitude}),
+      ).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body) as Map<String, dynamic>;
+        final addr = (data['geo']?['full_address'] ?? data['geo']?['location_label'] ?? '').toString();
+        if (addr.isNotEmpty && mounted) {
+          setState(() {
+            _locationState = addr;
+            _locationController.text = addr;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Color(0xFF10B981), content: Text('Complete address fetched & saved!')));
+        }
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.redAccent, content: Text('$e')));
+    }
+  }
+
+  Future<void> _loadTelegramAlerts(String phone) async {
+    final data = await TutoOciService.fetchTelegramAlertSettings(phone);
+    if (!mounted || data == null) return;
+    final settings = (data['settings'] is Map) ? Map<String, dynamic>.from(data['settings'] as Map) : <String, dynamic>{};
+    setState(() {
+      _tgLinked = data['telegram_linked'] == true;
+      _tgUsername = data['telegram_username']?.toString() ?? '';
+      _tgConnectUrl = data['connect_url']?.toString() ?? 'https://t.me/Aishleetech_bot';
+      _tgHourlyAlerts = settings['tg_hourly_alerts'] != false;
+      _tgDailyAlerts = settings['tg_daily_alerts'] != false;
+      _tgTrackLabel = settings['academic_class']?.toString() ?? 'class_10';
+      _tgUnlockedDay = int.tryParse('${settings['unlocked_day'] ?? 1}') ?? 1;
+    });
+  }
+
+  Widget _buildTelegramAlertsCard(String rawPhone) {
+    final connectUrl = _tgConnectUrl.isNotEmpty
+        ? _tgConnectUrl
+        : (rawPhone.isNotEmpty ? 'https://t.me/Aishleetech_bot?start=link_${rawPhone.sliceLast10()}' : 'https://t.me/Aishleetech_bot');
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D1526),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(LucideIcons.bellRing, color: Color(0xFF38BDF8), size: 18),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'CLASS-WISE TELEGRAM STUDY ALERTS (₹0)',
+                  style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 0.4),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: (_tgLinked ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _tgLinked ? (_tgUsername.isNotEmpty ? '@$_tgUsername' : 'Linked') : 'Connect',
+                  style: TextStyle(
+                    color: _tgLinked ? const Color(0xFF34D399) : const Color(0xFFFBBF24),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Active Track: $_tgTrackLabel · Day $_tgUnlockedDay/365 · Free @Aishleetech_bot nudges when an hour slot or daily plan is pending.',
+            style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+          ),
+          const SizedBox(height: 10),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _tgHourlyAlerts,
+            activeThumbColor: const Color(0xFF10B981),
+            title: const Text('Hourly Pending Slot Alerts (07:00–21:00)', style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            onChanged: (v) async {
+              setState(() => _tgHourlyAlerts = v);
+              await TutoOciService.updateTelegramAlertSettings(
+                phone: rawPhone,
+                tgAlertsEnabled: v || _tgDailyAlerts,
+                tgHourlyAlerts: v,
+                tgDailyAlerts: _tgDailyAlerts,
+              );
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _tgDailyAlerts,
+            activeThumbColor: const Color(0xFF10B981),
+            title: const Text('Daily 21:00 Night Catch-Up Checklist', style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            onChanged: (v) async {
+              setState(() => _tgDailyAlerts = v);
+              await TutoOciService.updateTelegramAlertSettings(
+                phone: rawPhone,
+                tgAlertsEnabled: _tgHourlyAlerts || v,
+                tgHourlyAlerts: _tgHourlyAlerts,
+                tgDailyAlerts: v,
+              );
+            },
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ElevatedButton.icon(
+                onPressed: () => launchUrl(Uri.parse(connectUrl), mode: LaunchMode.externalApplication),
+                icon: const Icon(LucideIcons.send, size: 14),
+                label: Text(_tgLinked ? 'Open @Aishleetech_bot' : 'Connect @Aishleetech_bot (₹0)', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: const Color(0xFF07111E)),
+              ),
+              OutlinedButton.icon(
+                onPressed: _tgBusy
+                    ? null
+                    : () async {
+                        setState(() => _tgBusy = true);
+                        final res = await TutoOciService.updateTelegramAlertSettings(phone: rawPhone, test: true);
+                        if (!mounted) return;
+                        setState(() => _tgBusy = false);
+                        final sent = res?['test']?['sent'] == true;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: sent ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                            content: Text(sent ? 'Sent test Telegram reminder for Day $_tgUnlockedDay!' : 'Tap Connect @Aishleetech_bot first to activate ₹0 reminders.'),
+                          ),
+                        );
+                      },
+                icon: const Icon(LucideIcons.bell, size: 14),
+                label: const Text('Test Alert', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF38BDF8), side: const BorderSide(color: Color(0xFF38BDF8))),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPinSecurityCard(String rawPhone) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D1526),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.32)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(LucideIcons.lock, color: Color(0xFFFBBF24), size: 18),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'APP PIN LOCK & SECURITY',
+                  style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.4),
+                ),
+              ),
+              TextButton(
+                onPressed: _hasPin
+                    ? () {
+                        SessionLock.lockNow();
+                        context.go('/lock');
+                      }
+                    : () => context.push('/onboarding/set-pin'),
+                child: Text(
+                  _hasPin ? 'Lock Now' : 'Set PIN',
+                  style: const TextStyle(color: Color(0xFF34D399), fontSize: 11.5, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _pinLockEnabled,
+            activeThumbColor: const Color(0xFF10B981),
+            title: const Text('Require 4-Digit App PIN on open', style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            subtitle: Text(
+              _pinLockEnabled ? 'App PIN Lock is ON' : 'App PIN Lock is OFF',
+              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+            ),
+            onChanged: (v) async {
+              setState(() => _pinLockEnabled = v);
+              try {
+                await ref.read(authControllerProvider.notifier).togglePinLock(phone: rawPhone, enabled: v);
+              } catch (_) {}
+            },
+          ),
+          const Divider(color: Color(0xFF1E293B)),
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _pinOtpBusy
+                  ? null
+                  : () async {
+                      setState(() => _pinOtpBusy = true);
+                      try {
+                        final res = await ref.read(authControllerProvider.notifier).requestPinEditOtp(rawPhone);
+                        if (mounted) {
+                          setState(() {
+                            _pinOtpRequested = true;
+                            _pinSecurityUnlocked = false;
+                            _pinWaDeepLink = res['wa_deep_link']?.toString();
+                            _pinOtpBusy = false;
+                          });
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                          setState(() => _pinOtpBusy = false);
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.redAccent, content: Text('$e')));
+                        }
+                      }
+                    },
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF38BDF8),
+                side: BorderSide(color: const Color(0xFF38BDF8).withValues(alpha: 0.45)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              icon: const Icon(LucideIcons.messageCircle, size: 15),
+              label: const Text('Send WhatsApp OTP to View / Edit App PIN', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            ),
+          ),
+          if (_pinOtpRequested && !_pinSecurityUnlocked) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _pinOtpController,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 4),
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: '6-digit WhatsApp OTP',
+                hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 12),
+                filled: true,
+                fillColor: const Color(0xFF111C35),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _pinOtpBusy
+                        ? null
+                        : () async {
+                            setState(() => _pinOtpBusy = true);
+                            try {
+                              final out = await ref.read(authControllerProvider.notifier).verifyPinEditOtp(
+                                phone: rawPhone,
+                                otp: _pinOtpController.text,
+                              );
+                              if (mounted) {
+                                setState(() {
+                                  _pinSecurityTicket = out['security_ticket']?.toString();
+                                  _pinSecurityUnlocked = true;
+                                  _hasPin = out['has_pin'] == true;
+                                  _pinOtpBusy = false;
+                                });
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                setState(() => _pinOtpBusy = false);
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.redAccent, content: Text('$e')));
+                              }
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
+                    child: const Text('Verify OTP & View Options', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+                if (_pinWaDeepLink != null) ...[
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Open WhatsApp',
+                    icon: const Icon(LucideIcons.externalLink, color: Color(0xFF34D399)),
+                    onPressed: () => launchUrl(Uri.parse(_pinWaDeepLink!), mode: LaunchMode.externalApplication),
+                  ),
+                ],
+              ],
+            ),
+          ],
+          if (_pinSecurityUnlocked && _pinSecurityTicket != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF064E3B).withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                'WhatsApp Verified · Username: @${_usernameState.isNotEmpty ? _usernameState : rawPhone} · PIN ${_hasPin ? 'Configured' : 'Not Set'}',
+                style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11.5, fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _newPinController,
+                    keyboardType: TextInputType.number,
+                    maxLength: 4,
+                    obscureText: true,
+                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                    decoration: InputDecoration(
+                      counterText: '',
+                      hintText: 'New PIN',
+                      hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 12),
+                      filled: true,
+                      fillColor: const Color(0xFF111C35),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _confirmPinController,
+                    keyboardType: TextInputType.number,
+                    maxLength: 4,
+                    obscureText: true,
+                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                    decoration: InputDecoration(
+                      counterText: '',
+                      hintText: 'Confirm',
+                      hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 12),
+                      filled: true,
+                      fillColor: const Color(0xFF111C35),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () async {
+                  if (_newPinController.text.length != 4 || _newPinController.text != _confirmPinController.text) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.redAccent, content: Text('Enter matching 4-digit PINs')));
+                    return;
+                  }
+                  try {
+                    await ref.read(authControllerProvider.notifier).updatePinWithOtpTicket(
+                      phone: rawPhone,
+                      ticket: _pinSecurityTicket!,
+                      newPin: _newPinController.text,
+                      confirmPin: _confirmPinController.text,
+                      pinLockEnabled: _pinLockEnabled,
+                    );
+                    _newPinController.clear();
+                    _confirmPinController.clear();
+                    _pinOtpController.clear();
+                    if (mounted) {
+                      setState(() {
+                        _pinSecurityUnlocked = false;
+                        _pinOtpRequested = false;
+                        _hasPin = true;
+                      });
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Color(0xFF10B981), content: Text('App PIN updated via WhatsApp OTP!')));
+                    }
+                  } catch (e) {
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.redAccent, content: Text('$e')));
+                  }
+                },
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
+                child: const Text('Save New App PIN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              ),
+            ),
+          ],
         ],
       ),
     );

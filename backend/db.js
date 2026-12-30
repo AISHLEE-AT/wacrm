@@ -7,6 +7,11 @@ const pool = new Pool({
   database: process.env.DB_NAME || 'supro',
   password: process.env.DB_PASSWORD || 'supro_secret',
   port: process.env.DB_PORT || 5432,
+  max: parseInt(process.env.DB_POOL_MAX || '20', 10),
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
+  statement_timeout: 15000,
+  keepAlive: true,
 });
 
 const initDB = async () => {
@@ -129,6 +134,91 @@ const initDB = async () => {
       console.log('Supro Tuto LMS Schema Initialized.');
     } catch (err) {
       console.error('Failed to init Tuto LMS schema:', err.message);
+    }
+
+    // Unified Family, Pincode Geo & WhatsApp Sessions Schema Initialization
+    try {
+      const familySql = fs.readFileSync(path.join(__dirname, 'schema_family_pincode.sql'), 'utf8');
+      await pool.query(familySql);
+      console.log('Supro Family & Pincode Geo Schema Initialized.');
+    } catch (err) {
+      console.error('Failed to init Family & Pincode schema:', err.message);
+    }
+
+    // 360-Degree Ledger & Automated Reminders Schema Initialization
+    try {
+      const ecoSql = fs.readFileSync(path.join(__dirname, 'schema_360_ecosystem.sql'), 'utf8');
+      await pool.query(ecoSql);
+      console.log('Supro 360 Ecosystem Schema Initialized.');
+    } catch (err) {
+      console.error('Failed to init 360 Ecosystem schema:', err.message);
+    }
+
+    // SuprO v2 Unified Upgrade Schema (Subscriptions, Missed Queue, 1:100 PAM Slots, Diet, 300x8)
+    try {
+      const v2Sql = fs.readFileSync(path.join(__dirname, 'schema_supro_v2_upgrade.sql'), 'utf8');
+      await pool.query(v2Sql);
+      console.log('Supro v2 Upgrade Schema Initialized.');
+    } catch (err) {
+      console.error('Failed to init Supro v2 Upgrade schema:', err.message);
+    }
+
+    // AISOLOGY Education OS v3 Schema (Study Streak Activity, Subject Mastery, Bookmarks, Doubt Threads, Scholarships)
+    try {
+      const eduSql = fs.readFileSync(path.join(__dirname, 'schema_education_os_v3.sql'), 'utf8');
+      await pool.query(eduSql);
+      console.log('AISOLOGY Education OS v3 Schema Initialized.');
+    } catch (err) {
+      console.error('Failed to init Education OS v3 schema:', err.message);
+    }
+
+    // AISOLOGY Education OS v4 Schema (Shankar IAS–Grade Spoon-Feed, Current Affairs, Calendar Series, Psychometrics, Mains Evaluator, SM-2 Revision)
+    try {
+      const eduV4Sql = fs.readFileSync(path.join(__dirname, 'schema_education_os_v4.sql'), 'utf8');
+      await pool.query(eduV4Sql);
+      console.log('AISOLOGY Education OS v4 Schema Initialized.');
+    } catch (err) {
+      console.error('Failed to init Education OS v4 schema:', err.message);
+    }
+
+    // AISOLOGY Education OS v5 Schema (365-Day Progression, Festivals/Holidays & Class-Wise Telegram Alerts)
+    try {
+      const eduV5Sql = fs.readFileSync(path.join(__dirname, 'schema_education_os_v5.sql'), 'utf8');
+      await pool.query(eduV5Sql);
+      console.log('AISOLOGY Education OS v5 Schema Initialized.');
+    } catch (err) {
+      console.error('Failed to init Education OS v5 schema:', err.message);
+    }
+
+    // High-Scale WhatsApp & Web Query Indexes (10k-20k+ MAU safe, idempotent)
+    const scaleIndexes = [
+      `ALTER TABLE profiles ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT`,
+      `ALTER TABLE profiles ADD COLUMN IF NOT EXISTS telegram_username TEXT`,
+      `CREATE TABLE IF NOT EXISTS web_push_subscriptions (
+         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+         phone VARCHAR(20),
+         endpoint TEXT UNIQUE NOT NULL,
+         p256dh TEXT NOT NULL,
+         auth TEXT NOT NULL,
+         user_agent TEXT,
+         active BOOLEAN NOT NULL DEFAULT TRUE,
+         created_at TIMESTAMPTZ DEFAULT NOW(),
+         updated_at TIMESTAMPTZ DEFAULT NOW()
+       )`,
+      `CREATE INDEX IF NOT EXISTS idx_profiles_telegram_chat_id ON profiles(telegram_chat_id) WHERE telegram_chat_id IS NOT NULL`,
+      `CREATE INDEX IF NOT EXISTS idx_web_push_phone ON web_push_subscriptions(phone) WHERE active = TRUE`,
+      `CREATE INDEX IF NOT EXISTS idx_messages_message_id ON messages(message_id) WHERE message_id IS NOT NULL`,
+      `CREATE INDEX IF NOT EXISTS idx_messages_conv_created ON messages(conversation_id, created_at DESC)`,
+      `CREATE INDEX IF NOT EXISTS idx_conversations_contact_id ON conversations(contact_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_conversations_last_msg ON conversations(last_message_at DESC NULLS LAST)`,
+      `CREATE INDEX IF NOT EXISTS idx_customers_phone_number ON customers(phone_number)`,
+      `CREATE INDEX IF NOT EXISTS idx_contacts_phone ON contacts(phone)`,
+      `CREATE INDEX IF NOT EXISTS idx_profiles_last_wa_inbound ON profiles(last_whatsapp_inbound_at DESC NULLS LAST)`,
+      `CREATE INDEX IF NOT EXISTS idx_wa_daily_exec_date_phone ON public.wa_daily_executions(exec_date_ist, phone)`,
+      `CREATE INDEX IF NOT EXISTS idx_family_reminders_due ON family_reminders(due_at) WHERE sent = FALSE AND completed = FALSE`,
+    ];
+    for (const idxSql of scaleIndexes) {
+      await pool.query(idxSql).catch(() => {});
     }
 
   } catch (error) {

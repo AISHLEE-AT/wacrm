@@ -1,25 +1,23 @@
 @echo off
 echo =======================================================
-echo Building WACRM Android APK (Optimized for Windows)
+echo Building SuprO by Aisology Android APK (Flutter Flagship)
+echo Split-Per-ABI + R8 Shrink + Tree-Shake Icons
 echo =======================================================
 
-echo.
-cd /d "%~dp0\apps\mobile\android"
-call gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+cd /d "%~dp0\apps\supro_flutter"
+call flutter pub get
+if %ERRORLEVEL% NEQ 0 exit /b %ERRORLEVEL%
+
+call flutter build apk --release --split-per-abi
 if %ERRORLEVEL% NEQ 0 (
-    echo.
-    echo =======================================================
-    echo BUILD FAILED! Aborting installation.
-    echo =======================================================
+    echo BUILD FAILED!
     exit /b %ERRORLEVEL%
 )
+
+call flutter build apk --release
+if %ERRORLEVEL% NEQ 0 exit /b %ERRORLEVEL%
+
 cd /d "%~dp0"
-
 echo.
-echo =======================================================
-echo Build complete! Installing to connected device...
-echo =======================================================
-adb install -r "%~dp0\apps\mobile\android\app\build\outputs\apk\release\app-release.apk"
-
-echo.
+echo Built APKs in apps\supro_flutter\build\app\outputs\flutter-apk\
 echo Done!

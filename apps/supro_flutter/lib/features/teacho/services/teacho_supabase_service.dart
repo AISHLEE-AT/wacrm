@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../../../core/env.dart';
+import '../../../core/offline_cache_service.dart';
 
 class StudyNoteSection {
   final String sectionTitle;
@@ -301,12 +303,22 @@ class TeachoSupabaseService {
     required String courseTitle,
     String? explicitTopicKey,
   }) async {
+    final cacheKey = 'tuto_lesson_${courseId}_d${dayNumber}_${explicitTopicKey ?? "t1"}';
 
-    // 2. Try Cloudflare R2 Primary DB Direct Fetch
+    // 1. OfflineCacheService local cache (instant 60fps render)
+    try {
+      final cached = await OfflineCacheService.get(cacheKey);
+      if (cached is Map<String, dynamic>) {
+        return LessonContent.fromMap(cached);
+      }
+    } catch (_) {}
+
+    // 2. Try Cloudflare R2 Custom Domain Edge CDN Direct Fetch
     if (courseId.isNotEmpty) {
+      final r2Base = AppEnv.r2Url;
       final r2Urls = [
-        'https://pub-672098863d97ed3208c7c47a8091e5dd.r2.dev/course_json/batch_curriculum/$courseId/${courseId}_day_${dayNumber}_task_1.json',
-        'https://pub-672098863d97ed3208c7c47a8091e5dd.r2.dev/course_json/batch_curriculum/$courseId/${courseId}_day_$dayNumber.json',
+        '$r2Base/course_json/batch_curriculum/$courseId/${courseId}_day_${dayNumber}_task_1.json',
+        '$r2Base/course_json/batch_curriculum/$courseId/${courseId}_day_$dayNumber.json',
       ];
 
       for (final url in r2Urls) {
@@ -315,6 +327,7 @@ class TeachoSupabaseService {
           if (response.statusCode == 200) {
             final decoded = jsonDecode(utf8.decode(response.bodyBytes));
             if (decoded is Map<String, dynamic>) {
+              await OfflineCacheService.set(cacheKey, decoded, ttlSeconds: 86400 * 7);
               return LessonContent.fromMap(decoded);
             }
           }
@@ -322,6 +335,27 @@ class TeachoSupabaseService {
           // Non-blocking fallback
         }
       }
+
+      // 3. Fallback to OCI Backend /api/tuto/content via Cloudflare Edge
+      try {
+        final apiUri = Uri.parse('${AppEnv.apiUrl}/api/tuto/content').replace(
+          queryParameters: {
+            'courseId': courseId,
+            'dayNumber': '$dayNumber',
+            'taskNumber': '1',
+            if (explicitTopicKey != null && explicitTopicKey.isNotEmpty) 'topicKey': explicitTopicKey,
+          },
+        );
+        final apiRes = await http.get(apiUri).timeout(const Duration(seconds: 5));
+        if (apiRes.statusCode == 200) {
+          final decoded = jsonDecode(utf8.decode(apiRes.bodyBytes));
+          final content = decoded is Map<String, dynamic> ? (decoded['content'] ?? decoded) : null;
+          if (content is Map<String, dynamic>) {
+            await OfflineCacheService.set(cacheKey, content, ttlSeconds: 86400 * 7);
+            return LessonContent.fromMap(content);
+          }
+        }
+      } catch (_) {}
     }
 
     // Fallback deterministic lesson

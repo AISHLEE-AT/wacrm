@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Brand Colors
+  // 2027 Neural Obsidian + Sovereign Emerald Palette (Synced with aisology.win)
   static const Color primary = Color(0xFF10b981); // Emerald green
   static const Color secondary = Color(0xFF34d399); // Lighter green
-  static const Color background = Color(0xFF0a0f1e); // Very dark navy/black
-  static const Color surface = Color(0xFF111827); // Dark gray card
-  static const Color accent = Color(0xFFfbbf24); // Gold / Amber
+  static const Color neuralCyan = Color(0xFF38BDF8); // Neural Cyan accent
+  static const Color background = Color(0xFF060A14); // Obsidian void
+  static const Color deepSurface = Color(0xFF0A0F1E); // Elevated obsidian panel
+  static const Color surface = Color(0xFF0F172A); // Dark card
+  static const Color accent = Color(0xFFfbbf24); // Temple gold / Amber
   
   static const Color textPrimary = Color(0xFFFFFFFF);
   static const Color textSecondary = Color(0xFF94a3b8);

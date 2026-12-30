@@ -1,42 +1,17 @@
-<!--
-Heads up: this is a template, not a collaborative product. Most
-changes belong in your fork. See CONTRIBUTING.md for which kinds of
-upstream PRs tend to land (security, correctness, docs) vs. which
-belong in a fork (new features, stack swaps, opinionated refactors).
-If you haven't opened an issue yet for a non-trivial change, consider
-doing that first to check alignment.
-
-Keep this short and specific. The commit message is where the "why"
-lives; this is where the reviewer gets the "what" and "how to try it".
--->
-
 ## Summary
 
-<!-- One or two sentences. What does this PR do? -->
+<!-- Describe the feature or bugfix applied across Web, Backend, and Flutter. -->
 
-## What changed
+## Synchronized Platforms Updated
 
-<!-- Bullet list of the actual changes. Link file paths when useful. -->
+- [ ] **Web (`apps/web`)**: Updated UI/API route
+- [ ] **Backend (`backend/`)**: Updated shared API / SSE contract (or N/A — UI only)
+- [ ] **Flutter (`apps/supro_flutter`)**: Updated paired Flutter screen / `router.dart` / `ApiClient` (or N/A — WebView auto-inherits)
+- [ ] **Parity Manifest (`packages/shared/parity-manifest.json`)**: Updated if routes, versions, or paired files changed (`npm run sync:fix`)
 
-## Test plan
+## Verification
 
-<!--
-How did you verify this works? How should the reviewer verify it?
-Tick the boxes as you go.
--->
-
-- [ ] `npm run typecheck` clean.
-- [ ] `npm run lint` — no new errors beyond the pre-existing backlog.
-- [ ] `npm run build` succeeds.
-- [ ] Feature / fix manually exercised in the browser (or the reason it can't be).
-
-## Related
-
-<!-- Link the issue this closes, or "Part of #N" for multi-PR work. -->
-
-<!--
-Heads up:
-- Security issues: do not disclose here; see .github/SECURITY.md.
-- New deps: please justify briefly in the commit message or PR body.
-- Runtime behaviour changes affecting forkers: update docs/*.
--->
+- [ ] `npm run sync:verify` passes cleanly
+- [ ] `cd apps/web && npx vitest run` passes
+- [ ] `cd backend && node tests/test_modules_and_realtime.js` passes
+- [ ] `cd apps/supro_flutter && flutter test` passes

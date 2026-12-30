@@ -21,16 +21,16 @@ const SECURITY_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
-    // Microphone + camera are delegated to the embedded Aishlee modules
-    // (thamizhan.vercel.app) so that speech recognition, camera capture,
+    // Microphone + camera are delegated to the embedded Aisology modules
+    // (aisology.win / crm.aisology.win) so that speech recognition, camera capture,
     // and geolocation work inside the iframe on TradeO, MoneyO, TaskO etc.
     // The iframe `allow` attribute alone is NOT enough — the parent page's
     // Permissions-Policy must also explicitly list the child origin.
     key: "Permissions-Policy",
     value:
-      "camera=(self \"https://thamizhan.vercel.app\"), " +
-      "microphone=(self \"https://thamizhan.vercel.app\"), " +
-      "geolocation=(self \"https://thamizhan.vercel.app\"), " +
+      "camera=(self \"https://aisology.win\" \"https://crm.aisology.win\"), " +
+      "microphone=(self \"https://aisology.win\" \"https://crm.aisology.win\"), " +
+      "geolocation=(self \"https://aisology.win\" \"https://crm.aisology.win\"), " +
       "payment=(), usb=()",
   },
   {
@@ -49,16 +49,15 @@ const SECURITY_HEADERS = [
       "img-src 'self' data: blob: https:",
       // Outbound media previews (blob: from MediaRecorder + file picker)
       // and Supabase public-bucket audio/video the inbox renders.
-      "media-src 'self' blob: https://*.supabase.co",
+      "media-src 'self' blob: https://*.supabase.co https://cdn.aisology.win https://r2.aisology.win",
       "font-src 'self' data:",
-      // Supabase REST + realtime (WSS). All Meta API calls happen
-      // server-side, so graph.facebook.com does not belong here.
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://thamizhan.vercel.app https://mysupro.duckdns.org wss://mysupro.duckdns.org https://mysupro-cdn.duckdns.org",
-      // Allow the Aishlee Web App modules to be embedded as iframes.
+      // OCI REST + API + WebSockets.
+      "connect-src 'self' https://*.aisology.win wss://*.aisology.win",
+      // Allow the Aisology Web App modules to be embedded as iframes.
       // Without frame-src, Chromium/Edge blocks cross-origin iframes even
       // if the child page allows frame-ancestors.
-      "frame-src 'self' https://thamizhan.vercel.app https://www.youtube.com https://www.youtube-nocookie.com",
-      "child-src 'self' https://thamizhan.vercel.app https://www.youtube.com https://www.youtube-nocookie.com",
+      "frame-src 'self' https://aisology.win https://www.aisology.win https://crm.aisology.win https://www.youtube.com https://www.youtube-nocookie.com",
+      "child-src 'self' https://aisology.win https://www.aisology.win https://crm.aisology.win https://www.youtube.com https://www.youtube-nocookie.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -134,14 +133,14 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      allowedOrigins: ['mysupro-crm.duckdns.org', 'watscrm.vercel.app'],
+      allowedOrigins: ['crm.aisology.win', 'aisology.win', 'www.aisology.win', 'mysupro-crm.duckdns.org'],
     },
   },
   async rewrites() {
     return [
       {
         source: '/api/:path*',
-        destination: 'https://mysupro.duckdns.org/api/:path*',
+        destination: 'https://api.aisology.win/api/:path*',
       },
     ];
   },

@@ -26,14 +26,12 @@ class _AdminDailyNewsTabState extends State<AdminDailyNewsTab> {
   String? _lastLoadedAt;
 
   final List<Map<String, dynamic>> _moduleFilters = [
-    {'key': 'all',     'label': 'All',     'color': const Color(0xFF94a3b8)},
-    {'key': 'agro',    'label': '🌾 AgrO',  'color': const Color(0xFF10b981)},
-    {'key': 'teacho',  'label': '📚 TeachO','color': const Color(0xFF6366f1)},
-    {'key': 'dealo',   'label': '🛒 DealO', 'color': const Color(0xFFf59e0b)},
-    {'key': 'jobo',    'label': '💼 JobO',  'color': const Color(0xFF3b82f6)},
-    {'key': 'driveo',  'label': '🚗 DriveO','color': const Color(0xFFef4444)},
-    {'key': 'testo',   'label': '🏥 TestO', 'color': const Color(0xFFec4899)},
-    {'key': 'general', 'label': '📰 General','color': const Color(0xFF64748b)},
+    {'key': 'all',        'label': 'All',          'color': const Color(0xFF94a3b8)},
+    {'key': 'teacho',     'label': '📚 TutO',      'color': const Color(0xFF6366f1)},
+    {'key': 'testo',      'label': '📝 TestO',     'color': const Color(0xFFec4899)},
+    {'key': 'admissions', 'label': '🎓 Admissions','color': const Color(0xFF10b981)},
+    {'key': 'jobo',       'label': '💼 Youth Jobs','color': const Color(0xFF3b82f6)},
+    {'key': 'general',    'label': '📰 Education', 'color': const Color(0xFF64748b)},
   ];
 
   @override
@@ -584,12 +582,10 @@ class _AdminDailyNewsTabState extends State<AdminDailyNewsTab> {
 
   String _moduleEmoji(String module) {
     const emojis = {
-      'agro': '🌾',
       'teacho': '📚',
-      'dealo': '🛒',
+      'testo': '📝',
+      'admissions': '🎓',
       'jobo': '💼',
-      'driveo': '🚗',
-      'testo': '🏥',
       'general': '📰',
     };
     return emojis[module] ?? '📰';

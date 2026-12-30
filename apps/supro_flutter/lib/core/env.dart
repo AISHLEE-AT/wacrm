@@ -2,11 +2,35 @@
 // Exact replica of apps/mobile/src/config/env.ts
 
 class AppEnv {
-  // ─── DuckDNS Unified OCI Endpoints ───
-  static const String apiUrl = 'https://mysupro.duckdns.org';     // OCI Express Backend (Webhooks, WebSockets, APIs)
-  static const String crmUrl = 'https://mysupro-crm.duckdns.org'; // Web CRM App & WebViews
-  static const String authUrl = 'https://mysupro.duckdns.org';    // 100% OCI Backend (Zero Vercel)
-  static const String cdnUrl = 'https://mysupro-cdn.duckdns.org'; // Static CDN & APK Distribution
+  // ─── Brand Identity (AISOLOGY — The Study of Superintelligence) ───
+  static const String brandName = 'AISOLOGY';
+  static const String domainShort = 'aisology.win';
+  static const String tagline = 'The Study of Superintelligence';
+  static const String brandDescription =
+      'AISOLOGY (aisology.win) — The Study of Superintelligence. A scholarly AI educational platform for 300×8 structured study, timed CBT mock exams, AI doubt solving, and subject mastery.';
+
+  // ─── Synchronized Release Version (Matches packages/shared/parity-manifest.json) ───
+  static const String appVersion = '3.3.5';
+
+  // ─── Aisology Cloudflare + OCI Unified Endpoints ───
+  static const String apiUrl = 'https://api.aisology.win';     // OCI Express Backend (Webhooks, WebSockets, APIs)
+  static const String crmUrl = 'https://crm.aisology.win';     // Web CRM App & WebViews
+  static const String authUrl = 'https://api.aisology.win';    // 100% OCI Backend (Zero Vercel)
+  static const String cdnUrl = 'https://cdn.aisology.win';     // Static CDN & Web Portals
+  static const String r2Url = 'https://r2.aisology.win';       // Cloudflare R2 Course Assets & APKs
+
+  // ─── Official Custom Email Addresses (@aisology.win) ───
+  static const String helloEmail = 'hello@aisology.win';
+  static const String supportEmail = 'support@aisology.win';
+  static const String adminEmail = 'admin@aisology.win';
+  static const String privacyEmail = 'privacy@aisology.win';
+  static const String legalEmail = 'legal@aisology.win';
+  static const String partnersEmail = 'partners@aisology.win';
+  static const String grievanceEmail = 'grievance@aisology.win';
+  static const String securityEmail = 'security@aisology.win';
+  static const String infoEmail = 'info@aisology.win';
+  static const String noreplyEmail = 'noreply@aisology.win';
+  static const List<String> adminEmails = [adminEmail, 'aishleetechnology@gmail.com'];
 
   // ─── WhatsApp Integration Numbers ───
   static const String wabaPhone = '916381029380';

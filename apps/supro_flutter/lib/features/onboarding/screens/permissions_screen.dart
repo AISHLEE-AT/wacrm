@@ -36,9 +36,6 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     });
   }
 
-  bool get _allGranted =>
-      _cameraGranted && _locationGranted && _microphoneGranted && _notificationGranted;
-
   Future<void> _requestPermission(Permission permission, Function(bool) onResult) async {
     final status = await permission.request();
     setState(() {
@@ -169,13 +166,13 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                       onTap: () => _requestPermission(Permission.camera, (granted) => _cameraGranted = granted),
                     ),
                     
-                    _buildPermissionCard(
-                      icon: LucideIcons.mapPin,
-                      title: 'Location',
-                      description: 'Required for DriveO, RideO, and location-based services.',
-                      isGranted: _locationGranted,
-                      onTap: () => _requestPermission(Permission.location, (granted) => _locationGranted = granted),
-                    ),
+      _buildPermissionCard(
+        icon: LucideIcons.mapPin,
+        title: 'Location',
+        description: 'Required for finding nearby schools, colleges, coaching centers & Pincode admissions data.',
+        isGranted: _locationGranted,
+        onTap: () => _requestPermission(Permission.location, (granted) => _locationGranted = granted),
+      ),
                     
                     _buildPermissionCard(
                       icon: LucideIcons.mic,

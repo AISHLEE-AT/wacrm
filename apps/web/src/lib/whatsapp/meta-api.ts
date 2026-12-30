@@ -1034,3 +1034,327 @@ export async function downloadMedia(
   const buffer = Buffer.from(await response.arrayBuffer())
   return { buffer, contentType }
 }
+
+// ============================================================
+// Read Receipts & Status
+// ============================================================
+
+export interface MarkMessageAsReadArgs {
+  phoneNumberId: string
+  accessToken: string
+  messageId: string
+}
+
+/**
+ * Mark an incoming WhatsApp message as read (triggers blue ticks).
+ */
+export async function markMessageAsRead(
+  args: MarkMessageAsReadArgs
+): Promise<{ success: boolean }> {
+  const { phoneNumberId, accessToken, messageId } = args
+  if (!messageId) {
+    throw new Error('markMessageAsRead requires a non-empty messageId')
+  }
+
+  const response = await fetch(`${META_API_BASE}/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      status: 'read',
+      message_id: messageId,
+    }),
+  })
+
+  if (!response.ok) {
+    await throwMetaError(response, `Mark message read failed: ${response.status}`)
+  }
+  return { success: true }
+}
+
+// ============================================================
+// Locations & Contacts
+// ============================================================
+
+export interface SendLocationArgs {
+  phoneNumberId: string
+  accessToken: string
+  to: string
+  latitude: number
+  longitude: number
+  name?: string
+  address?: string
+}
+
+/**
+ * Send a geographic location pin (e.g. test center, academy branch).
+ */
+export async function sendLocationMessage(
+  args: SendLocationArgs
+): Promise<MetaSendResult> {
+  const { phoneNumberId, accessToken, to, latitude, longitude, name, address } = args
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    throw new Error('sendLocationMessage requires valid latitude and longitude numbers')
+  }
+  if (!to) {
+    throw new Error('sendLocationMessage requires a recipient phone number')
+  }
+
+  const payload = {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to,
+    type: 'location',
+    location: {
+      latitude,
+      longitude,
+      ...(name ? { name } : {}),
+      ...(address ? { address } : {}),
+    },
+  }
+
+  const response = await fetch(`${META_API_BASE}/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  })
+
+  if (!response.ok) {
+    await throwMetaError(response, `Location message failed: ${response.status}`)
+  }
+  const data = await response.json()
+  return { messageId: data.messages?.[0]?.id }
+}
+
+export interface ContactName {
+  formatted_name: string
+  first_name?: string
+  last_name?: string
+  middle_name?: string
+  suffix?: string
+  prefix?: string
+}
+
+export interface ContactPhone {
+  phone: string
+  type?: 'CELL' | 'MAIN' | 'IPHONE' | 'HOME' | 'WORK'
+  wa_id?: string
+}
+
+export interface ContactOrg {
+  company?: string
+  department?: string
+  title?: string
+}
+
+export interface MetaContact {
+  name: ContactName
+  phones?: ContactPhone[]
+  org?: ContactOrg
+  emails?: Array<{ email: string; type?: 'WORK' | 'HOME' }>
+  urls?: Array<{ url: string; type?: 'WORK' | 'HOME' }>
+}
+
+export interface SendContactArgs {
+  phoneNumberId: string
+  accessToken: string
+  to: string
+  contacts: MetaContact[]
+}
+
+/**
+ * Send contact vCards (e.g. tutor, counselor, or helpline numbers).
+ */
+export async function sendContactMessage(
+  args: SendContactArgs
+): Promise<MetaSendResult> {
+  const { phoneNumberId, accessToken, to, contacts } = args
+  if (!contacts || contacts.length === 0) {
+    throw new Error('sendContactMessage requires at least one contact card')
+  }
+  for (const c of contacts) {
+    if (!c.name?.formatted_name) {
+      throw new Error('Each contact requires name.formatted_name')
+    }
+  }
+
+  const payload = {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to,
+    type: 'contacts',
+    contacts,
+  }
+
+  const response = await fetch(`${META_API_BASE}/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  })
+
+  if (!response.ok) {
+    await throwMetaError(response, `Contact message failed: ${response.status}`)
+  }
+  const data = await response.json()
+  return { messageId: data.messages?.[0]?.id }
+}
+
+// ============================================================
+// WhatsApp Flows (Interactive Mini-Apps / Quizzes / Enrollment)
+// ============================================================
+
+export interface SendFlowArgs {
+  phoneNumberId: string
+  accessToken: string
+  to: string
+  flowId: string
+  flowCta: string
+  flowToken?: string
+  flowAction?: 'navigate' | 'data_exchange'
+  flowActionPayload?: {
+    screen?: string
+    data?: Record<string, unknown>
+  }
+  bodyText: string
+  headerText?: string
+  footerText?: string
+}
+
+/**
+ * Send an interactive WhatsApp Flow message (native in-chat form / quiz / checkout).
+ */
+export async function sendFlowMessage(
+  args: SendFlowArgs
+): Promise<MetaSendResult> {
+  const {
+    phoneNumberId,
+    accessToken,
+    to,
+    flowId,
+    flowCta,
+    flowToken = 'token_' + Date.now(),
+    flowAction = 'navigate',
+    flowActionPayload,
+    bodyText,
+    headerText,
+    footerText,
+  } = args
+
+  if (!flowId) throw new Error('sendFlowMessage requires flowId')
+  if (!flowCta) throw new Error('sendFlowMessage requires flowCta button label')
+  if (!bodyText) throw new Error('sendFlowMessage requires bodyText')
+
+  const interactivePayload: Record<string, unknown> = {
+    type: 'flow',
+    body: { text: bodyText },
+    action: {
+      name: 'flow',
+      parameters: {
+        flow_message_version: '3',
+        flow_token: flowToken,
+        flow_id: flowId,
+        flow_cta: flowCta,
+        flow_action: flowAction,
+        ...(flowActionPayload ? { flow_action_payload: flowActionPayload } : {}),
+      },
+    },
+  }
+
+  if (headerText) {
+    interactivePayload.header = { type: 'text', text: headerText }
+  }
+  if (footerText) {
+    interactivePayload.footer = { text: footerText }
+  }
+
+  const response = await fetch(`${META_API_BASE}/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to,
+      type: 'interactive',
+      interactive: interactivePayload,
+    }),
+  })
+
+  if (!response.ok) {
+    await throwMetaError(response, `Flow message failed: ${response.status}`)
+  }
+  const data = await response.json()
+  return { messageId: data.messages?.[0]?.id }
+}
+
+// ============================================================
+// Business Profile & Quality Management
+// ============================================================
+
+export interface WhatsAppBusinessProfile {
+  about?: string
+  address?: string
+  description?: string
+  email?: string
+  profile_picture_url?: string
+  websites?: string[]
+  vertical?: string
+}
+
+/**
+ * Fetch WhatsApp Business Profile details (about, address, description, etc.).
+ */
+export async function getBusinessProfile(args: {
+  phoneNumberId: string
+  accessToken: string
+}): Promise<WhatsAppBusinessProfile> {
+  const { phoneNumberId, accessToken } = args
+  const url = `${META_API_BASE}/${phoneNumberId}/whatsapp_business_profile?fields=about,address,description,email,profile_picture_url,websites,vertical`
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Failed to fetch business profile: ${response.status}`)
+  }
+  const data = await response.json()
+  return data.data?.[0] || {}
+}
+
+/**
+ * Update WhatsApp Business Profile information.
+ */
+export async function updateBusinessProfile(args: {
+  phoneNumberId: string
+  accessToken: string
+  profile: WhatsAppBusinessProfile
+}): Promise<{ success: boolean }> {
+  const { phoneNumberId, accessToken, profile } = args
+  const url = `${META_API_BASE}/${phoneNumberId}/whatsapp_business_profile`
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      ...profile,
+    }),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Failed to update business profile: ${response.status}`)
+  }
+  const data = await response.json()
+  return { success: data.success ?? true }
+}

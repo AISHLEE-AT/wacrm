@@ -90,19 +90,19 @@ interface NavItem {
 }
 
 const crmItems: NavItem[] = [
-  { href: "/admin/tuto", label: "TutO Admin", icon: GraduationCap },
-  { href: "/groupo", label: "GroupO Admin", icon: Users },
+  { href: "/admin/tuto", label: "TutO Content Studio", icon: GraduationCap },
+  { href: "/admin/curriculum", label: "Curriculum Registry", icon: BookOpen },
 ];
 
 const adminItems: NavItem[] = [
 ];
 
 const bottomNavItems = [
-  { href: "/wallet", label: "Wallet", icon: Zap },
-  { href: "/profile", label: "Profile & Settings", icon: Settings },
+  { href: "/profile", label: "Profile & Mode Switch", icon: Settings },
 ];
 
 import { checkIsAdmin } from "@/lib/auth/admin";
+import { BookOpen } from "lucide-react";
 
 interface SidebarProps {
   open?: boolean;
@@ -113,28 +113,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { user, profile, profileLoading, account, accountRole, signOut } = useAuth();
   const totalUnread = useTotalUnread();
-  const [isRegisteredDriver, setIsRegisteredDriver] = useState(false);
 
   const isAdmin = checkIsAdmin(user, profile ?? undefined);
-
-  useEffect(() => {
-    if (!user?.id) return;
-    const checkDriverStatus = async () => {
-      try {
-        const { createClient } = await import("@/lib/supabase/client");
-        const supabase = createClient();
-        const { data } = await supabase
-          .from("drivers")
-          .select("id")
-          .eq("user_id", user.id)
-          .maybeSingle();
-        if (data) setIsRegisteredDriver(true);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    checkDriverStatus();
-  }, [user?.id]);
 
   const showAccountStrip =
     !profileLoading &&
@@ -165,21 +145,13 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
     };
   }, [open, onClose]);
 
-  // Dynamic Mobility & Local Services Items with Intuitive Bilingual Tamil Labels
+  // Focused Education, Coaching & Admissions Consultancy Modules
   const mobilityItems: NavItem[] = [
-    { href: "/rideo", label: "RideO (பயணி / Taxi)", icon: Car },
-    { href: "/rento", label: "RentO (விவசாயக் கருவிகள் வாடகை)", icon: Tractor },
-    { href: "/agro", label: "AgrO (தமிழ்நாடு உழவர் உலகம் & வேளாண் டிவி)", icon: Tractor },
-    { href: "/dealo", label: "DealO (வியாபாரம் / Deals)", icon: ShoppingBag },
-    { href: "/touro", label: "TourO (ஆன்மீகம் & சுற்றுலா)", icon: Compass },
-    { href: "/tuto", label: "TutO (கல்வி & பயிற்சி)", icon: GraduationCap },
-    { href: "/moneyo", label: "MoneyO (பணம் & பரிசுகள்)", icon: Zap },
-    { href: "/tasko", label: "TaskO (பணிகள் & படிவம்)", icon: Globe },
-    { href: "/tradeo", label: "TradeO (மொத்த வர்த்தகம்)", icon: Share2 },
-    { href: "/toolso", label: "ToolsO (செயற்கை நுண்ணறிவு & கருவிகள்)", icon: Bot },
-    ...(isAdmin || isRegisteredDriver
-      ? [{ href: "/drivo", label: "DriveO (ஓட்டுநர் சேவை)", icon: Gauge }]
-      : []),
+    { href: "/dashboard", label: "Study Home", icon: LayoutDashboard },
+    { href: "/tuto", label: "TutO & Tests (300×8)", icon: GraduationCap },
+    { href: "/admissions", label: "College Admissions & Cutoffs", icon: Compass },
+    { href: "/sia", label: "SIA AI Tutor & Advisor", icon: Sparkles },
+    { href: "/ai-assistant", label: "Snap & Solve / Voice Lab", icon: Bot },
   ];
 
   const [recentPaths, setRecentPaths] = useState<string[]>([]);
@@ -240,12 +212,12 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         aria-label="Primary"
       >
         <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-white/5 px-4 bg-gradient-to-r from-emerald-950/50 to-transparent">
-          <Link href={isAdmin ? "/dashboard" : isRegisteredDriver ? "/drivo" : "/rideo"} className="flex items-center gap-2.5">
+          <Link href={isAdmin ? "/admin/tuto" : "/tuto"} className="flex items-center gap-2.5">
             <div className="relative flex-shrink-0">
               {/* Outer glow */}
               <div className="absolute inset-0 rounded-xl bg-emerald-400/20 blur-md scale-125" />
               <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-[#0a0f1e] border-2 border-emerald-500/40 overflow-hidden shadow-[0_0_16px_rgba(52,211,153,0.4),0_0_32px_rgba(52,211,153,0.2)]">
-                <img src="/logo.png" alt="SuprO Logo" className="w-full h-full object-cover" />
+                <img src="/logo.png" alt="AISOLOGY Logo" className="w-full h-full object-cover" />
               </div>
               {/* Golden shimmer dot */}
               <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 shadow-[0_0_6px_rgba(251,191,36,0.9)] border border-[#0a0f1e] flex items-center justify-center">
@@ -254,10 +226,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             </div>
             <div className="flex flex-col ml-0.5 justify-center leading-none">
               <span className="text-[22px] font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-green-300 to-amber-300 drop-shadow-[0_0_12px_rgba(52,211,153,0.4)] leading-none">
-                SuprO
+                AISOLOGY
               </span>
-              <span className="text-[8px] font-bold tracking-[0.2em] text-amber-400/80 leading-none mt-0.5 uppercase">
-                ✦ for Local Needs ✦
+              <span className="text-[8px] font-bold tracking-[0.16em] text-amber-400/80 leading-none mt-0.5 uppercase">
+                ✦ Education &amp; Admissions ✦
               </span>
             </div>
           </Link>
@@ -272,7 +244,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4">
-          {/* CRM Section — STRICTLY Only Visible to 6381029380 / aishleetechnology@gmail.com */}
+          {/* CRM Section — STRICTLY Only Visible to 6381029380 / admin@aisology.win / aishleetechnology@gmail.com */}
           {isAdmin && (
             <>
               <div className="px-3 mb-2 mt-2">
@@ -409,7 +381,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           ) : null}
           {/* 1-Tap Viral WhatsApp Invite Button */}
           <a
-            href="https://wa.me/?text=Hey!%20Book%20local%20rides,%20rentals%20%26%20services%20with%200%25%20commission%20on%20FAGO%20Super%20App:%20https://watscrm.vercel.app"
+            href="https://wa.me/?text=Hey!%20Book%20local%20rides,%20rentals%20%26%20services%20with%200%25%20commission%20on%20SuprO%20by%20Aisology:%20https://aisology.win"
             target="_blank"
             rel="noopener noreferrer"
             className="mb-2 flex items-center justify-center gap-2 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 px-3 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 transition-all border border-emerald-400/30"

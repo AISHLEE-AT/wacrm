@@ -1,0 +1,141 @@
+{
+  "$schema": "./parity-manifest.schema.json",
+  "version": "3.3.5",
+  "description": "Single Source of Truth mapping every active Education, Coaching & Admissions module across Web, Flutter App, and Backend.",
+  "official_emails": {
+    "hello": "hello@aisology.win",
+    "support": "support@aisology.win",
+    "admin": "admin@aisology.win",
+    "privacy": "privacy@aisology.win",
+    "legal": "legal@aisology.win",
+    "partners": "partners@aisology.win",
+    "grievance": "grievance@aisology.win",
+    "security": "security@aisology.win",
+    "info": "info@aisology.win",
+    "noreply": "noreply@aisology.win"
+  },
+  "admin": {
+    "phones": ["6381029380", "916381029380"],
+    "emails": ["admin@aisology.win", "aishleetechnology@gmail.com"]
+  },
+  "urls": {
+    "web": "https://aisology.win",
+    "crm": "https://crm.aisology.win",
+    "api": "https://api.aisology.win",
+    "cdn": "https://cdn.aisology.win",
+    "r2": "https://r2.aisology.win",
+    "apk_arm64": "https://r2.aisology.win/supro-app.apk",
+    "apk_armv7": "https://r2.aisology.win/supro-armv7.apk"
+  },
+  "modules": {
+    "admin": {
+      "web_route": "/admin",
+      "flutter_route": "/admin",
+      "mode": "admin_native",
+      "web_files": ["apps/web/src/app/(dashboard)/admin"],
+      "flutter_files": [
+        "apps/supro_flutter/lib/features/admin/screens/admin_screen.dart",
+        "apps/supro_flutter/lib/features/teacho/screens/tuto_admin_screen.dart"
+      ],
+      "backend_files": ["backend/routes/teacho.js", "backend/routes/education.js"]
+    },
+    "admissions": {
+      "web_route": "/admissions",
+      "flutter_route": "/admissions",
+      "mode": "native",
+      "web_files": ["apps/web/src/app/(dashboard)/admissions"],
+      "flutter_files": [
+        "apps/supro_flutter/lib/features/career/screens/career_hub_screen.dart"
+      ],
+      "backend_files": ["backend/routes/education.js", "backend/routes/modules.js"]
+    },
+    "ai-assistant": {
+      "web_route": "/ai-assistant",
+      "flutter_route": "/ai-assistant",
+      "mode": "native",
+      "web_files": ["apps/web/src/app/(dashboard)/ai-assistant"],
+      "flutter_files": ["apps/supro_flutter/lib/features/sia/screens/sia_screen.dart"],
+      "backend_files": ["backend/routes/sia.js"]
+    },
+    "dashboard": {
+      "web_route": "/dashboard",
+      "flutter_route": "/dashboard",
+      "mode": "native",
+      "web_files": ["apps/web/src/app/(dashboard)/dashboard"],
+      "flutter_files": ["apps/supro_flutter/lib/features/home/screens/home_screen.dart"],
+      "backend_files": ["backend/routes/auth.js", "backend/routes/education.js"]
+    },
+    "profile": {
+      "web_route": "/profile",
+      "flutter_route": "/profile",
+      "mode": "native",
+      "web_files": ["apps/web/src/app/(dashboard)/profile"],
+      "flutter_files": ["apps/supro_flutter/lib/features/profile/screens/profile_screen.dart"],
+      "backend_files": ["backend/routes/auth.js"]
+    },
+    "settings": {
+      "web_route": "/settings",
+      "flutter_route": "/settings",
+      "mode": "native",
+      "web_files": ["apps/web/src/app/(dashboard)/settings"],
+      "flutter_files": ["apps/supro_flutter/lib/features/profile/screens/profile_screen.dart"],
+      "backend_files": ["backend/routes/auth.js"]
+    },
+    "sia": {
+      "web_route": "/sia",
+      "flutter_route": "/sia",
+      "mode": "native",
+      "web_files": ["apps/web/src/app/(dashboard)/sia"],
+      "flutter_files": ["apps/supro_flutter/lib/features/sia/screens/sia_screen.dart"],
+      "backend_files": ["backend/routes/sia.js", "backend/routes/education.js"]
+    },
+    "tuto": {
+      "web_route": "/tuto",
+      "flutter_route": "/tuto",
+      "mode": "native",
+      "web_files": [
+        "apps/web/src/app/(dashboard)/tuto",
+        "apps/web/src/lib/coursePlayerEngine.ts"
+      ],
+      "flutter_files": [
+        "apps/supro_flutter/lib/features/teacho/screens/teacho_screen.dart",
+        "apps/supro_flutter/lib/features/teacho/data/curriculum365_engine.dart",
+        "apps/supro_flutter/lib/features/teacho/services/tuto_oci_service.dart",
+        "apps/supro_flutter/lib/features/testo/screens/testo_screen.dart"
+      ],
+      "backend_files": ["backend/routes/teacho.js", "backend/routes/education.js"]
+    }
+  },
+  "paired_domains": [
+    {
+      "name": "auth_and_admin",
+      "web_pattern": "apps/web/src/lib/auth/admin.ts|apps/web/src/middleware.ts|apps/web/src/app/api/auth/",
+      "flutter_targets": [
+        "apps/supro_flutter/lib/core/env.dart",
+        "apps/supro_flutter/lib/features/auth/providers/auth_provider.dart",
+        "apps/supro_flutter/lib/core/router.dart"
+      ],
+      "backend_targets": ["backend/routes/auth.js", "backend/config/emails.js"]
+    },
+    {
+      "name": "legal_and_branding",
+      "web_pattern": "apps/web/src/app/privacy/|apps/web/src/app/terms/|apps/web/src/app/layout.tsx",
+      "flutter_targets": [
+        "apps/supro_flutter/lib/core/env.dart",
+        "apps/supro_flutter/lib/features/profile/screens/profile_screen.dart"
+      ],
+      "backend_targets": ["backend/config/emails.js", "backend/app.js"]
+    },
+    {
+      "name": "tuto_curriculum_and_qbank",
+      "web_pattern": "apps/web/src/lib/course|apps/web/src/lib/dailyPlan|apps/web/src/lib/testo|apps/web/src/data/curriculum",
+      "flutter_targets": [
+        "apps/supro_flutter/lib/features/teacho/data/curriculum365_engine.dart",
+        "apps/supro_flutter/lib/features/teacho/data/courses_catalog.dart",
+        "apps/supro_flutter/lib/features/teacho/screens/teacho_screen.dart",
+        "apps/supro_flutter/lib/features/testo/screens/testo_screen.dart"
+      ],
+      "backend_targets": ["backend/routes/teacho.js", "backend/curriculum365.js"]
+    }
+  ]
+}

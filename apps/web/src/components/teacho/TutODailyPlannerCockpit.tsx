@@ -340,7 +340,7 @@ export const TutODailyPlannerCockpit: React.FC<TutODailyPlannerCockpitProps> = (
     try {
       const cleanPhone = (userPhone || (typeof window !== 'undefined' && localStorage.getItem('user-phone')) || '').replace(/\D/g, '').slice(-10);
       if (!cleanPhone) return;
-      const res = await fetch(`https://mysupro.duckdns.org/api/tuto/student/alerts?phone=${encodeURIComponent(cleanPhone)}`);
+      const res = await fetch(`https://api.aisology.win/api/tuto/student/alerts?phone=${encodeURIComponent(cleanPhone)}`);
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.alerts && data.alerts.length > 0) {
@@ -359,7 +359,7 @@ export const TutODailyPlannerCockpit: React.FC<TutODailyPlannerCockpitProps> = (
         setTotalXp(prev => prev + activeAlert.bonus_xp);
         setDailyXp(prev => prev + activeAlert.bonus_xp);
       }
-      await fetch('https://mysupro.duckdns.org/api/tuto/student/alerts/dismiss', {
+      await fetch('https://api.aisology.win/api/tuto/student/alerts/dismiss', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ alertId: activeAlert.id })
@@ -377,7 +377,7 @@ export const TutODailyPlannerCockpit: React.FC<TutODailyPlannerCockpitProps> = (
       const studentName = (typeof window !== 'undefined' && localStorage.getItem('user-name')) || 'SuprO Scholar';
       const cleanPhone = (userPhone || (typeof window !== 'undefined' && localStorage.getItem('user-phone')) || '').replace(/\D/g, '').slice(-10);
 
-      const res = await fetch('https://mysupro.duckdns.org/api/tuto/submissions/submit', {
+      const res = await fetch('https://api.aisology.win/api/tuto/submissions/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -418,7 +418,7 @@ export const TutODailyPlannerCockpit: React.FC<TutODailyPlannerCockpitProps> = (
   const fetchPlanner = async (targetDay: number = activeDay) => {
     try {
       const res = await fetch(
-        `https://mysupro.duckdns.org/api/tuto/planner/today?phone=${encodeURIComponent(userPhone)}&courseId=${encodeURIComponent(course.id)}&ambitionId=${encodeURIComponent(activeAmbitionId)}&dayNumber=${targetDay}`
+        `https://api.aisology.win/api/tuto/planner/today?phone=${encodeURIComponent(userPhone)}&courseId=${encodeURIComponent(course.id)}&ambitionId=${encodeURIComponent(activeAmbitionId)}&dayNumber=${targetDay}`
       );
       if (res.ok) {
         const data = await res.json();
@@ -462,7 +462,7 @@ export const TutODailyPlannerCockpit: React.FC<TutODailyPlannerCockpitProps> = (
     setTotalXp(prev => newCompleted ? prev + xp : Math.max(0, prev - xp));
 
     try {
-      await fetch('https://mysupro.duckdns.org/api/tuto/planner/task/toggle', {
+      await fetch('https://api.aisology.win/api/tuto/planner/task/toggle', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -488,7 +488,7 @@ export const TutODailyPlannerCockpit: React.FC<TutODailyPlannerCockpitProps> = (
     setTotalXp(prev => newDone ? prev + 50 : Math.max(0, prev - 50));
 
     try {
-      await fetch('https://mysupro.duckdns.org/api/tuto/planner/task/toggle', {
+      await fetch('https://api.aisology.win/api/tuto/planner/task/toggle', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -515,7 +515,7 @@ export const TutODailyPlannerCockpit: React.FC<TutODailyPlannerCockpitProps> = (
     setHomeworkSolution(null);
 
     try {
-      const res = await fetch('https://mysupro.duckdns.org/api/tuto/homework/assist', {
+      const res = await fetch('https://api.aisology.win/api/tuto/homework/assist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -55,13 +55,11 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
   const lastTrackedModuleRef = useRef<string | null>(null);
 
-  // Track module visits to update "last visited module" in Supabase
   useEffect(() => {
     if (!user || !profile || !pathname) return;
 
-    const topLevelModules = ['/crm', '/rideo', '/rento', '/drivo', '/gameo', '/tuto', '/agro', '/dealo', '/touro', '/moneyo', '/toolso', '/tvo', '/tasko', '/tradeo'];
+    const topLevelModules = ['/dashboard', '/tuto', '/admissions', '/sia', '/ai-assistant', '/profile', '/admin'];
     
-    // Check if the current route belongs to a top-level module
     const currentModule = topLevelModules.find(m => pathname === m || pathname.startsWith(`${m}/`));
     
     if (currentModule && lastTrackedModuleRef.current !== currentModule) {

@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
 
     // 1. Primary: Query OCI Production Backend for authoritative profile & 24h WhatsApp session status
     try {
-      const ociRes = await fetch('https://mysupro.duckdns.org/api/auth/me', {
+      const ociRes = await fetch('https://api.aisology.win/api/auth/me', {
         headers: {
           Authorization: `Bearer ${token}`,
           Cookie: `sb-access-token=${token}`,

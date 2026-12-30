@@ -32,9 +32,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid 10-digit phone number' }, { status: 400 })
     }
 
-    // 1. Primary: Forward to authoritative OCI Backend at https://mysupro.duckdns.org/api/auth/pin
+    // 1. Primary: Forward to authoritative OCI Backend at https://api.aisology.win/api/auth/pin
     try {
-      const ociRes = await fetch('https://mysupro.duckdns.org/api/auth/pin', {
+      const ociRes = await fetch('https://api.aisology.win/api/auth/pin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone: cleanPhone, pin, fullName, category }),
@@ -92,23 +92,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Account not found. Please login via WhatsApp OTP first.' }, { status: 401 })
     }
 
-    const { data: driverMatch } = await admin
-      .from('drivers')
-      .select('id')
-      .or(`phone.ilike.%${cleanPhone}%,mobile_number.ilike.%${cleanPhone}%,whatsapp_number.ilike.%${cleanPhone}%`)
-      .limit(1)
-      .maybeSingle()
+    const EDU_PREFIXES = ['/dashboard', '/tuto', '/admissions', '/sia', '/ai-assistant', '/profile', '/admin']
+    const prevMod = String((existingProfile as any)?.default_module || '').trim()
+    const normalizedPrevMod = EDU_PREFIXES.some((p) => prevMod === p || prevMod.startsWith(`${p}/`)) ? prevMod : '/tuto'
 
-    const isDriverPartner = !isAdminUser && (
-      !!driverMatch || 
-      (existingProfile as any)?.role?.toLowerCase().includes('driver') || 
-      (existingProfile as any)?.main_category?.toLowerCase().includes('driver') ||
-      category?.toLowerCase().includes('driver')
-    )
-
-    const resolvedRole = isAdminUser ? 'admin' : (isDriverPartner ? 'driver' : (existingProfile?.role || 'user'))
-    const finalCategory = isAdminUser ? 'Admin' : (isDriverPartner ? 'Driver' : (category || (existingProfile as any)?.main_category || 'Traveller'))
-    const defaultModule = isAdminUser ? ((existingProfile as any)?.default_module || '/admin/tuto') : (isDriverPartner ? '/drivo' : ((existingProfile as any)?.default_module || '/rideo'))
+    const resolvedRole = isAdminUser ? 'admin' : (['parent', 'educator', 'counselor', 'student'].includes(String(existingProfile?.role || '').toLowerCase()) ? existingProfile!.role : 'student')
+    const rawCat = String(category || (existingProfile as any)?.main_category || '')
+    const finalCategory = isAdminUser ? 'Admin' : (['Student', 'Parent', 'Teacher', 'Counselor'].includes(rawCat) ? rawCat : 'Student')
+    const defaultModule = isAdminUser ? '/admin/tuto' : normalizedPrevMod
     const finalName = fullName || existingProfile?.full_name || (isAdminUser ? 'Admin-RAJA' : `User ${cleanPhone.slice(-4)}`)
     const userId = existingProfile?.id || `user_${cleanPhone}`
 

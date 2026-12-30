@@ -1,8 +1,7 @@
-// @ts-nocheck
 'use client';
 
 import React, { useState } from 'react';
-import { Mic, MicOff, Sparkles, X } from 'lucide-react';
+import { Mic, Sparkles, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export function TamilVoiceSearch() {
@@ -19,14 +18,13 @@ export function TamilVoiceSearch() {
 
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
-
-    recognition.lang = 'ta-IN'; // Tamil (India)
+    recognition.lang = 'ta-IN';
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
 
     setIsListening(true);
     setIsOpen(true);
-    setTranscript('பேசுங்கள்... (எ.கா: "டாக்சி வேணும்", "தேர்வு", "பயிர் மருத்துவம்")');
+    setTranscript('பேசுங்கள்... (எ.கா: "பாடம்", "தேர்வு", "கல்லூரி சேர்க்கை")');
 
     recognition.onresult = (event: any) => {
       const text = event.results[0][0].transcript;
@@ -47,20 +45,14 @@ export function TamilVoiceSearch() {
   };
 
   const processVoiceCommand = (text: string) => {
-    if (text.includes('டாக்சி') || text.includes('பயணம்') || text.includes('ride') || text.includes('taxi')) {
-      setTimeout(() => { setIsOpen(false); router.push('/rideo'); }, 1200);
-    } else if (text.includes('வாடகை') || text.includes('டிராக்டர்') || text.includes('rent')) {
-      setTimeout(() => { setIsOpen(false); router.push('/rento'); }, 1200);
-    } else if (text.includes('தேர்வு') || text.includes('பரீட்சை') || text.includes('test')) {
-      setTimeout(() => { setIsOpen(false); router.push('/testo'); }, 1200);
-    } else if (text.includes('பாடம்') || text.includes('பயிற்சி') || text.includes('teach')) {
-      setTimeout(() => { setIsOpen(false); router.push('/teacho'); }, 1200);
-    } else if (text.includes('டிவி') || text.includes('பாட்டு') || text.includes('tv')) {
-      setTimeout(() => { setIsOpen(false); router.push('/tvo'); }, 1200);
-    } else if (text.includes('பயிர்') || text.includes('விவசாயம்') || text.includes('மருந்து')) {
-      setTimeout(() => { setIsOpen(false); router.push('/ai-assistant'); }, 1200);
-    } else if (text.includes('பணம்') || text.includes('wallet') || text.includes('money')) {
-      setTimeout(() => { setIsOpen(false); router.push('/moneyo'); }, 1200);
+    if (text.includes('கல்லூரி') || text.includes('சேர்க்கை') || text.includes('admission') || text.includes('college') || text.includes('cutoff') || text.includes('neet') || text.includes('tnea')) {
+      setTimeout(() => { setIsOpen(false); router.push('/admissions'); }, 900);
+    } else if (text.includes('பாடம்') || text.includes('பயிற்சி') || text.includes('தேர்வு') || text.includes('tuto') || text.includes('test') || text.includes('study')) {
+      setTimeout(() => { setIsOpen(false); router.push('/tuto'); }, 900);
+    } else if (text.includes('சந்தேகம்') || text.includes('doubt') || text.includes('snap') || text.includes('photo')) {
+      setTimeout(() => { setIsOpen(false); router.push('/ai-assistant'); }, 900);
+    } else if (text.includes('sia') || text.includes('ai') || text.includes('ஆலோசனை')) {
+      setTimeout(() => { setIsOpen(false); router.push('/sia'); }, 900);
     }
   };
 
@@ -69,7 +61,7 @@ export function TamilVoiceSearch() {
       <button
         onClick={startVoiceSearch}
         className="px-3.5 py-2 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center gap-2 transition shadow-sm"
-        title="தமிழ் குரல் தேடல் (Tamil Voice AI Search)"
+        title="தமிழ் குரல் தேடல் (Tamil Voice Study Search)"
       >
         <Mic className={`w-4 h-4 ${isListening ? 'animate-pulse text-red-400' : 'text-emerald-400'}`} />
         <span className="hidden sm:inline">தமிழ் குரல் தேடல்</span>
@@ -93,13 +85,13 @@ export function TamilVoiceSearch() {
 
             <div>
               <h3 className="text-lg font-bold text-white flex items-center justify-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-400" /> தமிழ் AI குரல் தேடல்
+                <Sparkles className="w-4 h-4 text-amber-400" /> தமிழ் AI கல்வி தேடல்
               </h3>
-              <p className="text-xs text-slate-400 mt-1">பேசுங்கள்... எ.கா: "டாக்சி வேணும்", "தேர்வு", "பயிர் நோய்"</p>
+              <p className="text-xs text-slate-400 mt-1">பேசுங்கள்... எ.கா: &quot;பாடம்&quot;, &quot;தேர்வு&quot;, &quot;கல்லூரி சேர்க்கை&quot;</p>
             </div>
 
-            <div className="p-4 bg-slate-900/80 border border-white/10 rounded-2xl text-sm font-semibold text-emerald-300 min-h-[60px] flex items-center justify-center">
-              "{transcript}"
+            <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl text-sm text-emerald-300 font-semibold min-h-[52px] flex items-center justify-center">
+              {transcript}
             </div>
           </div>
         </div>

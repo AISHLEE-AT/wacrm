@@ -91,37 +91,32 @@ export function useTopicMastery(topicKey?: string, fallbackTitle?: string, fallb
         // Cache miss
       }
 
-      // 2. Query Supabase kindle_content_cache
+      // 2. Query OCI /api/tuto/content (avoid dead 404 PostgREST table requests)
       try {
-        let queryKey = topicKey;
-        if (!queryKey && fallbackTitle) {
-          queryKey = fallbackTitle.toLowerCase().replace(/[^a-z0-9_]/g, '_');
-        }
+        const queryKey = topicKey || (fallbackTitle ? fallbackTitle.toLowerCase().replace(/[^a-z0-9_]/g, '_') : '');
+        const params = new URLSearchParams();
+        if (queryKey) params.set('topicKey', queryKey);
+        const ociBase = typeof window !== 'undefined' ? '' : 'https://api.aisology.win';
+        const res = await fetch(`${ociBase}/api/tuto/content?${params.toString()}`);
+        const json = res.ok ? await res.json() : null;
+        const dbContent = json?.content;
 
-        // Try exact topic_key match or title match
-        const { data: dbData, error: dbError } = await supabase
-          .from('kindle_content_cache')
-          .select('*')
-          .or(`topic_key.eq.${queryKey},topic_title.ilike.%${fallbackTitle || queryKey}%`)
-          .limit(1)
-          .maybeSingle();
-
-        if (dbData && dbData.kindle_json && isMounted) {
+        if (dbContent && isMounted) {
           const content: TopicContent = {
-            topicKey: dbData.topic_key || queryKey || 'unknown',
-            topicTitle: dbData.topic_title || fallbackTitle || 'Topic',
-            courseTitle: dbData.course_title || 'TeachO Mastery',
-            subject: dbData.kindle_json.subject || fallbackSubject || 'General',
-            notes: dbData.kindle_json.notes || {
-              overview: dbData.kindle_json.notes?.overview || `${fallbackTitle || 'Topic'} comprehensive core notes and exam essentials.`,
-              keyPoints: dbData.kindle_json.notes?.keyPoints || ['Core principle understanding', 'Standard examination formula application']
+            topicKey: json?._meta?.topicKey || queryKey || 'unknown',
+            topicTitle: dbContent.topicTitle || fallbackTitle || 'Topic',
+            courseTitle: 'TeachO Mastery',
+            subject: dbContent.subject || fallbackSubject || 'General',
+            notes: dbContent.notes || {
+              overview: dbContent.overview || `${fallbackTitle || 'Topic'} comprehensive core notes and exam essentials.`,
+              keyPoints: dbContent.learningObjectives || ['Core principle understanding', 'Standard examination formula application']
             },
-            mcqs: dbData.kindle_json.mcqs || [],
-            oneLineQnA: dbData.kindle_json.oneLineQnA || [],
-            twoMarkQuestions: dbData.kindle_json.twoMarkQuestions || [],
-            fiveMarkQuestions: dbData.kindle_json.fiveMarkQuestions || [],
-            essayQuestions: dbData.kindle_json.essayQuestions || [],
-            videoMeta: dbData.kindle_json.videoMeta
+            mcqs: dbContent.mcqs || dbContent.practiceQuiz || [],
+            oneLineQnA: dbContent.vsaqs || dbContent.oneLineQnA || [],
+            twoMarkQuestions: dbContent.twoMarkQuestions || [],
+            fiveMarkQuestions: dbContent.fiveMarkQuestions || [],
+            essayQuestions: dbContent.essayQuestions || [],
+            videoMeta: dbContent.videoMeta
           };
 
           setData(content);
@@ -132,7 +127,7 @@ export function useTopicMastery(topicKey?: string, fallbackTitle?: string, fallb
           return;
         }
 
-        // 3. If not in kindle cache, construct clean smart fallback
+        // 3. If not found on OCI backend, construct clean smart fallback
         if (isMounted) {
           const fallbackContent: TopicContent = {
             topicKey: queryKey || 'topic_fallback',

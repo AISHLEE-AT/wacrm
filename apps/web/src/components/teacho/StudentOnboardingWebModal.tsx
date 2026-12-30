@@ -180,12 +180,12 @@ export const StudentOnboardingWebModal: React.FC<StudentOnboardingWebModalProps>
 
       const cleanPhone = (userPhone || localStorage.getItem('user-phone') || '').replace(/\D/g, '').slice(-10);
       try {
-        fetch(`https://mysupro.duckdns.org/api/tuto/planner/today?phone=${encodeURIComponent(cleanPhone || 'anonymous')}&courseId=${encodeURIComponent(finalCourse.id)}&ambitionId=${encodeURIComponent(ambitionId)}&dayNumber=1`);
+        fetch(`https://api.aisology.win/api/tuto/planner/today?phone=${encodeURIComponent(cleanPhone || 'anonymous')}&courseId=${encodeURIComponent(finalCourse.id)}&ambitionId=${encodeURIComponent(ambitionId)}&dayNumber=1`);
       } catch (_) {}
 
       // Sync directly to OCI Cloud Backend (100% Fullstack OCI, Zero Supabase)
       try {
-        await fetch('https://mysupro.duckdns.org/api/tuto/profile/sync', {
+        await fetch('https://api.aisology.win/api/tuto/profile/sync', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

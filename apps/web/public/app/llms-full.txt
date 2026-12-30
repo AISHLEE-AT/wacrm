@@ -1,0 +1,22 @@
+# AISOLOGY (aisology.win) — The Study of Superintelligence
+
+## Overview
+- **Brand:** AISOLOGY (`aisology.win`)
+- **Tagline:** The Study of Superintelligence
+- **Positioning:** A formal, scholarly, authoritative educational platform engineered for structured daily study, competitive exam mastery, bilingual English and Tamil comprehension, and continuous subject-level analytics.
+- **Platforms:** Web Application (`https://aisology.win/`), Exam CBT Arena (`https://aisology.win/testo/`), and Native Flutter Android Application v3.3.5 (`https://r2.aisology.win/supro-app.apk`).
+- **Official Contacts:** `hello@aisology.win`, `support@aisology.win`, `privacy@aisology.win`, `legal@aisology.win`, `grievance@aisology.win`
+
+## Study Modules & Academic Architecture
+1. **Study Home Dashboard:** Personalized daily minute goal ring, study streak & XP counters, 7-day consistency heatmap, resume next 300×8 lesson card, weakest-subject 5-question practice boost, subject mastery progress bars, and recent CBT scorecards.
+2. **300×8 Structured Lessons:** 300-day × 8-session hourly concept, PYQ, and revision schedules across TNSB Samacheer Kalvi, CBSE NCERT, ICSE/IGCSE/IB, NEET UG, JEE, NDA, TNPSC Group 1/2/4, and UPSC CSE.
+3. **TestO 300×8 CBT Arena (`/testo/`):** Timed 10-minute daily subject capsules and 45-minute full-length bilingual mock exams (+4/-1 scoring) with accuracy breakdown, solution explanations, and one-tap question bookmarking.
+4. **AI Doubt Solver:** Step-by-step concept clarification using text, textbook photo, PDF, or Tamil/English voice input with persistent doubt threads stored per learner.
+5. **Analytics & Cutoff Counselor:** Per-subject accuracy trends and TNEA / NEET / TNPSC marks & community cutoff counseling.
+6. **Bookmarks & Revision Vault:** Curated question bookmarks and personal formula/note flashcards organized by subject.
+7. **Scholarships Tracker:** Status tracking for Tamil Nadu educational stipends and fee waivers (*Pudhumai Penn*, *Tamil Pudhalvan*, *First Graduate*, and *7.5% Government School Reservation*).
+
+## Frequently Asked Questions
+- **What does AISOLOGY stand for?** AISOLOGY — *The Study of Superintelligence*, uniting disciplined human curriculum structure with modern bilingual AI tutoring.
+- **Are mock exams and explanations available in Tamil and English?** Yes. Questions, solutions, and AI doubt explanations support both English and Tamil (`ta-IN` / `en-IN`).
+- **Is progress synchronized across Web and Android?** Yes. Daily goals, streaks, 7-day logs, subject mastery, bookmarks, doubt threads, and scholarship tracking sync through a unified OCI PostgreSQL backend.

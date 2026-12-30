@@ -25,7 +25,7 @@ export async function GET(
 
     // 1. Try OCI backend directly for zero-delay, live messages
     try {
-      const ociRes = await fetch(`https://mysupro.duckdns.org/api/conversations/${conversationId}/messages`, { cache: 'no-store' });
+      const ociRes = await fetch(`https://api.aisology.win/api/conversations/${conversationId}/messages`, { cache: 'no-store' });
       if (ociRes.ok) {
         const json = await ociRes.json();
         const msgs = Array.isArray(json) ? json : (json.messages || json.data || []);

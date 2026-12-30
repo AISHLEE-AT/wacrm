@@ -3,14 +3,17 @@
   "version": "3.3.5-stable-SuprO",
   "private": true,
   "workspaces": [
-    "apps/*",
+    "apps/web",
     "packages/*"
   ],
   "scripts": {
     "build": "npm run build -ws --if-present",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
-    "test": "turbo run test"
+    "sync:verify": "node scripts/verify_web_flutter_sync.js",
+    "sync:fix": "node scripts/verify_web_flutter_sync.js --fix",
+    "sync:diff": "node scripts/verify_web_flutter_sync.js --diff",
+    "test": "node scripts/verify_web_flutter_sync.js && turbo run test"
   },
   "devDependencies": {
     "turbo": "latest"

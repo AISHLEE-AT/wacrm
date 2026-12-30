@@ -87,12 +87,12 @@ ${label}
 உங்கள் பணம் வெற்றிகரமாக பெறப்பட்டது!
 Your payment has been received successfully.
 
-🙏 Thank you for using SuprO — for Local Needs!
-watscrm.vercel.app`
+🙏 Thank you for using SuprO by Aisology — for Local Needs!
+aisology.win`
 
     // Send via our WhatsApp CRM API
     try {
-      await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'https://watscrm.vercel.app'}/api/whatsapp/send`, {
+      await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'https://crm.aisology.win'}/api/whatsapp/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

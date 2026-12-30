@@ -1,0 +1,462 @@
+[
+  {
+    "order_id": "FOOD_625214_1793280397",
+    "order_type": "food",
+    "pincode": "625214",
+    "kitchen_id": "KITCHEN_600001_01",
+    "kitchen_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (பாரிமுனை)",
+    "kitchen_phone": "9840001234",
+    "customer_name": "K. Kumar",
+    "customer_phone": "9840112233",
+    "delivery_address": "Sholavandan",
+    "items": [
+      {
+        "dish_id": "FD_LN_01",
+        "name_ta": "பாரம்பரிய வாழையிலை சைவ சாப்பாடு (பொன்னி சாதம், சாம்பார், ரசம், மோர், 2 கூட்டு, அப்பளம்)",
+        "quantity": 2,
+        "price": 85.0,
+        "line_total": 170.0
+      }
+    ],
+    "subtotal": 170.0,
+    "delivery_fee": 20.0,
+    "platform_commission": 0.0,
+    "total_amount": 190.0,
+    "handshake_otp": "8287",
+    "status": "CONFIRMED_AWAITING_PAYMENT",
+    "upi_details": {
+      "upi_uri": "upi://pay?pa=makkal.food.600001@upi&pn=%E0%AE%B8%E0%AF%8D%E0%AE%B0%E0%AF%80%20%E0%AE%AE%E0%AF%80%E0%AE%A9%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9A%E0%AE%BF%20%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AE%B0%E0%AE%BF%E0%AE%AF%20%E0%AE%B5%E0%AF%80%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81%20%E0%AE%9A%E0%AE%AE%E0%AF%88%E0%AE%AF%E0%AE%B2%E0%AF%8D%20%28%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%BF%E0%AE%AE%E0%AF%81%E0%AE%A9%E0%AF%88%29&am=190.00&cu=INR&tn=SIA%20Food%20Order%20FOOD_625214_1793280397",
+      "vpa": "makkal.food.600001@upi",
+      "payee_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (பாரிமுனை)",
+      "amount": "190.00",
+      "currency": "INR",
+      "note": "SIA Food Order FOOD_625214_1793280397",
+      "qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi%3A//pay%3Fpa%3Dmakkal.food.600001%40upi%26pn%3D%25E0%25AE%25B8%25E0%25AF%258D%25E0%25AE%25B0%25E0%25AF%2580%2520%25E0%25AE%25AE%25E0%25AF%2580%25E0%25AE%25A9%25E0%25AE%25BE%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259A%25E0%25AE%25BF%2520%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25AE%25E0%25AF%258D%25E0%25AE%25AA%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AF%2520%25E0%25AE%25B5%25E0%25AF%2580%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259F%25E0%25AF%2581%2520%25E0%25AE%259A%25E0%25AE%25AE%25E0%25AF%2588%25E0%25AE%25AF%25E0%25AE%25B2%25E0%25AF%258D%2520%2528%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AE%25E0%25AF%2581%25E0%25AE%25A9%25E0%25AF%2588%2529%26am%3D190.00%26cu%3DINR%26tn%3DSIA%2520Food%2520Order%2520FOOD_625214_1793280397"
+    },
+    "created_at": "2026-10-29T18:56:37.526072"
+  },
+  {
+    "order_id": "STORE_625214_1793280397",
+    "order_type": "store",
+    "pincode": "625214",
+    "store_id": "STORE_600001_01",
+    "store_name": "மக்களங்காடி மளிகை & சூப்பர் ஸ்டோர் - பாரிமுனை",
+    "store_phone": "9841005678",
+    "delivery_partner_phone": "9894011223",
+    "customer_name": "M. Rani",
+    "customer_phone": "9840223344",
+    "delivery_address": "South Street, Sholavandan",
+    "items": [
+      {
+        "item_id": "GR_RICE_01",
+        "name_ta": "பொன்னி அரிசி (டீலக்ஸ்)",
+        "quantity": 5.0,
+        "price": 62.0,
+        "line_total": 310.0
+      }
+    ],
+    "subtotal": 310.0,
+    "delivery_fee": 20.0,
+    "platform_commission": 0.0,
+    "total_amount": 330.0,
+    "handshake_otp": "3496",
+    "status": "CONFIRMED_DISPATCHING",
+    "upi_details": {
+      "upi_uri": "upi://pay?pa=makkal.store.600001@upi&pn=%E0%AE%AE%E0%AE%95%E0%AF%8D%E0%AE%95%E0%AE%B3%E0%AE%99%E0%AF%8D%E0%AE%95%E0%AE%BE%E0%AE%9F%E0%AE%BF%20%E0%AE%AE%E0%AE%B3%E0%AE%BF%E0%AE%95%E0%AF%88%20%26%20%E0%AE%9A%E0%AF%82%E0%AE%AA%E0%AF%8D%E0%AE%AA%E0%AE%B0%E0%AF%8D%20%E0%AE%B8%E0%AF%8D%E0%AE%9F%E0%AF%8B%E0%AE%B0%E0%AF%8D%20-%20%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%BF%E0%AE%AE%E0%AF%81%E0%AE%A9%E0%AF%88&am=330.00&cu=INR&tn=SIA%20Kirana%20Order%20STORE_625214_1793280397",
+      "vpa": "makkal.store.600001@upi",
+      "payee_name": "மக்களங்காடி மளிகை & சூப்பர் ஸ்டோர் - பாரிமுனை",
+      "amount": "330.00",
+      "currency": "INR",
+      "note": "SIA Kirana Order STORE_625214_1793280397",
+      "qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi%3A//pay%3Fpa%3Dmakkal.store.600001%40upi%26pn%3D%25E0%25AE%25AE%25E0%25AE%2595%25E0%25AF%258D%25E0%25AE%2595%25E0%25AE%25B3%25E0%25AE%2599%25E0%25AF%258D%25E0%25AE%2595%25E0%25AE%25BE%25E0%25AE%259F%25E0%25AE%25BF%2520%25E0%25AE%25AE%25E0%25AE%25B3%25E0%25AE%25BF%25E0%25AE%2595%25E0%25AF%2588%2520%2526%2520%25E0%25AE%259A%25E0%25AF%2582%25E0%25AE%25AA%25E0%25AF%258D%25E0%25AE%25AA%25E0%25AE%25B0%25E0%25AF%258D%2520%25E0%25AE%25B8%25E0%25AF%258D%25E0%25AE%259F%25E0%25AF%258B%25E0%25AE%25B0%25E0%25AF%258D%2520-%2520%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AE%25E0%25AF%2581%25E0%25AE%25A9%25E0%25AF%2588%26am%3D330.00%26cu%3DINR%26tn%3DSIA%2520Kirana%2520Order%2520STORE_625214_1793280397"
+    },
+    "created_at": "2026-10-29T18:56:37.566078"
+  },
+  {
+    "order_id": "FOOD_625214_1793281257",
+    "order_type": "food",
+    "pincode": "625214",
+    "kitchen_id": "KITCHEN_625214_01",
+    "kitchen_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+    "kitchen_phone": "9840361234",
+    "customer_name": "க. சுந்தரம்",
+    "customer_phone": "9840112233",
+    "delivery_address": "மேலத்தெரு, சோழவந்தான்",
+    "items": [
+      {
+        "dish_id": "FD_LN_01",
+        "name_ta": "பாரம்பரிய வாழையிலை சைவ சாப்பாடு (பொன்னி சாதம், சாம்பார், ரசம், மோர், 2 கூட்டு, அப்பளம்)",
+        "quantity": 2,
+        "price": 85.0,
+        "line_total": 170.0
+      },
+      {
+        "dish_id": "FD_BF_01",
+        "name_ta": "மல்லிகைப் பூ இட்லி (4 எண்ணம்) + சாம்பார், 2 சட்னி",
+        "quantity": 1,
+        "price": 40.0,
+        "line_total": 40.0
+      }
+    ],
+    "subtotal": 210.0,
+    "delivery_fee": 20.0,
+    "platform_commission": 0.0,
+    "total_amount": 230.0,
+    "handshake_otp": "1100",
+    "status": "CONFIRMED_AWAITING_PAYMENT",
+    "upi_details": {
+      "upi_uri": "upi://pay?pa=makkal.food.625214@upi&pn=%E0%AE%B8%E0%AF%8D%E0%AE%B0%E0%AF%80%20%E0%AE%AE%E0%AF%80%E0%AE%A9%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9A%E0%AE%BF%20%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AE%B0%E0%AE%BF%E0%AE%AF%20%E0%AE%B5%E0%AF%80%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81%20%E0%AE%9A%E0%AE%AE%E0%AF%88%E0%AE%AF%E0%AE%B2%E0%AF%8D%20%28%E0%AE%9A%E0%AF%8B%E0%AE%B4%E0%AE%B5%E0%AE%A8%E0%AF%8D%E0%AE%A4%E0%AE%BE%E0%AE%A9%E0%AF%8D%20%E0%AE%B5%E0%AE%BF%E0%AE%B5%E0%AE%9A%E0%AE%BE%E0%AE%AF%E0%AE%AA%E0%AF%8D%20%E0%AE%AA%E0%AE%95%E0%AF%81%E0%AE%A4%E0%AE%BF%29&am=230.00&cu=INR&tn=SIA%20Food%20Order%20FOOD_625214_1793281257",
+      "vpa": "makkal.food.625214@upi",
+      "payee_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+      "amount": "230.00",
+      "currency": "INR",
+      "note": "SIA Food Order FOOD_625214_1793281257",
+      "qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi%3A//pay%3Fpa%3Dmakkal.food.625214%40upi%26pn%3D%25E0%25AE%25B8%25E0%25AF%258D%25E0%25AE%25B0%25E0%25AF%2580%2520%25E0%25AE%25AE%25E0%25AF%2580%25E0%25AE%25A9%25E0%25AE%25BE%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259A%25E0%25AE%25BF%2520%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25AE%25E0%25AF%258D%25E0%25AE%25AA%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AF%2520%25E0%25AE%25B5%25E0%25AF%2580%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259F%25E0%25AF%2581%2520%25E0%25AE%259A%25E0%25AE%25AE%25E0%25AF%2588%25E0%25AE%25AF%25E0%25AE%25B2%25E0%25AF%258D%2520%2528%25E0%25AE%259A%25E0%25AF%258B%25E0%25AE%25B4%25E0%25AE%25B5%25E0%25AE%25A8%25E0%25AF%258D%25E0%25AE%25A4%25E0%25AE%25BE%25E0%25AE%25A9%25E0%25AF%258D%2520%25E0%25AE%25B5%25E0%25AE%25BF%25E0%25AE%25B5%25E0%25AE%259A%25E0%25AE%25BE%25E0%25AE%25AF%25E0%25AE%25AA%25E0%25AF%258D%2520%25E0%25AE%25AA%25E0%25AE%2595%25E0%25AF%2581%25E0%25AE%25A4%25E0%25AE%25BF%2529%26am%3D230.00%26cu%3DINR%26tn%3DSIA%2520Food%2520Order%2520FOOD_625214_1793281257"
+    },
+    "created_at": "2026-10-29T19:10:57.879995"
+  },
+  {
+    "order_id": "FOOD_625214_1793281313",
+    "order_type": "food",
+    "pincode": "625214",
+    "kitchen_id": "KITCHEN_625214_01",
+    "kitchen_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+    "kitchen_phone": "9840361234",
+    "customer_name": "க. சுந்தரம்",
+    "customer_phone": "9840112233",
+    "delivery_address": "மேலத்தெரு, சோழவந்தான்",
+    "items": [
+      {
+        "dish_id": "FD_LN_01",
+        "name_ta": "பாரம்பரிய வாழையிலை சைவ சாப்பாடு (பொன்னி சாதம், சாம்பார், ரசம், மோர், 2 கூட்டு, அப்பளம்)",
+        "quantity": 2,
+        "price": 85.0,
+        "line_total": 170.0
+      },
+      {
+        "dish_id": "FD_BF_01",
+        "name_ta": "மல்லிகைப் பூ இட்லி (4 எண்ணம்) + சாம்பார், 2 சட்னி",
+        "quantity": 1,
+        "price": 40.0,
+        "line_total": 40.0
+      }
+    ],
+    "subtotal": 210.0,
+    "delivery_fee": 20.0,
+    "platform_commission": 0.0,
+    "total_amount": 230.0,
+    "handshake_otp": "1392",
+    "status": "CONFIRMED_AWAITING_PAYMENT",
+    "upi_details": {
+      "upi_uri": "upi://pay?pa=makkal.food.625214@upi&pn=%E0%AE%B8%E0%AF%8D%E0%AE%B0%E0%AF%80%20%E0%AE%AE%E0%AF%80%E0%AE%A9%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9A%E0%AE%BF%20%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AE%B0%E0%AE%BF%E0%AE%AF%20%E0%AE%B5%E0%AF%80%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81%20%E0%AE%9A%E0%AE%AE%E0%AF%88%E0%AE%AF%E0%AE%B2%E0%AF%8D%20%28%E0%AE%9A%E0%AF%8B%E0%AE%B4%E0%AE%B5%E0%AE%A8%E0%AF%8D%E0%AE%A4%E0%AE%BE%E0%AE%A9%E0%AF%8D%20%E0%AE%B5%E0%AE%BF%E0%AE%B5%E0%AE%9A%E0%AE%BE%E0%AE%AF%E0%AE%AA%E0%AF%8D%20%E0%AE%AA%E0%AE%95%E0%AF%81%E0%AE%A4%E0%AE%BF%29&am=230.00&cu=INR&tn=SIA%20Food%20Order%20FOOD_625214_1793281313",
+      "vpa": "makkal.food.625214@upi",
+      "payee_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+      "amount": "230.00",
+      "currency": "INR",
+      "note": "SIA Food Order FOOD_625214_1793281313",
+      "qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi%3A//pay%3Fpa%3Dmakkal.food.625214%40upi%26pn%3D%25E0%25AE%25B8%25E0%25AF%258D%25E0%25AE%25B0%25E0%25AF%2580%2520%25E0%25AE%25AE%25E0%25AF%2580%25E0%25AE%25A9%25E0%25AE%25BE%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259A%25E0%25AE%25BF%2520%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25AE%25E0%25AF%258D%25E0%25AE%25AA%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AF%2520%25E0%25AE%25B5%25E0%25AF%2580%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259F%25E0%25AF%2581%2520%25E0%25AE%259A%25E0%25AE%25AE%25E0%25AF%2588%25E0%25AE%25AF%25E0%25AE%25B2%25E0%25AF%258D%2520%2528%25E0%25AE%259A%25E0%25AF%258B%25E0%25AE%25B4%25E0%25AE%25B5%25E0%25AE%25A8%25E0%25AF%258D%25E0%25AE%25A4%25E0%25AE%25BE%25E0%25AE%25A9%25E0%25AF%258D%2520%25E0%25AE%25B5%25E0%25AE%25BF%25E0%25AE%25B5%25E0%25AE%259A%25E0%25AE%25BE%25E0%25AE%25AF%25E0%25AE%25AA%25E0%25AF%258D%2520%25E0%25AE%25AA%25E0%25AE%2595%25E0%25AF%2581%25E0%25AE%25A4%25E0%25AE%25BF%2529%26am%3D230.00%26cu%3DINR%26tn%3DSIA%2520Food%2520Order%2520FOOD_625214_1793281313"
+    },
+    "created_at": "2026-10-29T19:11:53.722762"
+  },
+  {
+    "order_id": "FOOD_625214_1793282950",
+    "order_type": "food",
+    "pincode": "625214",
+    "kitchen_id": "KITCHEN_625214_01",
+    "kitchen_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+    "kitchen_phone": "9840361234",
+    "customer_name": "க. சுந்தரம்",
+    "customer_phone": "9840112233",
+    "delivery_address": "மேலத்தெரு, சோழவந்தான்",
+    "items": [
+      {
+        "dish_id": "FD_LN_01",
+        "name_ta": "பாரம்பரிய வாழையிலை சைவ சாப்பாடு (பொன்னி சாதம், சாம்பார், ரசம், மோர், 2 கூட்டு, அப்பளம்)",
+        "quantity": 2,
+        "price": 85.0,
+        "line_total": 170.0
+      },
+      {
+        "dish_id": "FD_BF_01",
+        "name_ta": "மல்லிகைப் பூ இட்லி (4 எண்ணம்) + சாம்பார், 2 சட்னி",
+        "quantity": 1,
+        "price": 40.0,
+        "line_total": 40.0
+      }
+    ],
+    "subtotal": 210.0,
+    "delivery_fee": 20.0,
+    "platform_commission": 0.0,
+    "total_amount": 230.0,
+    "handshake_otp": "5577",
+    "status": "CONFIRMED_AWAITING_PAYMENT",
+    "upi_details": {
+      "upi_uri": "upi://pay?pa=makkal.food.625214@upi&pn=%E0%AE%B8%E0%AF%8D%E0%AE%B0%E0%AF%80%20%E0%AE%AE%E0%AF%80%E0%AE%A9%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9A%E0%AE%BF%20%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AE%B0%E0%AE%BF%E0%AE%AF%20%E0%AE%B5%E0%AF%80%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81%20%E0%AE%9A%E0%AE%AE%E0%AF%88%E0%AE%AF%E0%AE%B2%E0%AF%8D%20%28%E0%AE%9A%E0%AF%8B%E0%AE%B4%E0%AE%B5%E0%AE%A8%E0%AF%8D%E0%AE%A4%E0%AE%BE%E0%AE%A9%E0%AF%8D%20%E0%AE%B5%E0%AE%BF%E0%AE%B5%E0%AE%9A%E0%AE%BE%E0%AE%AF%E0%AE%AA%E0%AF%8D%20%E0%AE%AA%E0%AE%95%E0%AF%81%E0%AE%A4%E0%AE%BF%29&am=230.00&cu=INR&tn=SIA%20Food%20Order%20FOOD_625214_1793282950",
+      "vpa": "makkal.food.625214@upi",
+      "payee_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+      "amount": "230.00",
+      "currency": "INR",
+      "note": "SIA Food Order FOOD_625214_1793282950",
+      "qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi%3A//pay%3Fpa%3Dmakkal.food.625214%40upi%26pn%3D%25E0%25AE%25B8%25E0%25AF%258D%25E0%25AE%25B0%25E0%25AF%2580%2520%25E0%25AE%25AE%25E0%25AF%2580%25E0%25AE%25A9%25E0%25AE%25BE%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259A%25E0%25AE%25BF%2520%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25AE%25E0%25AF%258D%25E0%25AE%25AA%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AF%2520%25E0%25AE%25B5%25E0%25AF%2580%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259F%25E0%25AF%2581%2520%25E0%25AE%259A%25E0%25AE%25AE%25E0%25AF%2588%25E0%25AE%25AF%25E0%25AE%25B2%25E0%25AF%258D%2520%2528%25E0%25AE%259A%25E0%25AF%258B%25E0%25AE%25B4%25E0%25AE%25B5%25E0%25AE%25A8%25E0%25AF%258D%25E0%25AE%25A4%25E0%25AE%25BE%25E0%25AE%25A9%25E0%25AF%258D%2520%25E0%25AE%25B5%25E0%25AE%25BF%25E0%25AE%25B5%25E0%25AE%259A%25E0%25AE%25BE%25E0%25AE%25AF%25E0%25AE%25AA%25E0%25AF%258D%2520%25E0%25AE%25AA%25E0%25AE%2595%25E0%25AF%2581%25E0%25AE%25A4%25E0%25AE%25BF%2529%26am%3D230.00%26cu%3DINR%26tn%3DSIA%2520Food%2520Order%2520FOOD_625214_1793282950"
+    },
+    "created_at": "2026-10-29T19:39:10.173570"
+  },
+  {
+    "order_id": "FOOD_625214_1793328420",
+    "order_type": "food",
+    "pincode": "625214",
+    "kitchen_id": "KITCHEN_625214_01",
+    "kitchen_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+    "kitchen_phone": "9840361234",
+    "customer_name": "க. சுந்தரம்",
+    "customer_phone": "9840112233",
+    "delivery_address": "மேலத்தெரு, சோழவந்தான்",
+    "items": [
+      {
+        "dish_id": "FD_LN_01",
+        "name_ta": "பாரம்பரிய வாழையிலை சைவ சாப்பாடு (பொன்னி சாதம், சாம்பார், ரசம், மோர், 2 கூட்டு, அப்பளம்)",
+        "quantity": 2,
+        "price": 85.0,
+        "line_total": 170.0
+      },
+      {
+        "dish_id": "FD_BF_01",
+        "name_ta": "மல்லிகைப் பூ இட்லி (4 எண்ணம்) + சாம்பார், 2 சட்னி",
+        "quantity": 1,
+        "price": 40.0,
+        "line_total": 40.0
+      }
+    ],
+    "subtotal": 210.0,
+    "delivery_fee": 20.0,
+    "platform_commission": 0.0,
+    "total_amount": 230.0,
+    "handshake_otp": "2798",
+    "status": "CONFIRMED_AWAITING_PAYMENT",
+    "upi_details": {
+      "upi_uri": "upi://pay?pa=makkal.food.625214@upi&pn=%E0%AE%B8%E0%AF%8D%E0%AE%B0%E0%AF%80%20%E0%AE%AE%E0%AF%80%E0%AE%A9%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9A%E0%AE%BF%20%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AE%B0%E0%AE%BF%E0%AE%AF%20%E0%AE%B5%E0%AF%80%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81%20%E0%AE%9A%E0%AE%AE%E0%AF%88%E0%AE%AF%E0%AE%B2%E0%AF%8D%20%28%E0%AE%9A%E0%AF%8B%E0%AE%B4%E0%AE%B5%E0%AE%A8%E0%AF%8D%E0%AE%A4%E0%AE%BE%E0%AE%A9%E0%AF%8D%20%E0%AE%B5%E0%AE%BF%E0%AE%B5%E0%AE%9A%E0%AE%BE%E0%AE%AF%E0%AE%AA%E0%AF%8D%20%E0%AE%AA%E0%AE%95%E0%AF%81%E0%AE%A4%E0%AE%BF%29&am=230.00&cu=INR&tn=SIA%20Food%20Order%20FOOD_625214_1793328420",
+      "vpa": "makkal.food.625214@upi",
+      "payee_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+      "amount": "230.00",
+      "currency": "INR",
+      "note": "SIA Food Order FOOD_625214_1793328420",
+      "qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi%3A//pay%3Fpa%3Dmakkal.food.625214%40upi%26pn%3D%25E0%25AE%25B8%25E0%25AF%258D%25E0%25AE%25B0%25E0%25AF%2580%2520%25E0%25AE%25AE%25E0%25AF%2580%25E0%25AE%25A9%25E0%25AE%25BE%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259A%25E0%25AE%25BF%2520%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25AE%25E0%25AF%258D%25E0%25AE%25AA%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AF%2520%25E0%25AE%25B5%25E0%25AF%2580%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259F%25E0%25AF%2581%2520%25E0%25AE%259A%25E0%25AE%25AE%25E0%25AF%2588%25E0%25AE%25AF%25E0%25AE%25B2%25E0%25AF%258D%2520%2528%25E0%25AE%259A%25E0%25AF%258B%25E0%25AE%25B4%25E0%25AE%25B5%25E0%25AE%25A8%25E0%25AF%258D%25E0%25AE%25A4%25E0%25AE%25BE%25E0%25AE%25A9%25E0%25AF%258D%2520%25E0%25AE%25B5%25E0%25AE%25BF%25E0%25AE%25B5%25E0%25AE%259A%25E0%25AE%25BE%25E0%25AE%25AF%25E0%25AE%25AA%25E0%25AF%258D%2520%25E0%25AE%25AA%25E0%25AE%2595%25E0%25AF%2581%25E0%25AE%25A4%25E0%25AE%25BF%2529%26am%3D230.00%26cu%3DINR%26tn%3DSIA%2520Food%2520Order%2520FOOD_625214_1793328420"
+    },
+    "created_at": "2026-10-30T08:17:00.628335"
+  },
+  {
+    "order_id": "FOOD_625214_1793328518",
+    "order_type": "food",
+    "pincode": "625214",
+    "kitchen_id": "KITCHEN_625214_01",
+    "kitchen_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+    "kitchen_phone": "9840361234",
+    "customer_name": "க. சுந்தரம்",
+    "customer_phone": "9840112233",
+    "delivery_address": "மேலத்தெரு, சோழவந்தான்",
+    "items": [
+      {
+        "dish_id": "FD_LN_01",
+        "name_ta": "பாரம்பரிய வாழையிலை சைவ சாப்பாடு (பொன்னி சாதம், சாம்பார், ரசம், மோர், 2 கூட்டு, அப்பளம்)",
+        "quantity": 2,
+        "price": 85.0,
+        "line_total": 170.0
+      },
+      {
+        "dish_id": "FD_BF_01",
+        "name_ta": "மல்லிகைப் பூ இட்லி (4 எண்ணம்) + சாம்பார், 2 சட்னி",
+        "quantity": 1,
+        "price": 40.0,
+        "line_total": 40.0
+      }
+    ],
+    "subtotal": 210.0,
+    "delivery_fee": 20.0,
+    "platform_commission": 0.0,
+    "total_amount": 230.0,
+    "handshake_otp": "3168",
+    "status": "CONFIRMED_AWAITING_PAYMENT",
+    "upi_details": {
+      "upi_uri": "upi://pay?pa=makkal.food.625214@upi&pn=%E0%AE%B8%E0%AF%8D%E0%AE%B0%E0%AF%80%20%E0%AE%AE%E0%AF%80%E0%AE%A9%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9A%E0%AE%BF%20%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AE%B0%E0%AE%BF%E0%AE%AF%20%E0%AE%B5%E0%AF%80%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81%20%E0%AE%9A%E0%AE%AE%E0%AF%88%E0%AE%AF%E0%AE%B2%E0%AF%8D%20%28%E0%AE%9A%E0%AF%8B%E0%AE%B4%E0%AE%B5%E0%AE%A8%E0%AF%8D%E0%AE%A4%E0%AE%BE%E0%AE%A9%E0%AF%8D%20%E0%AE%B5%E0%AE%BF%E0%AE%B5%E0%AE%9A%E0%AE%BE%E0%AE%AF%E0%AE%AA%E0%AF%8D%20%E0%AE%AA%E0%AE%95%E0%AF%81%E0%AE%A4%E0%AE%BF%29&am=230.00&cu=INR&tn=SIA%20Food%20Order%20FOOD_625214_1793328518",
+      "vpa": "makkal.food.625214@upi",
+      "payee_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+      "amount": "230.00",
+      "currency": "INR",
+      "note": "SIA Food Order FOOD_625214_1793328518",
+      "qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi%3A//pay%3Fpa%3Dmakkal.food.625214%40upi%26pn%3D%25E0%25AE%25B8%25E0%25AF%258D%25E0%25AE%25B0%25E0%25AF%2580%2520%25E0%25AE%25AE%25E0%25AF%2580%25E0%25AE%25A9%25E0%25AE%25BE%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259A%25E0%25AE%25BF%2520%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25AE%25E0%25AF%258D%25E0%25AE%25AA%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AF%2520%25E0%25AE%25B5%25E0%25AF%2580%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259F%25E0%25AF%2581%2520%25E0%25AE%259A%25E0%25AE%25AE%25E0%25AF%2588%25E0%25AE%25AF%25E0%25AE%25B2%25E0%25AF%258D%2520%2528%25E0%25AE%259A%25E0%25AF%258B%25E0%25AE%25B4%25E0%25AE%25B5%25E0%25AE%25A8%25E0%25AF%258D%25E0%25AE%25A4%25E0%25AE%25BE%25E0%25AE%25A9%25E0%25AF%258D%2520%25E0%25AE%25B5%25E0%25AE%25BF%25E0%25AE%25B5%25E0%25AE%259A%25E0%25AE%25BE%25E0%25AE%25AF%25E0%25AE%25AA%25E0%25AF%258D%2520%25E0%25AE%25AA%25E0%25AE%2595%25E0%25AF%2581%25E0%25AE%25A4%25E0%25AE%25BF%2529%26am%3D230.00%26cu%3DINR%26tn%3DSIA%2520Food%2520Order%2520FOOD_625214_1793328518"
+    },
+    "created_at": "2026-10-30T08:18:38.376565"
+  },
+  {
+    "order_id": "FOOD_625214_1793329524",
+    "order_type": "food",
+    "pincode": "625214",
+    "kitchen_id": "KITCHEN_625214_01",
+    "kitchen_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+    "kitchen_phone": "9840361234",
+    "customer_name": "க. சுந்தரம்",
+    "customer_phone": "9840112233",
+    "delivery_address": "மேலத்தெரு, சோழவந்தான்",
+    "items": [
+      {
+        "dish_id": "FD_LN_01",
+        "name_ta": "பாரம்பரிய வாழையிலை சைவ சாப்பாடு (பொன்னி சாதம், சாம்பார், ரசம், மோர், 2 கூட்டு, அப்பளம்)",
+        "quantity": 2,
+        "price": 85.0,
+        "line_total": 170.0
+      },
+      {
+        "dish_id": "FD_BF_01",
+        "name_ta": "மல்லிகைப் பூ இட்லி (4 எண்ணம்) + சாம்பார், 2 சட்னி",
+        "quantity": 1,
+        "price": 40.0,
+        "line_total": 40.0
+      }
+    ],
+    "subtotal": 210.0,
+    "delivery_fee": 20.0,
+    "platform_commission": 0.0,
+    "total_amount": 230.0,
+    "handshake_otp": "7335",
+    "status": "CONFIRMED_AWAITING_PAYMENT",
+    "upi_details": {
+      "upi_uri": "upi://pay?pa=makkal.food.625214@upi&pn=%E0%AE%B8%E0%AF%8D%E0%AE%B0%E0%AF%80%20%E0%AE%AE%E0%AF%80%E0%AE%A9%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9A%E0%AE%BF%20%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AE%B0%E0%AE%BF%E0%AE%AF%20%E0%AE%B5%E0%AF%80%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81%20%E0%AE%9A%E0%AE%AE%E0%AF%88%E0%AE%AF%E0%AE%B2%E0%AF%8D%20%28%E0%AE%9A%E0%AF%8B%E0%AE%B4%E0%AE%B5%E0%AE%A8%E0%AF%8D%E0%AE%A4%E0%AE%BE%E0%AE%A9%E0%AF%8D%20%E0%AE%B5%E0%AE%BF%E0%AE%B5%E0%AE%9A%E0%AE%BE%E0%AE%AF%E0%AE%AA%E0%AF%8D%20%E0%AE%AA%E0%AE%95%E0%AF%81%E0%AE%A4%E0%AE%BF%29&am=230.00&cu=INR&tn=SIA%20Food%20Order%20FOOD_625214_1793329524",
+      "vpa": "makkal.food.625214@upi",
+      "payee_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+      "amount": "230.00",
+      "currency": "INR",
+      "note": "SIA Food Order FOOD_625214_1793329524",
+      "qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi%3A//pay%3Fpa%3Dmakkal.food.625214%40upi%26pn%3D%25E0%25AE%25B8%25E0%25AF%258D%25E0%25AE%25B0%25E0%25AF%2580%2520%25E0%25AE%25AE%25E0%25AF%2580%25E0%25AE%25A9%25E0%25AE%25BE%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259A%25E0%25AE%25BF%2520%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25AE%25E0%25AF%258D%25E0%25AE%25AA%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AF%2520%25E0%25AE%25B5%25E0%25AF%2580%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259F%25E0%25AF%2581%2520%25E0%25AE%259A%25E0%25AE%25AE%25E0%25AF%2588%25E0%25AE%25AF%25E0%25AE%25B2%25E0%25AF%258D%2520%2528%25E0%25AE%259A%25E0%25AF%258B%25E0%25AE%25B4%25E0%25AE%25B5%25E0%25AE%25A8%25E0%25AF%258D%25E0%25AE%25A4%25E0%25AE%25BE%25E0%25AE%25A9%25E0%25AF%258D%2520%25E0%25AE%25B5%25E0%25AE%25BF%25E0%25AE%25B5%25E0%25AE%259A%25E0%25AE%25BE%25E0%25AE%25AF%25E0%25AE%25AA%25E0%25AF%258D%2520%25E0%25AE%25AA%25E0%25AE%2595%25E0%25AF%2581%25E0%25AE%25A4%25E0%25AE%25BF%2529%26am%3D230.00%26cu%3DINR%26tn%3DSIA%2520Food%2520Order%2520FOOD_625214_1793329524"
+    },
+    "created_at": "2026-10-30T08:35:24.079473"
+  },
+  {
+    "order_id": "FOOD_625214_1793337492",
+    "order_type": "food",
+    "pincode": "625214",
+    "kitchen_id": "KITCHEN_625214_01",
+    "kitchen_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+    "kitchen_phone": "9840361234",
+    "customer_name": "க. சுந்தரம்",
+    "customer_phone": "9840112233",
+    "delivery_address": "மேலத்தெரு, சோழவந்தான்",
+    "items": [
+      {
+        "dish_id": "FD_LN_01",
+        "name_ta": "பாரம்பரிய வாழையிலை சைவ சாப்பாடு (பொன்னி சாதம், சாம்பார், ரசம், மோர், 2 கூட்டு, அப்பளம்)",
+        "quantity": 2,
+        "price": 85.0,
+        "line_total": 170.0
+      },
+      {
+        "dish_id": "FD_BF_01",
+        "name_ta": "மல்லிகைப் பூ இட்லி (4 எண்ணம்) + சாம்பார், 2 சட்னி",
+        "quantity": 1,
+        "price": 40.0,
+        "line_total": 40.0
+      }
+    ],
+    "subtotal": 210.0,
+    "delivery_fee": 20.0,
+    "platform_commission": 0.0,
+    "total_amount": 230.0,
+    "handshake_otp": "4638",
+    "status": "CONFIRMED_AWAITING_PAYMENT",
+    "upi_details": {
+      "upi_uri": "upi://pay?pa=makkal.food.625214@upi&pn=%E0%AE%B8%E0%AF%8D%E0%AE%B0%E0%AF%80%20%E0%AE%AE%E0%AF%80%E0%AE%A9%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9A%E0%AE%BF%20%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AE%B0%E0%AE%BF%E0%AE%AF%20%E0%AE%B5%E0%AF%80%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81%20%E0%AE%9A%E0%AE%AE%E0%AF%88%E0%AE%AF%E0%AE%B2%E0%AF%8D%20%28%E0%AE%9A%E0%AF%8B%E0%AE%B4%E0%AE%B5%E0%AE%A8%E0%AF%8D%E0%AE%A4%E0%AE%BE%E0%AE%A9%E0%AF%8D%20%E0%AE%B5%E0%AE%BF%E0%AE%B5%E0%AE%9A%E0%AE%BE%E0%AE%AF%E0%AE%AA%E0%AF%8D%20%E0%AE%AA%E0%AE%95%E0%AF%81%E0%AE%A4%E0%AE%BF%29&am=230.00&cu=INR&tn=SIA%20Food%20Order%20FOOD_625214_1793337492",
+      "vpa": "makkal.food.625214@upi",
+      "payee_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+      "amount": "230.00",
+      "currency": "INR",
+      "note": "SIA Food Order FOOD_625214_1793337492",
+      "qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi%3A//pay%3Fpa%3Dmakkal.food.625214%40upi%26pn%3D%25E0%25AE%25B8%25E0%25AF%258D%25E0%25AE%25B0%25E0%25AF%2580%2520%25E0%25AE%25AE%25E0%25AF%2580%25E0%25AE%25A9%25E0%25AE%25BE%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259A%25E0%25AE%25BF%2520%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25AE%25E0%25AF%258D%25E0%25AE%25AA%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AF%2520%25E0%25AE%25B5%25E0%25AF%2580%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259F%25E0%25AF%2581%2520%25E0%25AE%259A%25E0%25AE%25AE%25E0%25AF%2588%25E0%25AE%25AF%25E0%25AE%25B2%25E0%25AF%258D%2520%2528%25E0%25AE%259A%25E0%25AF%258B%25E0%25AE%25B4%25E0%25AE%25B5%25E0%25AE%25A8%25E0%25AF%258D%25E0%25AE%25A4%25E0%25AE%25BE%25E0%25AE%25A9%25E0%25AF%258D%2520%25E0%25AE%25B5%25E0%25AE%25BF%25E0%25AE%25B5%25E0%25AE%259A%25E0%25AE%25BE%25E0%25AE%25AF%25E0%25AE%25AA%25E0%25AF%258D%2520%25E0%25AE%25AA%25E0%25AE%2595%25E0%25AF%2581%25E0%25AE%25A4%25E0%25AE%25BF%2529%26am%3D230.00%26cu%3DINR%26tn%3DSIA%2520Food%2520Order%2520FOOD_625214_1793337492"
+    },
+    "created_at": "2026-10-30T10:48:12.119578"
+  },
+  {
+    "order_id": "FOOD_625214_1793338650",
+    "order_type": "food",
+    "pincode": "625214",
+    "kitchen_id": "KITCHEN_625214_01",
+    "kitchen_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+    "kitchen_phone": "9840361234",
+    "customer_name": "க. சுந்தரம்",
+    "customer_phone": "9840112233",
+    "delivery_address": "மேலத்தெரு, சோழவந்தான்",
+    "items": [
+      {
+        "dish_id": "FD_LN_01",
+        "name_ta": "பாரம்பரிய வாழையிலை சைவ சாப்பாடு (பொன்னி சாதம், சாம்பார், ரசம், மோர், 2 கூட்டு, அப்பளம்)",
+        "quantity": 2,
+        "price": 85.0,
+        "line_total": 170.0
+      },
+      {
+        "dish_id": "FD_BF_01",
+        "name_ta": "மல்லிகைப் பூ இட்லி (4 எண்ணம்) + சாம்பார், 2 சட்னி",
+        "quantity": 1,
+        "price": 40.0,
+        "line_total": 40.0
+      }
+    ],
+    "subtotal": 210.0,
+    "delivery_fee": 20.0,
+    "platform_commission": 0.0,
+    "total_amount": 230.0,
+    "handshake_otp": "1785",
+    "status": "CONFIRMED_AWAITING_PAYMENT",
+    "upi_details": {
+      "upi_uri": "upi://pay?pa=makkal.food.625214@upi&pn=%E0%AE%B8%E0%AF%8D%E0%AE%B0%E0%AF%80%20%E0%AE%AE%E0%AF%80%E0%AE%A9%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9A%E0%AE%BF%20%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AE%B0%E0%AE%BF%E0%AE%AF%20%E0%AE%B5%E0%AF%80%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81%20%E0%AE%9A%E0%AE%AE%E0%AF%88%E0%AE%AF%E0%AE%B2%E0%AF%8D%20%28%E0%AE%9A%E0%AF%8B%E0%AE%B4%E0%AE%B5%E0%AE%A8%E0%AF%8D%E0%AE%A4%E0%AE%BE%E0%AE%A9%E0%AF%8D%20%E0%AE%B5%E0%AE%BF%E0%AE%B5%E0%AE%9A%E0%AE%BE%E0%AE%AF%E0%AE%AA%E0%AF%8D%20%E0%AE%AA%E0%AE%95%E0%AF%81%E0%AE%A4%E0%AE%BF%29&am=230.00&cu=INR&tn=SIA%20Food%20Order%20FOOD_625214_1793338650",
+      "vpa": "makkal.food.625214@upi",
+      "payee_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+      "amount": "230.00",
+      "currency": "INR",
+      "note": "SIA Food Order FOOD_625214_1793338650",
+      "qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi%3A//pay%3Fpa%3Dmakkal.food.625214%40upi%26pn%3D%25E0%25AE%25B8%25E0%25AF%258D%25E0%25AE%25B0%25E0%25AF%2580%2520%25E0%25AE%25AE%25E0%25AF%2580%25E0%25AE%25A9%25E0%25AE%25BE%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259A%25E0%25AE%25BF%2520%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25AE%25E0%25AF%258D%25E0%25AE%25AA%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AF%2520%25E0%25AE%25B5%25E0%25AF%2580%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259F%25E0%25AF%2581%2520%25E0%25AE%259A%25E0%25AE%25AE%25E0%25AF%2588%25E0%25AE%25AF%25E0%25AE%25B2%25E0%25AF%258D%2520%2528%25E0%25AE%259A%25E0%25AF%258B%25E0%25AE%25B4%25E0%25AE%25B5%25E0%25AE%25A8%25E0%25AF%258D%25E0%25AE%25A4%25E0%25AE%25BE%25E0%25AE%25A9%25E0%25AF%258D%2520%25E0%25AE%25B5%25E0%25AE%25BF%25E0%25AE%25B5%25E0%25AE%259A%25E0%25AE%25BE%25E0%25AE%25AF%25E0%25AE%25AA%25E0%25AF%258D%2520%25E0%25AE%25AA%25E0%25AE%2595%25E0%25AF%2581%25E0%25AE%25A4%25E0%25AE%25BF%2529%26am%3D230.00%26cu%3DINR%26tn%3DSIA%2520Food%2520Order%2520FOOD_625214_1793338650"
+    },
+    "created_at": "2026-10-30T11:07:30.192947"
+  },
+  {
+    "order_id": "FOOD_625214_1793339311",
+    "order_type": "food",
+    "pincode": "625214",
+    "kitchen_id": "KITCHEN_625214_01",
+    "kitchen_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+    "kitchen_phone": "9840361234",
+    "customer_name": "க. சுந்தரம்",
+    "customer_phone": "9840112233",
+    "delivery_address": "மேலத்தெரு, சோழவந்தான்",
+    "items": [
+      {
+        "dish_id": "FD_LN_01",
+        "name_ta": "பாரம்பரிய வாழையிலை சைவ சாப்பாடு (பொன்னி சாதம், சாம்பார், ரசம், மோர், 2 கூட்டு, அப்பளம்)",
+        "quantity": 2,
+        "price": 85.0,
+        "line_total": 170.0
+      },
+      {
+        "dish_id": "FD_BF_01",
+        "name_ta": "மல்லிகைப் பூ இட்லி (4 எண்ணம்) + சாம்பார், 2 சட்னி",
+        "quantity": 1,
+        "price": 40.0,
+        "line_total": 40.0
+      }
+    ],
+    "subtotal": 210.0,
+    "delivery_fee": 20.0,
+    "platform_commission": 0.0,
+    "total_amount": 230.0,
+    "handshake_otp": "6679",
+    "status": "CONFIRMED_AWAITING_PAYMENT",
+    "upi_details": {
+      "upi_uri": "upi://pay?pa=makkal.food.625214@upi&pn=%E0%AE%B8%E0%AF%8D%E0%AE%B0%E0%AF%80%20%E0%AE%AE%E0%AF%80%E0%AE%A9%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9A%E0%AE%BF%20%E0%AE%AA%E0%AE%BE%E0%AE%B0%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AE%B0%E0%AE%BF%E0%AE%AF%20%E0%AE%B5%E0%AF%80%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AF%81%20%E0%AE%9A%E0%AE%AE%E0%AF%88%E0%AE%AF%E0%AE%B2%E0%AF%8D%20%28%E0%AE%9A%E0%AF%8B%E0%AE%B4%E0%AE%B5%E0%AE%A8%E0%AF%8D%E0%AE%A4%E0%AE%BE%E0%AE%A9%E0%AF%8D%20%E0%AE%B5%E0%AE%BF%E0%AE%B5%E0%AE%9A%E0%AE%BE%E0%AE%AF%E0%AE%AA%E0%AF%8D%20%E0%AE%AA%E0%AE%95%E0%AF%81%E0%AE%A4%E0%AE%BF%29&am=230.00&cu=INR&tn=SIA%20Food%20Order%20FOOD_625214_1793339311",
+      "vpa": "makkal.food.625214@upi",
+      "payee_name": "ஸ்ரீ மீனாட்சி பாரம்பரிய வீட்டு சமையல் (சோழவந்தான் விவசாயப் பகுதி)",
+      "amount": "230.00",
+      "currency": "INR",
+      "note": "SIA Food Order FOOD_625214_1793339311",
+      "qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi%3A//pay%3Fpa%3Dmakkal.food.625214%40upi%26pn%3D%25E0%25AE%25B8%25E0%25AF%258D%25E0%25AE%25B0%25E0%25AF%2580%2520%25E0%25AE%25AE%25E0%25AF%2580%25E0%25AE%25A9%25E0%25AE%25BE%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259A%25E0%25AE%25BF%2520%25E0%25AE%25AA%25E0%25AE%25BE%25E0%25AE%25B0%25E0%25AE%25AE%25E0%25AF%258D%25E0%25AE%25AA%25E0%25AE%25B0%25E0%25AE%25BF%25E0%25AE%25AF%2520%25E0%25AE%25B5%25E0%25AF%2580%25E0%25AE%259F%25E0%25AF%258D%25E0%25AE%259F%25E0%25AF%2581%2520%25E0%25AE%259A%25E0%25AE%25AE%25E0%25AF%2588%25E0%25AE%25AF%25E0%25AE%25B2%25E0%25AF%258D%2520%2528%25E0%25AE%259A%25E0%25AF%258B%25E0%25AE%25B4%25E0%25AE%25B5%25E0%25AE%25A8%25E0%25AF%258D%25E0%25AE%25A4%25E0%25AE%25BE%25E0%25AE%25A9%25E0%25AF%258D%2520%25E0%25AE%25B5%25E0%25AE%25BF%25E0%25AE%25B5%25E0%25AE%259A%25E0%25AE%25BE%25E0%25AE%25AF%25E0%25AE%25AA%25E0%25AF%258D%2520%25E0%25AE%25AA%25E0%25AE%2595%25E0%25AF%2581%25E0%25AE%25A4%25E0%25AE%25BF%2529%26am%3D230.00%26cu%3DINR%26tn%3DSIA%2520Food%2520Order%2520FOOD_625214_1793339311"
+    },
+    "created_at": "2026-10-30T11:18:31.505916"
+  }
+]

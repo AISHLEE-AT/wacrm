@@ -224,7 +224,7 @@ export async function fetchDaily10Questions(
   try {
     const supabaseUrl =
       process.env.NEXT_PUBLIC_SUPABASE_URL ||
-      "https://mysupro-crm.duckdns.org";
+      "https://crm.aisology.win";
     const supabaseKey =
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoicG9zdGdyZXMiLCJpc3MiOiJzdXByby1vY2kiLCJpYXQiOjE3OTA0MDAwMDYsImV4cCI6MjEwNTk3NjAwNn0.5JnlOQOdNyLuYrZp0SV7MtQ8sAzz0daLgnYT7Z43pHo";

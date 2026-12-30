@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import {
   GraduationCap, ArrowLeft, Target, Calendar, Search, ChevronDown,
-  CheckCircle2, Clock, ChevronRight, Play, BookOpen, Layers, Lock, Zap, FileText,
-  Flame, Star, Compass, Sparkles, Heart, Award, Filter, X
+  CheckCircle2, Clock, ChevronRight, Play, BookOpen, Lock, Zap, Compass, X
 } from 'lucide-react';
 
 import { ALL_COURSES, DEFAULT_COURSE, CourseOption, SchoolBoard, FEATURED_JUNIOR_COURSES } from '@/data/coursesCatalog';
@@ -73,7 +73,30 @@ export default function TutOWebPage() {
       
       if (typeof window !== 'undefined') {
         const onboardingDone = window.localStorage.getItem('tuto_student_onboarding_completed');
-        if (!onboardingDone) setIsOnboardingModalOpen(true);
+        if (!onboardingDone) {
+          try {
+            const meRes = await fetch('/api/auth/me', { cache: 'no-store' });
+            const meData = meRes.ok ? await meRes.json() : null;
+            const hasStudentMeta = Boolean(
+              meData?.onboarding_answers?.academic_class ||
+              meData?.onboarding_answers?.exam_goal ||
+              meData?.profile?.academic_class
+            );
+            if (meData?.onboarding_completed && hasStudentMeta) {
+              window.localStorage.setItem('tuto_student_onboarding_completed', 'true');
+              if (meData.onboarding_answers?.academic_class || meData.profile?.academic_class) {
+                const cls = meData.onboarding_answers?.academic_class || meData.profile?.academic_class;
+                window.localStorage.setItem('student-academic-class', cls);
+                academicClass = cls;
+                setRegisteredAcademicClass(cls);
+              }
+            } else if (!meData?.onboarding_completed) {
+              setIsOnboardingModalOpen(true);
+            }
+          } catch {
+            setIsOnboardingModalOpen(true);
+          }
+        }
 
         const savedClass =
           window.localStorage.getItem('student-academic-class') ||
@@ -182,14 +205,14 @@ export default function TutOWebPage() {
         
         {/* Left: Active Course & Stream Badge with Tactile Modules Back Button */}
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <a
-            href="/"
+          <Link
+            href="/dashboard"
             className="flex items-center gap-1.5 px-3 py-2 bg-slate-800/80 hover:bg-slate-700/80 text-slate-100 rounded-2xl border border-slate-700 border-b-[3px] border-b-slate-900 font-extrabold text-xs shadow-md transition-all active:translate-y-0.5"
-            title="Back to Modules"
+            title="Back to Study Home"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-slate-200" />
-            <span>Modules</span>
-          </a>
+            <span>Home</span>
+          </Link>
 
           <div className="p-2.5 bg-primary/10 text-primary rounded-2xl shrink-0 border border-primary/20 border-b-2 border-b-primary/40">
             <GraduationCap className="w-6 h-6" />
@@ -480,18 +503,18 @@ export default function TutOWebPage() {
                         )}
                       </div>
                       
-                      <h3 className="font-bold text-foreground mb-1 line-clamp-1 text-sm">{day.title}</h3>
-                      <p className="text-xs text-muted-foreground line-clamp-2 mb-3">{day.description}</p>
+                      <h3 className="font-bold text-foreground mb-1 line-clamp-1 text-sm">{day.chapterTitle}</h3>
+                      <p className="text-xs text-muted-foreground line-clamp-2 mb-3">{day.topicTitle}</p>
                       {isLocked && (
                         <p className="text-[11px] text-amber-500 font-bold mb-2">🔒 Complete Day {day.dayNumber - 1} to unlock</p>
                       )}
                       
                       <div className="flex gap-2 mb-3">
                         <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-muted text-muted-foreground rounded">
-                          {day.subjectLabel}
+                          {day.subject}
                         </span>
                         <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-primary/10 text-primary rounded">
-                          {day.taskCount} Tasks
+                          {day.totalXpReward} XP
                         </span>
                       </div>
                     </div>

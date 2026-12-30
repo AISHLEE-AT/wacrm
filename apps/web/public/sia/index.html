@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ta" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060A14" />
+  <meta name="description" content="AISOLOGY AI Tutor &amp; Admissions Consultancy (/sia) — Bilingual Doubt Solver, TNEA/NEET College Counselling, Scholarships &amp; 300×8 Guidance for Ages 3–25." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://aisology.win/sia/" />
+  <title>AISOLOGY AI Tutor &amp; Admissions Desk</title>
+  <link rel="icon" href="https://cdn.aisology.win/favicon.ico" />
+  <link rel="icon" type="image/png" href="https://cdn.aisology.win/icon.png" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202722" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202722" />
+</head>
+<body>
+  <div class="shell">
+    <header class="supro-nav">
+      <a class="brand" href="/">
+        <div class="logo-box"><img src="https://cdn.aisology.win/logo.png" alt="AISOLOGY Logo" /></div>
+        <div>
+          <h1>AISOLOGY · AI Tutor</h1>
+          <small>Ages 3–25 · Study &amp; Admissions Desk</small>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a class="nav-link" href="/">Study Home</a>
+        <a class="nav-link active" href="/sia">AI Tutor &amp; Admissions</a>
+        <a class="nav-link" href="/testo">TestO 300×8</a>
+        <a class="nav-link" href="/download">Android APK</a>
+      </nav>
+
+      <div class="top-actions">
+        <button type="button" class="chip-btn" onclick="shellToggleLang()" data-supro-lang-btn>தமிழ் / EN</button>
+        <button type="button" class="chip-btn" onclick="shellToggleTheme()" data-supro-theme-btn><span data-theme-label>Daylight</span></button>
+        <a class="chip-btn chip-btn-cta" href="/?unlock=1">Login</a>
+      </div>
+    </header>
+
+    <main style="margin-top:16px;">
+      <div class="sia-chat-wrap">
+        <div class="sia-chat-head">
+          <div>
+            <h2 style="margin:0;font-size:16px;font-weight:800;">AISOLOGY AI Tutor &amp; College Admissions Advisor</h2>
+            <p class="sub" style="margin:0;">Ask LKG–Class 12 subjects, NEET/JEE/TNPSC/UPSC preparation, college cutoffs, or scholarship guidance.</p>
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap;">
+            <button type="button" class="chip-btn" onclick="sendUserMessage('10th &amp; 12th Maths / Science முக்கிய வினாக்கள் &amp; விளக்கம் தருக')">School Tutor</button>
+            <button type="button" class="chip-btn" onclick="sendUserMessage('TNEA Engineering cutoff calculation &amp; top TN colleges counselling guide')">TNEA Admissions</button>
+            <button type="button" class="chip-btn" onclick="sendUserMessage('NEET UG counselling rounds, AIQ &amp; Tamil Nadu state quota seats')">NEET Counselling</button>
+            <button type="button" class="chip-btn" onclick="sendUserMessage('Pudhumai Penn, Tamil Pudhalvan &amp; First Graduate scholarships eligibility')">Scholarships</button>
+          </div>
+        </div>
+
+        <div id="chat-messages" class="sia-chat-feed">
+          <div class="sia-msg bot">வணக்கம்! நான் <strong>AISOLOGY AI Tutor &amp; Admissions Counselor</strong>. பள்ளிப் பாடங்கள் (LKG–12), NEET/JEE/TNPSC தேர்வுகள், கல்லூரி சேர்க்கை (Admissions &amp; Cutoffs) மற்றும் கல்வி உதவித்தொகை குறித்து தமிழ் அல்லது ஆங்கிலத்தில் கேளுங்கள்.</div>
+        </div>
+
+        <div class="sia-chat-foot">
+          <div class="omnibox-row">
+            <button type="button" class="omni-icon-btn" onclick="startSiaVoice()" title="Voice Input (Tamil / English)">🎙️</button>
+            <input id="chat-input" type="text" placeholder="Ask study doubt, exam plan, or college admission question..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendUserMessage();}" />
+            <button type="button" class="btn btn-wa" onclick="sendUserMessage()">Ask AI →</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="supro-footer">
+      <div class="footer-bottom">
+        <span>AISOLOGY (aisology.win) · support@aisology.win</span>
+        <span><a href="/">Study Home</a> · <a href="/testo">TestO 300×8</a> · <a href="/privacy">Privacy</a></span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/assets/supro-2027-shell.js?v=202722"></script>
+  <script>
+    const SIA_API = 'https://api.aisology.win';
+
+    function startSiaVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return window.suproToast?.('Voice input requires Chrome / Edge.', true);
+      const rec = new SR();
+      rec.lang = (localStorage.getItem('supro_lang') || 'ta') === 'ta' ? 'ta-IN' : 'en-IN';
+      rec.onresult = (ev) => {
+        const t = ev.results?.[0]?.[0]?.transcript || '';
+        const inp = document.getElementById('chat-input');
+        if (inp && t) { inp.value = t; sendUserMessage(); }
+      };
+      rec.start();
+    }
+
+    async function sendUserMessage(preset) {
+      const input = document.getElementById('chat-input');
+      const val = (preset || input?.value || '').trim();
+      if (!val) return;
+      if (!preset && input) input.value = '';
+
+      const feed = document.getElementById('chat-messages');
+      const uBubble = document.createElement('div');
+      uBubble.className = 'sia-msg user';
+      uBubble.textContent = val;
+      feed.appendChild(uBubble);
+
+      const bBubble = document.createElement('div');
+      bBubble.className = 'sia-msg bot';
+      bBubble.textContent = 'Thinking...';
+      feed.appendChild(bBubble);
+      feed.scrollTop = feed.scrollHeight;
+
+      const phone = localStorage.getItem('supro_phone') || undefined;
+      const headers = { 'Content-Type': 'application/json' };
+      const jwt = localStorage.getItem('supro_jwt');
+      if (jwt) headers['Authorization'] = 'Bearer ' + jwt;
+
+      try {
+        const res = await fetch(SIA_API + '/api/ai', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ prompt: val, phone, active_hub: 'student', lang: localStorage.getItem('supro_lang') || 'ta' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 429 && data.needs_unlock) {
+          bBubble.textContent = data.error;
+          window.suproToast?.('Guest limit reached — tap Login at top.', true);
+          return;
+        }
+        bBubble.textContent = data.reply || data.ai_reply || data.result || 'Answer ready.';
+      } catch (e) {
+        bBubble.textContent = 'Unable to connect: ' + e.message;
+      }
+      feed.scrollTop = feed.scrollHeight;
+    }
+  </script>
+</body>
+</html>

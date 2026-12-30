@@ -34,7 +34,7 @@ export async function PATCH(
 
     // 2. Dual-sync to OCI backend in background
     try {
-      const ociBase = process.env.NEXT_PUBLIC_OCI_BACKEND_URL || 'https://mysupro.duckdns.org';
+      const ociBase = process.env.NEXT_PUBLIC_OCI_BACKEND_URL || 'https://api.aisology.win';
       fetch(`${ociBase}/api/drivers/${id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
@@ -29,9 +30,9 @@ class OciUser {
   }) : userMetadata = userMetadata ?? {
           'role': role,
           'category': category,
-          if (name != null) 'name': name,
-          if (upiId != null) 'upi_id': upiId,
-          if (location != null) 'location': location,
+          'name': ?name,
+          'upi_id': ?upiId,
+          'location': ?location,
         };
 }
 
@@ -384,6 +385,15 @@ class AuthController extends AsyncNotifier<void> {
         final data = json.decode(response.body);
         if (data is Map<String, dynamic>) {
           ref.read(whatsAppSessionProvider.notifier).updateFromApiData(data);
+          if (data['exists'] == true) {
+            final prefs = await SharedPreferences.getInstance();
+            final pinLoc = (data['pincode'] ?? data['geo']?['pincode'] ?? '').toString().trim();
+            final gemKey = (data['gemini_api_key'] ?? '').toString().trim();
+            final activeHub = (data['active_hub'] ?? '').toString().trim();
+            if (pinLoc.length == 6) await prefs.setString('user_pincode', pinLoc);
+            if (gemKey.isNotEmpty) await prefs.setString('gemini_api_key', gemKey);
+            if (activeHub.isNotEmpty) await prefs.setString('active_hub', activeHub);
+          }
         }
         state = const AsyncValue.data(null);
         return data;
@@ -426,20 +436,30 @@ class AuthController extends AsyncNotifier<void> {
         body: json.encode({
           'phone': cleanPhone,
           'otp': otp,
-          if (fullName != null) 'fullName': fullName,
-          if (category != null) 'category': category,
+          'fullName': ?fullName,
+          'category': ?category,
         }),
       ).timeout(const Duration(seconds: 8));
 
       final data = json.decode(response.body);
       if (response.statusCode == 200) {
         final token = data['session']?['access_token'] ?? data['token'] ?? '';
-        final userId = data['user']?['id']?.toString() ?? '';
-        final role = data['user']?['role'] ?? 'user';
-        final cat = data['user']?['category'] ?? category ?? 'Traveller';
-        final name = data['user']?['full_name'] ?? fullName;
-        final upi = data['user']?['upi_id'];
-        final loc = data['user']?['location'];
+        final u = (data['user'] as Map<String, dynamic>?) ?? {};
+        final prof = (data['profile'] as Map<String, dynamic>?) ?? {};
+        final userId = u['id']?.toString() ?? '';
+        final role = (u['role'] ?? 'user').toString();
+        final cat = (u['category'] ?? category ?? 'Traveller').toString();
+        final name = (u['full_name'] ?? u['fullName'] ?? fullName)?.toString();
+        final upi = (u['upi_id'] ?? prof['upi_id'])?.toString();
+        final loc = (u['location'] ?? prof['location'])?.toString();
+        final pinLoc = (data['pincode'] ?? data['geo']?['pincode'] ?? prof['pincode'] ?? '').toString().trim();
+        final gemKey = (prof['gemini_api_key'] ?? u['gemini_api_key'] ?? '').toString().trim();
+        final activeHub = (data['active_hub'] ?? prof['active_hub'] ?? '').toString().trim();
+
+        final prefs = await SharedPreferences.getInstance();
+        if (pinLoc.length == 6) await prefs.setString('user_pincode', pinLoc);
+        if (gemKey.isNotEmpty) await prefs.setString('gemini_api_key', gemKey);
+        if (activeHub.isNotEmpty) await prefs.setString('active_hub', activeHub);
 
         if (token.isNotEmpty) {
           await ref.read(ociAuthStateProvider.notifier).setLoggedIn(
@@ -472,6 +492,7 @@ class AuthController extends AsyncNotifier<void> {
     required String phone,
     required String pin,
     required String confirmPin,
+    bool pinLockEnabled = true,
   }) async {
     state = const AsyncValue.loading();
     try {
@@ -482,11 +503,20 @@ class AuthController extends AsyncNotifier<void> {
           'phone': phone,
           'pin': pin,
           'confirmPin': confirmPin,
+          'pin_lock_enabled': pinLockEnabled,
         }),
       ).timeout(const Duration(seconds: 8));
 
       final data = json.decode(response.body);
       if (response.statusCode == 200) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('supro_pin_lock_enabled', pinLockEnabled);
+        final u = (data['user'] as Map<String, dynamic>?) ?? {};
+        final prof = (data['profile'] as Map<String, dynamic>?) ?? {};
+        final pinLoc = (data['pincode'] ?? data['geo']?['pincode'] ?? prof['pincode'] ?? '').toString().trim();
+        final gemKey = (prof['gemini_api_key'] ?? u['gemini_api_key'] ?? '').toString().trim();
+        if (pinLoc.length == 6) await prefs.setString('user_pincode', pinLoc);
+        if (gemKey.isNotEmpty) await prefs.setString('gemini_api_key', gemKey);
         state = const AsyncValue.data(null);
         return data;
       } else {
@@ -496,6 +526,109 @@ class AuthController extends AsyncNotifier<void> {
       state = AsyncValue.error(e, st);
       rethrow;
     }
+  }
+
+  Future<bool> togglePinLock({
+    required String phone,
+    required bool enabled,
+  }) async {
+    final clean = phone.replaceAll(RegExp(r'\D'), '');
+    final clean10 = clean.length >= 10 ? clean.substring(clean.length - 10) : clean;
+    final res = await http.post(
+      Uri.parse('$_apiUrl/auth/pin/lock'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'phone': clean10, 'pin_lock_enabled': enabled}),
+    ).timeout(const Duration(seconds: 8));
+    final data = json.decode(res.body) as Map<String, dynamic>;
+    if (res.statusCode != 200) {
+      throw Exception(data['error'] ?? 'Failed to update PIN lock');
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('supro_pin_lock_enabled', enabled);
+    return data['pin_lock_enabled'] == true;
+  }
+
+  Future<Map<String, dynamic>> requestPinEditOtp(String phone) async {
+    final clean = phone.replaceAll(RegExp(r'\D'), '');
+    final clean10 = clean.length >= 10 ? clean.substring(clean.length - 10) : clean;
+    final res = await http.post(
+      Uri.parse('$_apiUrl/auth/pin/otp/request'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'phone': clean10}),
+    ).timeout(const Duration(seconds: 8));
+    final data = json.decode(res.body) as Map<String, dynamic>;
+    if (res.statusCode != 200) {
+      throw Exception(data['error'] ?? 'Failed to request WhatsApp OTP');
+    }
+    return data;
+  }
+
+  Future<Map<String, dynamic>> verifyPinEditOtp({
+    required String phone,
+    required String otp,
+  }) async {
+    final clean = phone.replaceAll(RegExp(r'\D'), '');
+    final clean10 = clean.length >= 10 ? clean.substring(clean.length - 10) : clean;
+    final res = await http.post(
+      Uri.parse('$_apiUrl/auth/pin/otp/verify'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'phone': clean10, 'otp': otp.trim()}),
+    ).timeout(const Duration(seconds: 8));
+    final data = json.decode(res.body) as Map<String, dynamic>;
+    if (res.statusCode != 200 || data['verified'] != true) {
+      throw Exception(data['error'] ?? 'Invalid WhatsApp OTP');
+    }
+    return data;
+  }
+
+  Future<Map<String, dynamic>> updatePinWithOtpTicket({
+    required String phone,
+    required String ticket,
+    required String newPin,
+    required String confirmPin,
+    required bool pinLockEnabled,
+  }) async {
+    final clean = phone.replaceAll(RegExp(r'\D'), '');
+    final clean10 = clean.length >= 10 ? clean.substring(clean.length - 10) : clean;
+    final res = await http.post(
+      Uri.parse('$_apiUrl/auth/pin/otp/update'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'phone': clean10,
+        'security_ticket': ticket,
+        'new_pin': newPin,
+        'confirm_pin': confirmPin,
+        'pin_lock_enabled': pinLockEnabled,
+      }),
+    ).timeout(const Duration(seconds: 8));
+    final data = json.decode(res.body) as Map<String, dynamic>;
+    if (res.statusCode != 200) {
+      throw Exception(data['error'] ?? 'Failed to update App PIN');
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('supro_has_pin', true);
+    await prefs.setBool('supro_pin_lock_enabled', pinLockEnabled);
+    return data;
+  }
+
+  Future<String> uploadProfilePhoto({
+    required String phone,
+    required String filePath,
+  }) async {
+    final clean = phone.replaceAll(RegExp(r'\D'), '');
+    final clean10 = clean.length >= 10 ? clean.substring(clean.length - 10) : clean;
+    final req = http.MultipartRequest('POST', Uri.parse('$_apiUrl/profile/photo'));
+    if (clean10.isNotEmpty) req.fields['phone'] = clean10;
+    req.files.add(await http.MultipartFile.fromPath('file', filePath));
+    final streamed = await req.send().timeout(const Duration(seconds: 20));
+    final resp = await http.Response.fromStream(streamed);
+    final data = json.decode(resp.body) as Map<String, dynamic>;
+    if (resp.statusCode != 200 || (data['avatar_url'] ?? '').toString().isEmpty) {
+      throw Exception(data['error'] ?? 'Photo upload failed');
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_avatar_url', data['avatar_url'].toString());
+    return data['avatar_url'].toString();
   }
 
   Future<Map<String, dynamic>> loginWithPin({
@@ -517,12 +650,22 @@ class AuthController extends AsyncNotifier<void> {
       final data = json.decode(response.body);
       if (response.statusCode == 200) {
         final token = data['session']?['access_token'] ?? data['token'] ?? '';
-        final userId = data['user']?['id']?.toString() ?? '';
-        final role = data['user']?['role'] ?? 'user';
-        final cat = data['user']?['category'] ?? 'Traveller';
-        final name = data['user']?['full_name'] ?? data['user']?['fullName'];
-        final upi = data['user']?['upi_id'];
-        final loc = data['user']?['location'];
+        final u = (data['user'] as Map<String, dynamic>?) ?? {};
+        final prof = (data['profile'] as Map<String, dynamic>?) ?? {};
+        final userId = u['id']?.toString() ?? '';
+        final role = (u['role'] ?? 'user').toString();
+        final cat = (u['category'] ?? 'Traveller').toString();
+        final name = (u['full_name'] ?? u['fullName'])?.toString();
+        final upi = (u['upi_id'] ?? prof['upi_id'])?.toString();
+        final loc = (u['location'] ?? prof['location'])?.toString();
+        final pinLoc = (data['pincode'] ?? data['geo']?['pincode'] ?? prof['pincode'] ?? '').toString().trim();
+        final gemKey = (prof['gemini_api_key'] ?? u['gemini_api_key'] ?? '').toString().trim();
+        final activeHub = (data['active_hub'] ?? prof['active_hub'] ?? '').toString().trim();
+
+        final prefs = await SharedPreferences.getInstance();
+        if (pinLoc.length == 6) await prefs.setString('user_pincode', pinLoc);
+        if (gemKey.isNotEmpty) await prefs.setString('gemini_api_key', gemKey);
+        if (activeHub.isNotEmpty) await prefs.setString('active_hub', activeHub);
 
         if (token.isNotEmpty) {
           await ref.read(ociAuthStateProvider.notifier).setLoggedIn(
@@ -545,6 +688,190 @@ class AuthController extends AsyncNotifier<void> {
       } else {
         throw Exception(data['error'] ?? 'PIN Login failed');
       }
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> initWhatsAppLogin([String phone = '']) async {
+    final clean = phone.replaceAll(RegExp(r'\D'), '');
+    final clean10 = clean.length >= 10 ? clean.substring(clean.length - 10) : '';
+    final res = await http.post(
+      Uri.parse('$_apiUrl/auth/wa/init'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'phone': clean10, 'source': 'flutter'}),
+    ).timeout(const Duration(seconds: 6));
+    if (res.statusCode == 200) {
+      return json.decode(res.body) as Map<String, dynamic>;
+    }
+    return {};
+  }
+
+  Future<Map<String, dynamic>?> pollWhatsAppLoginStatus({
+    String phone = '',
+    String token = '',
+  }) async {
+    try {
+      final clean = phone.replaceAll(RegExp(r'\D'), '');
+      final clean10 = clean.length >= 10 ? clean.substring(clean.length - 10) : '';
+      final params = <String, String>{};
+      if (token.trim().isNotEmpty) params['token'] = token.trim();
+      if (clean10.isNotEmpty) params['phone'] = clean10;
+      if (params.isEmpty) return null;
+
+      final uri = Uri.parse('$_apiUrl/auth/wa/status').replace(queryParameters: params);
+      final res = await http.get(uri).timeout(const Duration(seconds: 4));
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body) as Map<String, dynamic>;
+        if (data['authenticated'] == true && (data['token'] ?? '').toString().isNotEmpty) {
+          final jwtToken = data['token'].toString();
+          final u = data['user'] as Map<String, dynamic>? ?? {};
+          final prof = data['profile'] as Map<String, dynamic>? ?? {};
+          final resolvedPhone = (u['phone'] ?? u['whatsapp'] ?? prof['phone'] ?? clean10).toString().replaceAll(RegExp(r'\D'), '');
+          final finalClean10 = resolvedPhone.length >= 10
+              ? resolvedPhone.substring(resolvedPhone.length - 10)
+              : clean10;
+          final pinLoc = (data['pincode'] ?? data['geo']?['pincode'] ?? prof['pincode'] ?? '').toString().trim();
+          final gemKey = (prof['gemini_api_key'] ?? u['gemini_api_key'] ?? '').toString().trim();
+          final activeHub = (data['active_hub'] ?? prof['active_hub'] ?? '').toString().trim();
+          final prefs = await SharedPreferences.getInstance();
+          if (finalClean10.length == 10) await prefs.setString('user_phone', finalClean10);
+          if (pinLoc.length == 6) await prefs.setString('user_pincode', pinLoc);
+          if (gemKey.isNotEmpty) await prefs.setString('gemini_api_key', gemKey);
+          if (activeHub.isNotEmpty) await prefs.setString('active_hub', activeHub);
+
+          await ref.read(ociAuthStateProvider.notifier).setLoggedIn(
+            token: jwtToken,
+            phone: finalClean10,
+            userId: u['id']?.toString(),
+            role: u['role']?.toString(),
+            category: u['category']?.toString(),
+            name: (u['fullName'] ?? u['full_name'])?.toString(),
+            upiId: (u['upi_id'] ?? prof['upi_id'])?.toString(),
+            location: (u['location'] ?? prof['location'])?.toString(),
+          );
+          await ref.read(whatsAppSessionProvider.notifier).renewSessionLocal24Hours();
+          return data;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<Map<String, dynamic>> initTelegramOtp(String phone, {String source = 'flutter'}) async {
+    final clean = phone.replaceAll(RegExp(r'\D'), '');
+    final clean10 = clean.length >= 10 ? clean.substring(clean.length - 10) : clean;
+    final res = await http.post(
+      Uri.parse('$_apiUrl/auth/telegram/otp/init'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'phone': clean10, 'source': source}),
+    ).timeout(const Duration(seconds: 8));
+    final data = json.decode(res.body) as Map<String, dynamic>;
+    if (res.statusCode == 200) return data;
+    throw Exception(data['error'] ?? 'Unable to send Telegram OTP');
+  }
+
+  Future<Map<String, dynamic>?> fetchOnboardingSchema() async {
+    try {
+      final res = await http.get(
+        Uri.parse('$_apiUrl/auth/onboarding/schema'),
+      ).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final data = json.decode(res.body) as Map<String, dynamic>;
+        final schema = data['schema'];
+        if (schema is Map<String, dynamic>) return schema;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<Map<String, dynamic>> completeOnboarding({
+    required String phone,
+    String? fullName,
+    String? pincode,
+    double? latitude,
+    double? longitude,
+    String? fullAddress,
+    String? avatarUrl,
+    String? geminiApiKey,
+    required String roleId,
+    required Map<String, dynamic> selections,
+    String? pin,
+    bool pinLockEnabled = true,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      final clean = phone.replaceAll(RegExp(r'\D'), '');
+      final clean10 = clean.length >= 10 ? clean.substring(clean.length - 10) : clean;
+      final cleanGemKey = (geminiApiKey ?? '').trim();
+      final res = await http.post(
+        Uri.parse('$_apiUrl/auth/onboarding/complete'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'phone': clean10,
+          if (fullName != null && fullName.trim().isNotEmpty) 'full_name': fullName.trim(),
+          if (pincode != null && pincode.trim().isNotEmpty) 'pincode': pincode.trim(),
+          'latitude': ?latitude,
+          'longitude': ?longitude,
+          if (fullAddress != null && fullAddress.trim().isNotEmpty) 'full_address': fullAddress.trim(),
+          if (avatarUrl != null && avatarUrl.trim().isNotEmpty) 'avatar_url': avatarUrl.trim(),
+          if (cleanGemKey.isNotEmpty) 'gemini_api_key': cleanGemKey,
+          'role_id': roleId,
+          'selections': selections,
+          if (pin != null && pin.length == 4) 'pin': pin,
+          'pin_lock_enabled': pinLockEnabled,
+        }),
+      ).timeout(const Duration(seconds: 10));
+
+      final data = json.decode(res.body) as Map<String, dynamic>;
+      if (res.statusCode != 200) {
+        throw Exception(data['error'] ?? 'Failed to save onboarding');
+      }
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('onboarding_complete', true);
+      await prefs.setString('tuto_student_onboarding_completed', 'true');
+      await prefs.setString('supro_role_id', roleId);
+      final activeHub = (data['active_hub'] ?? '').toString().trim();
+      if (activeHub.isNotEmpty) await prefs.setString('active_hub', activeHub);
+      if (fullName != null && fullName.trim().isNotEmpty) {
+        await prefs.setString('user_name', fullName.trim());
+        await prefs.setString('user-name', fullName.trim());
+      }
+      await prefs.setString('user-phone', clean10);
+      final selClass = (selections['academic_class'] ?? selections['exam_goal'] ?? '').toString().trim();
+      if (selClass.isNotEmpty) await prefs.setString('student-academic-class', selClass);
+      final selBoard = (data['student_profile']?['school_board'] ?? '').toString().trim();
+      if (selBoard.isNotEmpty) await prefs.setString('user-board', selBoard);
+      final geoPin = (data['geo']?['pincode'] ?? pincode ?? '').toString().trim();
+      if (geoPin.length == 6) await prefs.setString('user_pincode', geoPin);
+      if (cleanGemKey.isNotEmpty) {
+        await prefs.setString('gemini_api_key', cleanGemKey);
+        await const FlutterSecureStorage().write(key: 'gemini_api_key', value: cleanGemKey);
+      }
+      if (data['next_steps'] != null) {
+        await prefs.setString('supro_next_steps_json', json.encode(data['next_steps']));
+      }
+
+      final token = (data['token'] ?? prefs.getString('oci_auth_token') ?? '').toString();
+      final u = (data['user'] as Map<String, dynamic>?) ?? {};
+      final prof = (data['profile'] as Map<String, dynamic>?) ?? {};
+      if (token.isNotEmpty) {
+        await ref.read(ociAuthStateProvider.notifier).setLoggedIn(
+          token: token,
+          phone: clean10,
+          userId: u['id']?.toString(),
+          role: u['role']?.toString(),
+          category: (u['category'] ?? prof['main_category'])?.toString(),
+          name: (fullName?.trim().isNotEmpty == true ? fullName!.trim() : u['full_name'])?.toString(),
+          upiId: (u['upi_id'] ?? prof['upi_id'])?.toString(),
+          location: (data['geo']?['district'] ?? u['location'])?.toString(),
+        );
+      }
+
+      state = const AsyncValue.data(null);
+      return data;
     } catch (e, st) {
       state = AsyncValue.error(e, st);
       rethrow;

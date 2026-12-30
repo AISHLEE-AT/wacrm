@@ -1,0 +1,1594 @@
+const API = 'https://api.aisology.win';
+const STATE = {
+  token: localStorage.getItem('supro_jwt') || '',
+  phone: localStorage.getItem('supro_phone') || '',
+  hub: localStorage.getItem('supro_role_hub') || 'student',
+  forcedHub: '',
+  sessionProfile: null,
+  lang: localStorage.getItem('supro_lang') || 'ta',
+  theme: localStorage.getItem('supro_theme') || 'dark',
+  data: null,
+  quickPromptsList: [],
+  botReplies: [],
+  omniAttach: null,
+  pollTimer: null,
+  quizCorrect: '',
+  quizExplanation: '',
+  streak: Number(localStorage.getItem('supro_quiz_streak') || '0'),
+};
+
+document.documentElement.setAttribute('data-theme', STATE.theme);
+
+const _apiCache = new Map();
+const _inflight = new Map();
+let activePinSecurityTicket = '';
+let _eduDashCache = null;
+let _eduBookmarkFilter = 'all';
+let _cbtState = { questions: [], index: 0, answers: {}, subject: 'General', startedAt: 0, timer: null };
+let _calWindowStart = 1;
+let _mainsImageB64 = '';
+let _mainsImageMime = 'image/jpeg';
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function toggleTheme() {
+  STATE.theme = STATE.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('supro_theme', STATE.theme);
+  document.documentElement.setAttribute('data-theme', STATE.theme);
+  if (window.updateThemeButtons) window.updateThemeButtons();
+}
+
+function toggleLang() {
+  STATE.lang = STATE.lang === 'ta' ? 'en' : 'ta';
+  localStorage.setItem('supro_lang', STATE.lang);
+  const b = document.getElementById('btnLang');
+  if (b) b.textContent = STATE.lang === 'ta' ? '🇮🇳 தமிழ் Mode' : '🌐 English Mode';
+  renderQuickPrompts();
+}
+
+function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+
+async function api(path, opts = {}) {
+  const method = String(opts.method || 'GET').toUpperCase();
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (STATE.token) headers['Authorization'] = 'Bearer ' + STATE.token;
+
+  const ttlMs = Number(opts.cacheTtlMs || 0);
+  if (method === 'GET' && ttlMs > 0) {
+    const cached = _apiCache.get(path);
+    if (cached && (Date.now() - cached.ts) < ttlMs) return cached.data;
+    if (_inflight.has(path)) return _inflight.get(path);
+  }
+
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), opts.timeoutMs || 9000);
+  const reqPromise = fetch(API + path, { ...opts, headers, signal: opts.signal || ac.signal })
+    .then(async (res) => {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      if (method === 'GET' && ttlMs > 0) {
+        _apiCache.set(path, { ts: Date.now(), data });
+      }
+      return data;
+    })
+    .finally(() => {
+      clearTimeout(timer);
+      _inflight.delete(path);
+    });
+
+  if (method === 'GET' && ttlMs > 0) _inflight.set(path, reqPromise);
+  return reqPromise;
+}
+
+function invalidateCache(prefix) {
+  for (const k of _apiCache.keys()) {
+    if (!prefix || k.startsWith(prefix)) _apiCache.delete(k);
+  }
+}
+
+function showLoginMsg(text, isErr = false) {
+  const el = document.getElementById('loginMsg');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.remove('hidden', 'status-err');
+  if (isErr) el.classList.add('status-err');
+}
+
+function stopPoll() {
+  if (STATE.pollTimer) { clearInterval(STATE.pollTimer); STATE.pollTimer = null; }
+}
+
+async function pinLoginGps() {
+  if (!navigator.geolocation) return showLoginMsg('GPS not available in browser', true);
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    try {
+      const r = await api(`/api/geo/reverse?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}`);
+      if (r.geo?.pincode) {
+        const inp = document.getElementById('loginPinCode');
+        if (inp) inp.value = r.geo.pincode;
+        showLoginMsg(`📍 Pinned: ${r.geo.location_label}`);
+      }
+    } catch (e) { showLoginMsg(e.message, true); }
+  }, () => showLoginMsg('Location denied — enter 6-digit pincode.', true));
+}
+
+async function startWhatsAppLogin() {
+  const phoneRaw = (document.getElementById('loginPhone')?.value || '').replace(/\D/g, '');
+  const phone = phoneRaw.length >= 10 ? phoneRaw.slice(-10) : '';
+  const pincode = (document.getElementById('loginPinCode')?.value || '').replace(/\D/g, '').slice(0, 6);
+  try {
+    const res = await api('/api/auth/wa/init', {
+      method: 'POST',
+      body: JSON.stringify({ phone, pincode: pincode || undefined, source: 'oci_2027_os' }),
+    });
+    if (phone) {
+      STATE.phone = phone;
+      localStorage.setItem('supro_phone', phone);
+    }
+    document.getElementById('waWaitBox')?.classList.remove('hidden');
+    document.getElementById('pureWaInlineStatus')?.classList.remove('hidden');
+    const linkEl = document.getElementById('waDeepLinkBtn');
+    const pureLinkEl = document.getElementById('pureWaFallbackLink');
+    const linkLabel = res.zero_input
+      ? `Open WhatsApp 1-Tap (${res.login_code || 'WIN'}) ↗`
+      : 'Open WhatsApp Auto-Verify ↗';
+    if (linkEl && res.wa_deep_link) { linkEl.href = res.wa_deep_link; linkEl.textContent = linkLabel; }
+    if (pureLinkEl && res.wa_deep_link) { pureLinkEl.href = res.wa_deep_link; pureLinkEl.textContent = linkLabel; }
+
+    if (res.is_whatsapp_session_active) {
+      showLoginMsg(`✅ Magic Link & OTP (${res.otp}) sent to your WhatsApp!`);
+    } else {
+      showLoginMsg(res.zero_input
+        ? '⚡ Tap Send in WhatsApp & switch back — AISOLOGY unlocks automatically!'
+        : '💬 Tap Open WhatsApp & hit Send to auto-unlock.');
+      if (res.wa_deep_link) window.open(res.wa_deep_link, '_blank');
+    }
+
+    const pollToken = res.token || '';
+    const pollOnce = async () => {
+      try {
+        const q = pollToken ? `token=${encodeURIComponent(pollToken)}${phone ? `&phone=${phone}` : ''}` : `phone=${phone}`;
+        const st = await api(`/api/auth/wa/status?${q}`);
+        if (st.authenticated && st.token) {
+          stopPoll();
+          document.removeEventListener('visibilitychange', onVis);
+          applyAuthenticatedSession(st);
+        }
+      } catch {}
+    };
+    const onVis = () => { if (document.visibilityState === 'visible') pollOnce(); };
+    document.removeEventListener('visibilitychange', onVis);
+    document.addEventListener('visibilitychange', onVis);
+    stopPoll();
+    STATE.pollTimer = setInterval(pollOnce, 1600);
+  } catch (e) { showLoginMsg(e.message, true); }
+}
+
+async function verifyOtpLogin() {
+  const phone = (document.getElementById('loginPhone')?.value || '').replace(/\D/g, '').slice(-10);
+  const otp = (document.getElementById('loginOtp')?.value || '').replace(/\D/g, '');
+  if (phone.length !== 10 || otp.length !== 6) return showLoginMsg('Enter mobile and 6-digit OTP', true);
+  try {
+    const res = await api('/api/auth/otp/verify', { method: 'POST', body: JSON.stringify({ phone, otp }) });
+    stopPoll();
+    applyAuthenticatedSession(res);
+  } catch (e) { showLoginMsg(e.message, true); }
+}
+
+async function verifyPinLogin() {
+  const phone = (document.getElementById('loginPhone')?.value || '').replace(/\D/g, '').slice(-10);
+  const pin = (document.getElementById('loginPin4')?.value || '').replace(/\D/g, '');
+  if (phone.length !== 10 || pin.length !== 4) return showLoginMsg('Enter mobile and 4-digit PIN', true);
+  try {
+    const res = await api('/api/auth/pin', { method: 'POST', body: JSON.stringify({ phone, pin }) });
+    stopPoll();
+    applyAuthenticatedSession(res, { skipPinLock: true });
+  } catch (e) { showLoginMsg(e.message, true); }
+}
+
+function applyAuthenticatedSession(payload, opts = {}) {
+  window._pendingAuthPayload = payload;
+  window._suproRegistered = Boolean(payload.onboarding_completed || payload.needs_onboarding === false);
+  STATE.token = payload.token || STATE.token;
+  STATE.phone = payload.user?.phone || payload.user?.whatsapp || payload.profile?.phone || payload.profile?.whatsapp || STATE.phone;
+  STATE.sessionProfile = payload.profile || payload.user || STATE.sessionProfile;
+  STATE.hub = String(payload.effective_role_id || payload.active_hub || 'student').toLowerCase();
+
+  if (STATE.token) localStorage.setItem('supro_jwt', STATE.token);
+  if (STATE.phone) localStorage.setItem('supro_phone', STATE.phone);
+  localStorage.setItem('supro_role_hub', STATE.hub);
+  const pinLockOn = payload.pin_lock_enabled !== false && localStorage.getItem('supro_pin_lock_enabled') !== 'false';
+  localStorage.setItem('supro_pin_lock_enabled', pinLockOn ? 'true' : 'false');
+
+  document.body.classList.remove('is-pure-home');
+  document.getElementById('pureWaInlineStatus')?.classList.add('hidden');
+  const cleanUrl = new URL(window.location.href);
+  if (cleanUrl.searchParams.has('token')) {
+    cleanUrl.searchParams.delete('token');
+    window.history.replaceState({}, '', cleanUrl.pathname + (cleanUrl.search || ''));
+  }
+
+  const isAlreadyRegistered =
+    payload.onboarding_completed === true ||
+    payload.needs_onboarding === false ||
+    Boolean(payload.profile?.onboarding_completed || payload.profile?.onboarding_complete || payload.profile?.profile_complete);
+
+  if (!isAlreadyRegistered && !opts.skipDrawerGate && ((payload.needs_onboarding && !sessionStorage.getItem('supro_skip_onb')) || payload.needs_pin_setup)) {
+    if (typeof window.handlePostAuthTransition === 'function') {
+      window.handlePostAuthTransition(payload);
+      return;
+    }
+  }
+
+  if (!opts.skipPinLock && opts.requirePinLock && pinLockOn && (payload.has_pin || payload.hasPin) && !sessionStorage.getItem('aisology_pin_unlocked')) {
+    document.getElementById('pinLockUserMeta').textContent = `Username @${STATE.phone || 'User'} · Enter 4-digit App PIN to unlock.`;
+    document.getElementById('modalPinLock')?.classList.remove('hidden');
+    document.getElementById('modalLockPinInput')?.focus();
+    return;
+  }
+
+  sessionStorage.setItem('aisology_pin_unlocked', '1');
+  document.getElementById('modalPinLock')?.classList.add('hidden');
+  window.closeAuthDrawer?.();
+  document.getElementById('btnUnlockTop')?.classList.add('hidden');
+  document.getElementById('btnLogout')?.classList.remove('hidden');
+  document.getElementById('portalView')?.classList.add('hidden');
+  document.getElementById('appView')?.classList.remove('hidden');
+
+  loadAllData();
+  syncPushIfGranted().catch(() => {});
+}
+
+function toggleSetup(show) {
+  if (show === false) {
+    if (window._activeTileView === 'edu_settings') switchWorkspaceTileView('edu_home');
+    return;
+  }
+  switchWorkspaceTileView('edu_settings');
+}
+
+async function logoutSession() {
+  stopPoll();
+  invalidateCache();
+  try { if (STATE.phone) await api('/api/auth/wa/revoke', { method: 'POST', body: JSON.stringify({ phone: STATE.phone }) }); } catch {}
+  localStorage.removeItem('supro_jwt');
+  STATE.token = '';
+  STATE.sessionProfile = null;
+  document.getElementById('appView')?.classList.add('hidden');
+  document.getElementById('portalView')?.classList.remove('hidden');
+  document.body.classList.add('is-pure-home');
+  document.getElementById('btnUnlockTop')?.classList.remove('hidden');
+  document.getElementById('btnLogout')?.classList.add('hidden');
+  document.getElementById('btnPushNotify')?.classList.add('hidden');
+}
+
+async function loadAllData() {
+  const savedTile = localStorage.getItem('aisology_last_edu_tile') || 'edu_home';
+  switchWorkspaceTileView(EDU_VIEW_DOM[savedTile] ? savedTile : 'edu_home');
+
+  if (!STATE.phone) {
+    renderProfileState({ phone: '', profile: STATE.sessionProfile || { full_name: 'Learner' } });
+    await Promise.allSettled([loadScholarshipsCatalog(), loadQuiz()]);
+    return;
+  }
+
+  await Promise.allSettled([
+    api(`/api/family/hub?phone=${encodeURIComponent(STATE.phone)}`, { cacheTtlMs: 30000 })
+      .then((hubData) => {
+        STATE.data = hubData;
+        renderProfileState(hubData);
+      })
+      .catch(() => {}),
+    loadEduDashboard(),
+    loadScholarshipsCatalog(),
+    loadExamHubSummary(),
+    loadQuiz(),
+  ]);
+}
+
+function renderQuickPrompts() {
+  const items = STATE.lang === 'ta'
+    ? ['TNEA இன்ஜினியரிங் கட்-ஆஃப் & கல்லூரிகள்', 'NEET / மருத்துவ சேர்க்கை வழிகாட்டி', '10th/12th முக்கிய வினாக்கள் & படிப்பு திட்டம்', 'தமிழ்ப் புதல்வன் / புதுமைப் பெண் ₹1000']
+    : ['TNEA Engineering Cutoff & Colleges', 'NEET UG Admissions & Counselling', 'Samacheer / CBSE 300×8 Study Plan', 'TN Scholarships & Fee Waivers'];
+  STATE.quickPromptsList = items;
+  const el = document.getElementById('quickPrompts');
+  if (el) {
+    el.innerHTML = items.map((q, idx) =>
+      `<button class="badge" style="cursor:pointer;" onclick="sendChat(STATE.quickPromptsList[${idx}])">✨ ${esc(q)}</button>`
+    ).join('');
+  }
+}
+
+function renderProfileState(h) {
+  const profile = h.profile || {};
+  const geo = h.geo;
+  const hasPin = Boolean(geo?.pincode);
+  const hasGem = Boolean(h.setup_status?.has_gemini_key || profile.gemini_api_key);
+  const activePhone = h.phone || STATE.phone;
+  const pinLockOn = h.pin_lock_enabled !== false && profile.pin_lock_enabled !== false && localStorage.getItem('supro_pin_lock_enabled') !== 'false';
+  const displayName = profile.full_name || h.family?.family_name || 'Aisology Learner';
+
+  if (document.getElementById('uName')) document.getElementById('uName').textContent = displayName;
+  if (profile.full_name && !/^User\s+\d+$/i.test(profile.full_name) && document.getElementById('setupName')) {
+    document.getElementById('setupName').value = profile.full_name;
+  }
+  if (document.getElementById('setupUsernameKey')) {
+    document.getElementById('setupUsernameKey').textContent = activePhone ? `@${activePhone} (+91 ${activePhone})` : 'WhatsApp Linked';
+  }
+  if (document.getElementById('setupFullAddress')) {
+    document.getElementById('setupFullAddress').value = profile.full_address || profile.location || geo?.full_address || geo?.location_label || '';
+  }
+  if (document.getElementById('togglePinLockChk')) document.getElementById('togglePinLockChk').checked = pinLockOn;
+  if (document.getElementById('pinLockStatusText')) {
+    document.getElementById('pinLockStatusText').textContent = `App PIN Lock: ${pinLockOn ? 'Enabled (ON)' : 'Disabled (OFF)'}`;
+  }
+  if (document.getElementById('setupAppPin')) {
+    document.getElementById('setupAppPin').placeholder = (h.has_pin || profile.pin_hash) ? 'New 4-digit PIN' : 'Set 4-digit PIN';
+  }
+  if (document.getElementById('uAvatar')) document.getElementById('uAvatar').src = profile.avatar_url || 'https://cdn.aisology.win/logo.png';
+  if (document.getElementById('railAvatar')) document.getElementById('railAvatar').src = profile.avatar_url || 'https://cdn.aisology.win/logo.png';
+  if (document.getElementById('railUserName')) document.getElementById('railUserName').textContent = displayName;
+  if (document.getElementById('railUserGeo')) {
+    document.getElementById('railUserGeo').textContent = hasPin ? `📍 ${geo.district || ''} (${geo.pincode})` : 'Ages 3–25 · Learning & Admissions';
+  }
+  if (document.getElementById('uPhoneBadge')) {
+    document.getElementById('uPhoneBadge').textContent = activePhone ? `👤 @${activePhone}` : '✈️ Telegram Student';
+  }
+  if (document.getElementById('uFamilyScore')) {
+    document.getElementById('uFamilyScore').textContent = hasGem ? 'Dual AI Active' : 'AI Tutor Active';
+  }
+  document.getElementById('aiGeminiBanner')?.classList.toggle('hidden', hasGem);
+  if (hasPin) {
+    if (document.getElementById('hubPincode')) document.getElementById('hubPincode').value = geo.pincode;
+    if (document.getElementById('uGeoLabel')) {
+      document.getElementById('uGeoLabel').textContent = `📍 ${geo.full_address || geo.location_label || `${geo.district} - ${geo.pincode}`}`;
+    }
+    if (document.getElementById('aiContextBadge')) document.getElementById('aiContextBadge').textContent = `📍 ${geo.district} (${geo.pincode})`;
+  }
+  if (document.getElementById('setupStatusBadge')) {
+    document.getElementById('setupStatusBadge').textContent = (hasPin && hasGem) ? '✅ Profile & Gemini Ready' : (hasPin ? '⚡ Profile Saved' : 'Setup Ready');
+  }
+  if (h.registered || h.onboarding_completed) window._suproRegistered = true;
+
+  const isAdmin = Boolean(
+    profile.role === 'admin' ||
+    ['6381029380', '916381029380'].some((p) => String(activePhone).endsWith(p.replace(/^91/, '')))
+  );
+  document.getElementById('tab-admin')?.classList.toggle('hidden', !isAdmin);
+
+  const curMode = String(h.effective_role_id || h.active_hub || STATE.hub || 'student').toLowerCase();
+  window._activeModeId = curMode;
+  const modeLabelMap = { student: 'Learner (Age 3–25)', parent: 'Parent / Guardian', educator: 'Educator / Tutor', counselor: 'Admission Counselor' };
+  const pb = document.getElementById('profileActiveModeBadge');
+  if (pb) pb.textContent = `Active Role: ${modeLabelMap[curMode] || 'Learner (Age 3–25)'}`;
+}
+
+window.applyModeSwitchResult = function (res) {
+  const nextRole = res?.effective_role_id || res?.role_id || 'student';
+  STATE.hub = nextRole;
+  localStorage.setItem('supro_role_hub', nextRole);
+  invalidateCache();
+  if (STATE.phone) loadAllData();
+  window.suproToast?.(`Updated learning track (${nextRole}) using your saved profile!`);
+};
+
+window.setWorkspaceRoleMode = async function (hubId) {
+  if (STATE.phone && hubId !== 'admin' && typeof window.selectRegisteredMode === 'function') {
+    await window.selectRegisteredMode(hubId, false);
+    return;
+  }
+  STATE.hub = hubId;
+  localStorage.setItem('supro_role_hub', hubId);
+  switchWorkspaceTileView(hubId === 'admin' ? 'role_admin' : 'edu_home');
+};
+
+const EDU_VIEW_DOM = {
+  edu_home: 'viewEduHome',
+  edu_feed: 'viewEduFeed',
+  edu_lessons: 'viewEduLessons',
+  edu_mock: 'viewEduMock',
+  edu_mains: 'viewEduMains',
+  edu_doubts: 'viewEduDoubts',
+  edu_analytics: 'viewEduAnalytics',
+  edu_vault: 'viewEduVault',
+  edu_scholarships: 'viewEduScholarships',
+  edu_settings: 'viewEduSettings',
+  role_admin: 'panel-admin',
+};
+
+function switchWorkspaceTileView(viewKey) {
+  const target = EDU_VIEW_DOM[viewKey] ? viewKey : 'edu_home';
+  window._activeTileView = target;
+  if (target !== 'edu_settings' && target !== 'role_admin') {
+    localStorage.setItem('aisology_last_edu_tile', target);
+  }
+  Object.entries(EDU_VIEW_DOM).forEach(([k, domId]) => {
+    document.getElementById(domId)?.classList.toggle('hidden', k !== target);
+  });
+  document.querySelectorAll('.tile-nav-btn[data-tile-view]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-tile-view') === target);
+  });
+
+  if (target === 'edu_lessons') load300x8Schedule();
+  if (target === 'edu_settings' && STATE.phone) loadTelegramAlertSettingsUi();
+  if (target === 'edu_feed') loadCurrentAffairsFeed();
+  if (target === 'edu_mock') loadTestSeriesAndPyq();
+  if (target === 'edu_mains') loadMainsHistory();
+  if (target === 'edu_analytics' && STATE.phone) loadPsychometricStats();
+  if (target === 'edu_vault' && STATE.phone) loadRevisionDueQueue();
+  if ((target === 'edu_home' || target === 'edu_analytics' || target === 'edu_vault' || target === 'edu_doubts' || target === 'edu_scholarships') && STATE.phone) {
+    loadEduDashboard();
+  }
+}
+window.switchWorkspaceTileView = switchWorkspaceTileView;
+
+async function saveQuickSetup(useCoords, lat, lng) {
+  const fullName = document.getElementById('setupName')?.value?.trim() || '';
+  const pincode = (document.getElementById('hubPincode')?.value || '').replace(/\D/g, '').slice(0, 6);
+  const fullAddress = document.getElementById('setupFullAddress')?.value?.trim() || '';
+  const geminiKey = document.getElementById('setupGeminiKey')?.value?.trim() || '';
+  try {
+    invalidateCache('/api/family/hub');
+    const res = await api('/api/family/quick-setup', {
+      method: 'POST',
+      body: JSON.stringify({
+        phone: STATE.phone,
+        full_name: fullName || undefined,
+        pincode: pincode.length === 6 ? pincode : undefined,
+        latitude: useCoords ? lat : undefined,
+        longitude: useCoords ? lng : undefined,
+        full_address: useCoords ? undefined : (fullAddress || undefined),
+        hub_category: 'student',
+        gemini_api_key: geminiKey || undefined,
+      }),
+    });
+    STATE.data = res;
+    renderProfileState(res);
+    (window.suproToast || window.alert)('✅ Profile saved!');
+  } catch (e) { (window.suproToast || window.alert)(e.message); }
+}
+
+async function uploadWorkspacePhoto(inp) {
+  const file = inp?.files?.[0];
+  if (!file || !STATE.phone) return;
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('phone', STATE.phone);
+    const r = await fetch(`${API}/api/profile/photo`, { method: 'POST', body: fd });
+    const d = await r.json();
+    if (!r.ok || !d.avatar_url) throw new Error(d.error || 'Upload failed');
+    if (document.getElementById('uAvatar')) document.getElementById('uAvatar').src = d.avatar_url;
+    if (document.getElementById('railAvatar')) document.getElementById('railAvatar').src = d.avatar_url;
+    (window.suproToast || window.alert)('✅ Profile photo updated!');
+  } catch (e) { (window.suproToast || window.alert)(e.message); }
+}
+
+async function toggleAppPinLock(enabled) {
+  if (!STATE.phone) return;
+  localStorage.setItem('supro_pin_lock_enabled', enabled ? 'true' : 'false');
+  try {
+    await api('/api/auth/pin/lock', {
+      method: 'POST',
+      body: JSON.stringify({ phone: STATE.phone, pin_lock_enabled: Boolean(enabled) }),
+    });
+    if (document.getElementById('pinLockStatusText')) {
+      document.getElementById('pinLockStatusText').textContent = `App PIN Lock: ${enabled ? 'Enabled (ON)' : 'Disabled (OFF)'}`;
+    }
+    (window.suproToast || window.alert)(enabled ? '🔒 App PIN Lock enabled' : '🔓 App PIN Lock turned off');
+  } catch (e) { (window.suproToast || window.alert)(e.message); }
+}
+
+function openPinLockModal() {
+  sessionStorage.removeItem('aisology_pin_unlocked');
+  document.getElementById('pinLockUserMeta').textContent = `Username @${STATE.phone || 'User'} · Enter 4-digit App PIN to unlock.`;
+  document.getElementById('modalLockPinInput').value = '';
+  document.getElementById('modalLockMsg')?.classList.add('hidden');
+  document.getElementById('modalPinLock')?.classList.remove('hidden');
+  document.getElementById('modalLockPinInput')?.focus();
+}
+
+async function unlockWithAppPin() {
+  const pin = (document.getElementById('modalLockPinInput')?.value || '').replace(/\D/g, '');
+  const msgEl = document.getElementById('modalLockMsg');
+  if (pin.length !== 4) {
+    if (msgEl) { msgEl.textContent = 'Enter 4-digit PIN'; msgEl.classList.remove('hidden'); }
+    return;
+  }
+  try {
+    const res = await api('/api/auth/pin', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, pin }) });
+    sessionStorage.setItem('aisology_pin_unlocked', '1');
+    document.getElementById('modalPinLock')?.classList.add('hidden');
+    applyAuthenticatedSession(res, { skipPinLock: true, skipDrawerGate: true });
+  } catch (e) {
+    if (msgEl) { msgEl.textContent = e.message || 'Invalid PIN'; msgEl.classList.remove('hidden'); }
+  }
+}
+
+async function requestPinEditWhatsAppOtp() {
+  if (!STATE.phone) return;
+  try {
+    const res = await api('/api/auth/pin/otp/request', {
+      method: 'POST',
+      body: JSON.stringify({ phone: STATE.phone }),
+    });
+    document.getElementById('pinOtpVerifyBox')?.classList.remove('hidden');
+    document.getElementById('pinEditUnlockedBox')?.classList.add('hidden');
+    const link = document.getElementById('pinOtpWaLink');
+    if (link && res.wa_deep_link) { link.href = res.wa_deep_link; link.classList.remove('hidden'); }
+    document.getElementById('pinOtpStatusNote').textContent = res.otp_sent_direct
+      ? `✅ 6-digit OTP sent to WhatsApp (+91 ${STATE.phone}).`
+      : `📱 Enter 6-digit OTP or open WhatsApp (+91 63810 29380).`;
+  } catch (e) { (window.suproToast || window.alert)(e.message); }
+}
+
+async function verifyPinEditWhatsAppOtp() {
+  const otp = (document.getElementById('secWaOtpInput')?.value || '').replace(/\D/g, '');
+  if (otp.length !== 6) return (window.suproToast || window.alert)('Enter 6-digit WhatsApp OTP');
+  try {
+    const res = await api('/api/auth/pin/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({ phone: STATE.phone, otp }),
+    });
+    activePinSecurityTicket = res.security_ticket || '';
+    document.getElementById('pinOtpVerifyBox')?.classList.add('hidden');
+    document.getElementById('pinEditUnlockedBox')?.classList.remove('hidden');
+    document.getElementById('pinViewMetaBadge').textContent =
+      `Verified @${res.username || STATE.phone} · PIN: ${res.has_pin ? 'Configured' : 'Not Set'}`;
+  } catch (e) { (window.suproToast || window.alert)(e.message); }
+}
+
+async function saveNewPinWithOtpTicket() {
+  const new_pin = (document.getElementById('setupAppPin')?.value || '').replace(/\D/g, '');
+  const confirm_pin = (document.getElementById('setupAppPinConfirm')?.value || '').replace(/\D/g, '');
+  const lockEnabled = document.getElementById('togglePinLockChk')?.checked !== false;
+  if (new_pin.length !== 4 || new_pin !== confirm_pin) {
+    return (window.suproToast || window.alert)('Enter matching 4-digit new PINs');
+  }
+  try {
+    await api('/api/auth/pin/otp/update', {
+      method: 'POST',
+      body: JSON.stringify({
+        phone: STATE.phone,
+        security_ticket: activePinSecurityTicket,
+        new_pin,
+        confirm_pin,
+        pin_lock_enabled: lockEnabled,
+      }),
+    });
+    document.getElementById('setupAppPin').value = '';
+    document.getElementById('setupAppPinConfirm').value = '';
+    document.getElementById('pinEditUnlockedBox')?.classList.add('hidden');
+    activePinSecurityTicket = '';
+    (window.suproToast || window.alert)('✅ App PIN updated!');
+  } catch (e) { (window.suproToast || window.alert)(e.message); }
+}
+
+function pinAppGps() {
+  if (!navigator.geolocation) return (window.suproToast || window.alert)('GPS not available');
+  navigator.geolocation.getCurrentPosition(
+    (pos) => saveQuickSetup(true, pos.coords.latitude, pos.coords.longitude),
+    () => (window.suproToast || window.alert)('Location denied — enter 6-digit Pincode.')
+  );
+}
+
+async function loadScholarshipsCatalog() {
+  try {
+    const schol = await api('/api/student/scholarships', { cacheTtlMs: 300000 });
+    window._cachedCatalogScholarships = schol.scholarships || [];
+    window._renderScholarshipsWithState?.();
+  } catch {}
+}
+
+async function load300x8Schedule(dayOverride) {
+  try {
+    const track = document.getElementById('v2DayTrack')?.value || 'class_10';
+    const board = document.getElementById('v2DayBoard')?.value || 'TNSB';
+    const dayInputEl = document.getElementById('v2DayNum');
+    if (dayOverride !== undefined && dayInputEl) dayInputEl.value = String(dayOverride);
+    const day = Math.max(1, Math.min(365, Number(dayInputEl?.value || 1)));
+    const forceSkip = Boolean(document.getElementById('v5ForceSkipChk')?.checked);
+
+    const [res, calRes] = await Promise.all([
+      api(`/api/360/education/300x8?phone=${encodeURIComponent(STATE.phone || '')}&track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&day=${day}`, { cacheTtlMs: 20000 }),
+      api(`/api/edu/year-calendar?phone=${encodeURIComponent(STATE.phone || '')}&track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&start=${_calWindowStart}&count=30`, { cacheTtlMs: 20000 }).catch(() => null),
+    ]);
+
+    const reqHrs = Number(res.required_hours || 6);
+    const doneHrs = Number(res.hours_done_today ?? (res.completed_today || []).length);
+    const badge = document.getElementById('v2Day300Badge');
+    if (badge) badge.textContent = `Day ${res.day_number}/365 · Unlocked Day ${res.unlocked_day || 1} · ${doneHrs}/${reqHrs} Hrs`;
+
+    const calBox = document.getElementById('v5CalendarOverviewBox');
+    if (calBox && calRes && Array.isArray(calRes.days)) {
+      const cDay = res.calendar_day || {};
+      const holBanner = cDay.is_holiday
+        ? `<div class="list-row" style="margin-bottom:8px;border-color:rgba(245,158,11,0.5);background:rgba(245,158,11,0.08);cursor:default;">` +
+          `<div class="between" style="flex-wrap:wrap;gap:6px;"><strong>🎉 ${esc(cDay.festival_name || 'Holiday Light Study')}</strong><span class="badge amber">Light Day</span></div>` +
+          `<p style="margin:4px 0 0;">${esc(cDay.light_theme || 'Gentle revision day.')}</p></div>`
+        : '';
+      const dayButtons = calRes.days.map((d) => {
+        const locked = Boolean(d.locked) && !forceSkip;
+        const icon = d.completed ? '✅' : (d.is_active ? '▶️' : (locked ? '🔒' : '○'));
+        const bg = d.day_number === day ? 'background:var(--brand);color:#062319;border-color:var(--brand);font-weight:700;' : (locked ? 'opacity:0.55;' : '');
+        return `<button type="button" class="chip-btn" style="padding:4px 8px;font-size:11px;${bg}" onclick="selectCalendarDay(${Number(d.day_number)})">D${Number(d.day_number)} ${icon}</button>`;
+      }).join('');
+      const windowEnd = Math.min(365, _calWindowStart + 29);
+      calBox.innerHTML = `${holBanner}<div class="list-row" style="cursor:default;padding:10px 12px;">` +
+        `<div class="between" style="flex-wrap:wrap;gap:6px;margin-bottom:8px;">` +
+        `<span style="font-size:12px;font-weight:700;">📅 Days ${_calWindowStart}–${windowEnd} (${(calRes.completed_days || []).length}/365 Done)</span>` +
+        `<div class="row" style="gap:5px;"><button type="button" class="chip-btn" onclick="shiftCalendarWindow(-30)">◀ Prev</button><button type="button" class="chip-btn" onclick="shiftCalendarWindow(30)">Next ▶</button>` +
+        `${res.day_completed ? '<span class="badge ok">Day Done</span>' : `<button type="button" class="btn btn-wa" style="padding:4px 10px;font-size:11px;" onclick="completeAndUnlockDayUi('${esc(res.course_id)}', ${Number(res.day_number)})">🔓 Unlock Next</button>`}</div></div>` +
+        `<div class="row" style="gap:5px;flex-wrap:wrap;">${dayButtons}</div></div>`;
+    }
+
+    const doneSet = new Set((res.completed_today || []).map((c) => Number(c.session_number)));
+    const box = document.getElementById('v2Day300Box');
+    const isLockedView = Boolean(res.day_locked) && !forceSkip;
+    if (box) {
+      box.innerHTML = (res.sessions || []).map((s) => `
+        <div class="list-row" style="cursor:default;${isLockedView ? 'opacity:0.65;' : ''}">
+          <div class="between" style="gap:6px;flex-wrap:wrap;">
+            <h4>Hour ${esc(s.session_number)} (${esc(s.time_window || s.slot_time)}) • ${esc(s.subject)} — ${esc(s.mode)}</h4>
+            ${(s.completed || doneSet.has(Number(s.session_number)))
+              ? '<span class="badge ok">✓ Completed</span>'
+              : (isLockedView ? '<span class="badge info">🔒 Locked</span>' : `<button class="btn btn-soft" style="padding:4px 9px;font-size:11px;" onclick="complete300x8SessionUI('${esc(res.course_id)}', ${Number(res.day_number)}, ${Number(s.session_number)})">✓ Complete (+20 XP)</button>`)}
+          </div>
+          <p>${esc(s.topic_title)} — ${esc(s.micro_note)}</p>
+        </div>
+      `).join('');
+    }
+  } catch {}
+}
+window.load300x8Schedule = load300x8Schedule;
+
+function shiftCalendarWindow(delta) {
+  _calWindowStart = Math.max(1, Math.min(336, _calWindowStart + Number(delta || 0)));
+  load300x8Schedule();
+}
+window.shiftCalendarWindow = shiftCalendarWindow;
+
+function selectCalendarDay(d) {
+  const targetDay = Math.max(1, Math.min(365, Number(d || 1)));
+  _calWindowStart = Math.floor((targetDay - 1) / 30) * 30 + 1;
+  load300x8Schedule(targetDay);
+}
+window.selectCalendarDay = selectCalendarDay;
+
+async function completeAndUnlockDayUi(courseId, dayNumber) {
+  if (!STATE.phone) return (window.suproToast || window.alert)('Sign in first');
+  try {
+    invalidateCache('/api/360/education/300x8');
+    invalidateCache('/api/edu/year-calendar');
+    const forceSkip = Boolean(document.getElementById('v5ForceSkipChk')?.checked);
+    const res = await api('/api/edu/day/unlock-next', {
+      method: 'POST',
+      body: JSON.stringify({ phone: STATE.phone, course_id: courseId, day_number: dayNumber, force_instructor_skip: forceSkip }),
+    });
+    if (res.day_completed && res.unlocked_next) {
+      (window.suproToast || window.alert)(`🎉 Day ${res.day_number} Completed! Day ${res.unlocked_day} Unlocked!`);
+      selectCalendarDay(res.unlocked_day);
+    } else {
+      (window.suproToast || window.alert)(`Complete ${res.required_hours} hours today (${res.completed_hours}/${res.required_hours} done).`);
+    }
+  } catch (e) { (window.suproToast || window.alert)(e.message, true); }
+}
+window.completeAndUnlockDayUi = completeAndUnlockDayUi;
+
+async function complete300x8SessionUI(courseId, dayNumber, sessionNumber) {
+  if (!STATE.phone) return (window.suproToast || window.alert)('Sign in first');
+  try {
+    invalidateCache('/api/360/education/300x8');
+    invalidateCache('/api/edu/year-calendar');
+    const out = await api('/api/360/education/300x8/complete', {
+      method: 'POST',
+      body: JSON.stringify({ phone: STATE.phone, courseId, dayNumber, sessionNumber, scorePct: 95 }),
+    });
+    if (out?.day_completed && out?.unlocked_next) {
+      const dayEl = document.getElementById('v2DayNum');
+      if (dayEl) dayEl.value = String(out.unlocked_day);
+    }
+    load300x8Schedule();
+    loadExamHubSummary();
+  } catch (e) { (window.suproToast || window.alert)(e.message); }
+}
+
+async function loadExamHubSummary() {
+  if (!STATE.phone) return;
+  try {
+    const rep = await api(`/api/360/exam/report?phone=${encodeURIComponent(STATE.phone)}`, { cacheTtlMs: 30000 });
+    const p = rep.profile || {};
+    if (document.getElementById('examTrackBadge')) {
+      document.getElementById('examTrackBadge').textContent = `${p.school_board || 'TNSB'} • ${p.track?.label || p.academic_class || 'Class 10'} • ${p.tests_taken || 0} Tests`;
+    }
+    if (p.track?.key && document.getElementById('exLevelSel')) document.getElementById('exLevelSel').value = p.track.key;
+    if (p.school_board && document.getElementById('exBoardSel')) document.getElementById('exBoardSel').value = p.school_board;
+    if (document.getElementById('examReportRows')) {
+      document.getElementById('examReportRows').innerHTML = (rep.recent_tests || []).slice(0, 3).map((t) =>
+        `<div class="list-row" style="cursor:default;"><h4>📊 ${esc(t.test_title)} — Score ${esc(t.score)} (${esc(t.accuracy_percentage)}%)</h4><p>Right: ${esc(t.correct_count)} • Wrong: ${esc(t.wrong_count)}</p></div>`
+      ).join('') || '<p class="sub">No exam history yet.</p>';
+    }
+  } catch {}
+}
+
+async function enrollExamTrack() {
+  const track = document.getElementById('exLevelSel')?.value || 'class_10';
+  const board = document.getElementById('exBoardSel')?.value || 'TNSB';
+  invalidateCache('/api/edu/');
+  invalidateCache('/api/360/exam/');
+  const res = await api('/api/360/exam/enroll', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, track, board }) });
+  (window.suproToast || window.alert)(`✅ Enrolled: ${res.profile?.track?.label || track} (${res.profile?.school_board || board})`);
+  loadExamHubSummary();
+  loadEduDashboard();
+}
+
+async function loadDailyTutoCapsule() {
+  const box = document.getElementById('tutoLessonBox');
+  if (!box) return;
+  const r = await api(`/api/360/exam/lesson?phone=${encodeURIComponent(STATE.phone)}&track=${encodeURIComponent(document.getElementById('exLevelSel')?.value || 'class_10')}&board=${encodeURIComponent(document.getElementById('exBoardSel')?.value || 'TNSB')}`);
+  const l = r.lesson;
+  box.classList.remove('hidden');
+  box.innerHTML =
+    `<div class="between" style="flex-wrap:wrap;gap:6px;"><h4>📚 Day ${esc(l.day_number)}: ${esc(l.chapter_title)} (${esc(l.track_label)} • ${esc(l.school_board)})</h4>` +
+    `<button class="badge ok" style="cursor:pointer;" onclick="markTutoDayComplete('${esc(l.course_id)}',${Number(l.day_number)})">✅ Complete (+${esc(l.xp_reward)} XP)</button></div>` +
+    `<p style="margin-top:4px;white-space:pre-line;">${esc(l.summary_lines)}</p>`;
+}
+
+async function markTutoDayComplete(course_id, day_number) {
+  invalidateCache('/api/edu/');
+  const res = await api('/api/360/exam/lesson/complete', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, course_id, day_number }) });
+  (window.suproToast || window.alert)(`🎉 Day ${res.day_number} Completed! +${res.xp_earned} XP!`);
+  loadExamHubSummary();
+  loadEduDashboard();
+}
+
+async function checkMarksCutoff() {
+  const box = document.getElementById('cutResult');
+  const score = Number(document.getElementById('cutScore')?.value || 0);
+  if (!score) return (window.suproToast || window.alert)('Enter marks or cutoff');
+  const r = await api('/api/360/cutoff', {
+    method: 'POST',
+    body: JSON.stringify({
+      stream: document.getElementById('cutExam')?.value || 'tnea',
+      score,
+      community: document.getElementById('cutComm')?.value || 'BC',
+    }),
+  });
+  const ev = r.evaluation || {};
+  box.classList.remove('hidden');
+  box.innerHTML = `<h4>🎯 ${esc(ev.exam)} (${esc(ev.community)})</h4><p>${esc(ev.band_recommendation)}</p><p style="margin-top:4px;">${esc(ev.scholarships_hint)}</p>`;
+}
+
+async function loadQuiz() {
+  const el = document.getElementById('quizCard');
+  if (!el) return;
+  if (document.getElementById('quizStreakBadge')) {
+    document.getElementById('quizStreakBadge').textContent = `🔥 Streak: ${STATE.streak}`;
+  }
+  try {
+    const topic = document.getElementById('quizTopic')?.value || '';
+    const r = await api(`/api/360/quiz?topic=${encodeURIComponent(topic)}`);
+    const q = r.question;
+    if (!q) { el.innerHTML = 'No question available.'; return; }
+    const opts = q.options || {};
+    STATE.quizCorrect = String(q.correct_option || '').trim().toUpperCase();
+    STATE.quizExplanation = q.explanation_ta || q.explanation || '';
+    el.innerHTML = `<span class="badge info">${esc(q.subject)}</span><p style="margin:8px 0;font-size:13.5px;font-weight:600;">${esc(q.question_text_ta || q.question_text)}</p>` +
+      ['A', 'B', 'C', 'D'].filter((k) => opts[k]).map((k) =>
+        `<button class="btn btn-soft" style="width:100%;margin-top:5px;justify-content:flex-start;" onclick="checkQuiz('${k}')">${k}) ${esc(opts[k])}</button>`
+      ).join('') + `<div id="quizRes" style="margin-top:8px;font-size:12.5px;"></div>`;
+  } catch { el.innerHTML = 'Could not load quiz'; }
+}
+
+function checkQuiz(picked) {
+  const box = document.getElementById('quizRes');
+  if (!box) return;
+  if (picked === STATE.quizCorrect) {
+    STATE.streak += 1;
+    localStorage.setItem('supro_quiz_streak', String(STATE.streak));
+    if (document.getElementById('quizStreakBadge')) {
+      document.getElementById('quizStreakBadge').textContent = `🔥 Streak: ${STATE.streak}`;
+    }
+    box.innerHTML = `✅ <strong>Correct! (+15 XP)</strong> ${esc(STATE.quizExplanation)}`;
+    if (STATE.phone) {
+      api('/api/360/quiz/xp', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, xp: 15 }) })
+        .then(() => loadEduDashboard())
+        .catch(() => {});
+    }
+  } else {
+    box.innerHTML = `ℹ️ Correct Answer: <strong>${esc(STATE.quizCorrect)}</strong>. ${esc(STATE.quizExplanation)}`;
+  }
+}
+
+async function askStudentTutor() {
+  const q = document.getElementById('stuQuestion')?.value?.trim() || '';
+  const box = document.getElementById('stuAnswer');
+  if (!q || !box) return;
+  box.classList.remove('hidden');
+  box.textContent = 'Solving via AI Tutor...';
+  try {
+    const r = await api('/api/education/learn', {
+      method: 'POST',
+      body: JSON.stringify({ question: q, phone: STATE.phone, pincode: STATE.data?.geo?.pincode, district: STATE.data?.geo?.district }),
+    });
+    box.textContent = r.reply;
+    if (STATE.phone && r.reply) {
+      invalidateCache('/api/edu/dashboard');
+      api('/api/edu/doubts', {
+        method: 'POST',
+        body: JSON.stringify({
+          phone: STATE.phone,
+          subject: document.getElementById('cbtSubjectSel')?.value || 'Admissions / Study',
+          question_text: q,
+          ai_answer: r.reply,
+          provider: r.source || 'dual_ai',
+        }),
+      }).then(() => loadEduDashboard()).catch(() => {});
+    }
+  } catch (e) { box.textContent = e.message; }
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve) => {
+    if (!file) return resolve('');
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function onOmniFilePicked(inp) {
+  const file = inp.files?.[0];
+  if (!file) return;
+  const b64 = await fileToBase64(file);
+  STATE.omniAttach = { name: file.name, mime: file.type || 'image/jpeg', base64: b64, isPdf: file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf') };
+  document.getElementById('omniAttachLabel').textContent = `${STATE.omniAttach.isPdf ? '📄 PDF' : '📸 Photo'}: ${file.name}`;
+  document.getElementById('omniAttachRow').classList.remove('hidden');
+}
+
+function clearOmniAttach() {
+  STATE.omniAttach = null;
+  const f = document.getElementById('omniFile');
+  if (f) f.value = '';
+  document.getElementById('omniAttachRow')?.classList.add('hidden');
+}
+
+async function speakBotReply(idx) {
+  const text = STATE.botReplies[idx];
+  if (!text) return;
+  try {
+    const r = await api('/api/ai/tts', { method: 'POST', body: JSON.stringify({ text, lang: STATE.lang }) });
+    if (r.voiceUrl) {
+      const aud = new Audio(r.voiceUrl);
+      aud.play().catch(() => {});
+      return;
+    }
+  } catch {}
+  if (window.speechSynthesis) {
+    const u = new SpeechSynthesisUtterance(text.replace(/[*_`#]/g, ' '));
+    u.lang = /[\u0B80-\u0BFF]/.test(text) ? 'ta-IN' : 'en-IN';
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+}
+
+function startVoiceInput() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return (window.suproToast || window.alert)('Voice recognition is supported in Chrome / Edge.');
+  const rec = new SR();
+  rec.lang = STATE.lang === 'ta' ? 'ta-IN' : 'en-IN';
+  rec.onresult = (e) => {
+    const txt = e.results?.[0]?.[0]?.transcript || '';
+    if (txt) {
+      document.getElementById('chatInput').value = txt;
+      sendChat(txt);
+    }
+  };
+  rec.start();
+}
+
+async function sendChat(quickText) {
+  const inp = document.getElementById('chatInput');
+  const att = STATE.omniAttach;
+  const typed = (typeof quickText === 'string' ? quickText : inp?.value || '').trim();
+  const txt = typed || (att ? (att.isPdf ? 'Summarize & explain this textbook/admission PDF cleanly' : 'Solve this study question or admission sheet cleanly in Tamil + English') : '');
+  if (!txt && !att) return;
+  const box = document.getElementById('chatBox');
+  box.classList.remove('hidden');
+  box.innerHTML += `<div class="msg user">${att ? `[${att.isPdf ? '📄 PDF' : '📸 Photo'}: ${esc(att.name)}] ` : ''}${esc(txt)}</div>`;
+  if (typeof quickText !== 'string' && inp) inp.value = '';
+  clearOmniAttach();
+  box.scrollTop = box.scrollHeight;
+  try {
+    const payload = {
+      prompt: txt,
+      phone: STATE.phone,
+      active_hub: 'student',
+      pincode: STATE.data?.geo?.pincode,
+      district: STATE.data?.geo?.district,
+      channel: 'web',
+    };
+    if (att?.base64) {
+      if (att.isPdf) { payload.docBase64 = att.base64; payload.docMimeType = att.mime || 'application/pdf'; }
+      else { payload.imageBase64 = att.base64; payload.imageMimeType = att.mime || 'image/jpeg'; }
+    }
+    const r = await api('/api/ai', { method: 'POST', body: JSON.stringify(payload), timeoutMs: 25000 });
+    const replyText = r.reply || r.result || '';
+    const rIdx = STATE.botReplies.push(replyText) - 1;
+    box.innerHTML += `<div class="msg bot">${esc(replyText)}<div class="row" style="margin-top:6px;gap:6px;"><span style="font-size:10px;color:var(--muted);">⚡ ${esc(r.source || r.provider || 'ai_tutor')}</span><button class="badge" style="cursor:pointer;" onclick="speakBotReply(${rIdx})">🔊 Listen</button></div></div>`;
+    if (STATE.phone && replyText) {
+      invalidateCache('/api/edu/dashboard');
+      api('/api/edu/doubts', {
+        method: 'POST',
+        body: JSON.stringify({ phone: STATE.phone, subject: 'AISOLOGY AI', question_text: txt, ai_answer: replyText, provider: r.source || 'ai_tutor' }),
+      }).then(() => loadEduDashboard()).catch(() => {});
+    }
+  } catch (e) {
+    box.innerHTML += `<div class="msg bot">${esc(e.message)}</div>`;
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
+async function subscribeWebPush(requestPermissionIfNeeded) {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+  const btn = document.getElementById('btnPushNotify');
+  try {
+    const st = await api(`/api/auth/push/status?phone=${encodeURIComponent(STATE.phone || '')}`);
+    if (!st?.enabled || !st?.vapid_public_key) return;
+    if (Notification.permission === 'denied') { btn?.classList.add('hidden'); return; }
+    if (btn) {
+      btn.classList.remove('hidden');
+      btn.textContent = Notification.permission === 'granted' ? '🔔 Alerts Active ✓' : '🔔 Free Alerts';
+    }
+    if (Notification.permission !== 'granted') {
+      if (!requestPermissionIfNeeded) return;
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(st.vapid_public_key) });
+    }
+    if (sub) {
+      await api('/api/auth/push/subscribe', {
+        method: 'POST',
+        body: JSON.stringify({ phone: STATE.phone || '', subscription: sub.toJSON ? sub.toJSON() : sub }),
+      });
+      if (btn) btn.textContent = '🔔 Alerts Active ✓';
+    }
+  } catch {}
+}
+function syncPushIfGranted() { return subscribeWebPush(false); }
+function enableFreeWebPush() { return subscribeWebPush(true); }
+
+async function loadEduDashboard() {
+  if (!STATE.phone) return;
+  try {
+    const [res] = await Promise.all([
+      api(`/api/edu/dashboard?phone=${encodeURIComponent(STATE.phone)}`, { cacheTtlMs: 25000 }),
+      loadSpoonfeedMission(),
+    ]);
+    _eduDashCache = res;
+    renderEduDashboard(res);
+  } catch {}
+}
+window.loadEduDashboard = loadEduDashboard;
+
+function renderEduDashboard(d) {
+  if (!d) return;
+  const p = d.student || d.profile || {};
+  const todayMins = Number(p.today_minutes ?? 0);
+  const targetMins = Number(p.daily_target_minutes ?? 45);
+  const goalPct = Number(p.today_goal_pct ?? (targetMins > 0 ? Math.round((todayMins / targetMins) * 100) : 0));
+  const pctRank = Number(p.leaderboard_percentile ?? d.leaderboard_percentile ?? 50);
+
+  if (document.getElementById('eduHeroGreeting')) document.getElementById('eduHeroGreeting').textContent = `Welcome, ${p.full_name || STATE.data?.profile?.full_name || 'Learner'}`;
+  if (document.getElementById('eduTrackBadge')) document.getElementById('eduTrackBadge').textContent = `AISOLOGY · ${(p.exam_goal || p.academic_class || 'Class 10').toUpperCase()} (${p.school_board || 'TNSB'})`;
+  if (document.getElementById('eduDailyMinutesText')) document.getElementById('eduDailyMinutesText').textContent = `Today's Target: ${todayMins} / ${targetMins} mins (${goalPct}%)`;
+  if (document.getElementById('eduDailyGoalBar')) document.getElementById('eduDailyGoalBar').style.width = `${Math.max(4, Math.min(100, goalPct))}%`;
+  if (document.getElementById('eduStatStreak')) document.getElementById('eduStatStreak').textContent = `${p.current_streak || 0} Days`;
+  if (document.getElementById('eduStatXp')) document.getElementById('eduStatXp').textContent = `${p.total_xp || 100} XP`;
+  if (document.getElementById('eduStatAccuracy')) document.getElementById('eduStatAccuracy').textContent = `${p.avg_accuracy || p.avg_accuracy_pct || 0}%`;
+  if (document.getElementById('eduRankBadge')) document.getElementById('eduRankBadge').textContent = `Top ${Math.max(1, Math.round(100 - pctRank))}% Cohort · ${p.tests_taken || 0} Tests`;
+  if (document.getElementById('eduGoalMinsSel') && targetMins) document.getElementById('eduGoalMinsSel').value = String(targetMins);
+  if (document.getElementById('stuXpBadge')) document.getElementById('stuXpBadge').textContent = `🏆 ${p.total_xp || 100} XP`;
+  if (document.getElementById('stuProgressSummary')) {
+    document.getElementById('stuProgressSummary').textContent = `XP: ${p.total_xp || 100} • Tests: ${p.tests_taken || 0} • Avg Accuracy: ${p.avg_accuracy || 0}%`;
+  }
+
+  const nextL = d.next_lesson || {};
+  if (document.getElementById('eduNextLessonTitle')) document.getElementById('eduNextLessonTitle').textContent = `Day ${nextL.day_number || 1} · ${nextL.chapter_title || nextL.subject || 'Core Track'}`;
+  if (document.getElementById('eduNextLessonSub')) document.getElementById('eduNextLessonSub').textContent = `${nextL.topic_title || 'Structured 300×8 Daily Plan'} (${nextL.school_board || p.school_board || 'TNSB'})`;
+
+  const weakEl = document.getElementById('eduWeakTopicText');
+  if (weakEl) {
+    const ws = d.weakest_subject;
+    weakEl.textContent = ws?.subject_name ? `${ws.subject_name} (${ws.accuracy_pct || 0}% accuracy) — 5-Q boost ready` : 'Take a quick 5-Q diagnostic to find focus topics.';
+  }
+
+  const heatEl = document.getElementById('eduHeatmapGrid');
+  if (heatEl) {
+    heatEl.innerHTML = (d.activity_7d || []).map((cell) => {
+      const mins = Number(cell.minutes_spent ?? cell.minutes ?? 0);
+      const lbl = cell.label || String(cell.date || '').slice(5);
+      const cls = mins >= 30 ? 'done-2' : (mins > 0 ? 'done-1' : '');
+      return `<div class="heat-cell ${cls}"><span>${esc(lbl)}</span><strong>${mins}m</strong></div>`;
+    }).join('');
+  }
+
+  const mHtml = (d.subject_mastery || []).map((m) => {
+    const subj = m.subject_name || m.subject || 'General';
+    const pct = Number(m.accuracy_pct ?? m.mastery_pct ?? 0);
+    return `<div class="mastery-card"><div class="between"><strong>${esc(subj)}</strong><span class="badge ${pct >= 70 ? 'ok' : 'info'}">${pct}%</span></div><div class="mastery-track"><div class="mastery-fill" style="width:${Math.max(4, pct)}%;"></div></div><div class="between"><small class="sub">${m.attempted_count || 0} attempted</small><button type="button" class="chip-btn" style="padding:3px 8px;font-size:11px;" onclick="practiceSubject('${esc(subj)}')">Practice →</button></div></div>`;
+  }).join('') || '<p class="sub">Complete a mock test to track subject mastery.</p>';
+  if (document.getElementById('eduMasteryGrid')) document.getElementById('eduMasteryGrid').innerHTML = mHtml;
+  if (document.getElementById('eduAnalyticsMastery')) document.getElementById('eduAnalyticsMastery').innerHTML = mHtml;
+
+  const rtEl = document.getElementById('eduRecentTestsBox');
+  if (rtEl) {
+    rtEl.innerHTML = (d.recent_tests || []).map((t) =>
+      `<div class="list-row" style="cursor:default;"><div class="between"><h4>📝 ${esc(t.test_title)}</h4><span class="badge ok">${esc(t.accuracy_percentage)}% (${esc(t.score)} pts)</span></div><p>Correct: ${esc(t.correct_count)} · Wrong: ${esc(t.wrong_count)}</p></div>`
+    ).join('') || `<div class="list-row" style="cursor:pointer;" onclick="switchWorkspaceTileView('edu_mock');startInlineMockExam()"><h4>🚀 No mock tests yet</h4><p>Tap here to run a quick 5-question diagnostic &rarr;</p></div>`;
+  }
+
+  const dbEl = document.getElementById('eduDoubtsHistoryList');
+  if (dbEl) {
+    const doubtsList = d.doubts || d.recent_doubts || [];
+    dbEl.innerHTML = doubtsList.map((x) => {
+      const ans = String(x.ai_answer || x.answer_text || '');
+      return `<div class="list-row" style="cursor:default;"><div class="between"><h4>💬 ${esc(x.subject || 'AI Tutor')}</h4><small class="sub">${esc(String(x.created_at || '').slice(0, 10))}</small></div><p><strong>Q:</strong> ${esc((x.question_text || '').slice(0, 110))}</p><p style="margin-top:3px;"><strong>A:</strong> ${esc(ans.slice(0, 180))}${ans.length > 180 ? '...' : ''}</p></div>`;
+    }).join('') || '<p class="sub">Saved AI doubts appear here.</p>';
+  }
+
+  renderEduBookmarksList();
+  window._renderScholarshipsWithState?.();
+}
+
+function practiceWeakestSubject() {
+  practiceSubject(_eduDashCache?.weakest_subject?.subject_name || 'General');
+}
+window.practiceWeakestSubject = practiceWeakestSubject;
+
+function practiceSubject(subj) {
+  switchWorkspaceTileView('edu_mock');
+  const sel = document.getElementById('cbtSubjectSel');
+  if (sel) {
+    const match = Array.from(sel.options).find((o) => o.value.toLowerCase() === String(subj).toLowerCase());
+    if (match) sel.value = match.value;
+  }
+  startInlineMockExam();
+}
+window.practiceSubject = practiceSubject;
+
+async function logEduMinutesQuick(mins) {
+  if (!STATE.phone) return;
+  invalidateCache('/api/edu/dashboard');
+  await api('/api/edu/activity', {
+    method: 'POST',
+    body: JSON.stringify({ phone: STATE.phone, activity_type: 'study', minutes: mins || 15, xp: Math.max(10, Math.round((mins || 15) * 1.5)) }),
+  });
+  (window.suproToast || window.alert)(`✅ Logged +${mins || 15} mins!`);
+  loadEduDashboard();
+}
+window.logEduMinutesQuick = logEduMinutesQuick;
+
+async function saveEduGoalFromUi() {
+  if (!STATE.phone) return;
+  const mins = Number(document.getElementById('eduGoalMinsSel')?.value || 45);
+  invalidateCache('/api/edu/dashboard');
+  await api('/api/edu/goal', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, daily_target_minutes: mins }) });
+  (window.suproToast || window.alert)(`🎯 Daily goal updated to ${mins} mins!`);
+  loadEduDashboard();
+}
+window.saveEduGoalFromUi = saveEduGoalFromUi;
+
+function filterEduBookmarks(kind, btn) {
+  _eduBookmarkFilter = kind || 'all';
+  if (btn) {
+    btn.parentElement?.querySelectorAll('.chip-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  renderEduBookmarksList();
+}
+window.filterEduBookmarks = filterEduBookmarks;
+
+function renderEduBookmarksList() {
+  const box = document.getElementById('eduBookmarksList');
+  if (!box) return;
+  const items = (_eduDashCache?.bookmarks || []).filter((b) => _eduBookmarkFilter === 'all' || b.item_type === _eduBookmarkFilter);
+  box.innerHTML = items.map((b) => {
+    const bodyTxt = b.content_text || (typeof b.content_json === 'object' ? (b.content_json?.text || b.content_json?.explanation || '') : String(b.content_json || ''));
+    return `<div class="list-row" style="cursor:default;"><div class="between" style="gap:8px;flex-wrap:wrap;"><h4>${b.item_type === 'formula' ? '📐' : '🔖'} ${esc(b.title)} <span class="badge info">${esc(b.subject)}</span></h4><button type="button" class="chip-btn" style="padding:3px 9px;font-size:11px;" onclick="deleteEduBookmark('${esc(b.id)}')">🗑 Delete</button></div><p style="margin-top:4px;white-space:pre-wrap;">${esc(bodyTxt)}</p></div>`;
+  }).join('') || '<p class="sub">No saved items yet.</p>';
+}
+
+async function saveVaultNoteFromUi() {
+  if (!STATE.phone) return;
+  const subject = document.getElementById('vaultSubjectInp')?.value?.trim() || 'General';
+  const title = document.getElementById('vaultTitleInp')?.value?.trim() || '';
+  const content_text = document.getElementById('vaultNoteInp')?.value?.trim() || '';
+  if (!title || !content_text) return (window.suproToast || window.alert)('Enter both Title and Note', true);
+  invalidateCache('/api/edu/dashboard');
+  await api('/api/edu/bookmarks', {
+    method: 'POST',
+    body: JSON.stringify({ phone: STATE.phone, item_type: 'formula', item_ref_id: `formula_${Date.now()}`, subject, title, content_json: { text: content_text } }),
+  });
+  document.getElementById('vaultTitleInp').value = '';
+  document.getElementById('vaultNoteInp').value = '';
+  (window.suproToast || window.alert)('🔖 Saved to Vault!');
+  loadEduDashboard();
+}
+window.saveVaultNoteFromUi = saveVaultNoteFromUi;
+
+async function deleteEduBookmark(id) {
+  if (!STATE.phone || !id) return;
+  invalidateCache('/api/edu/dashboard');
+  await api(`/api/edu/bookmarks/${encodeURIComponent(id)}?phone=${encodeURIComponent(STATE.phone)}`, { method: 'DELETE' });
+  loadEduDashboard();
+}
+window.deleteEduBookmark = deleteEduBookmark;
+
+window._renderScholarshipsWithState = function () {
+  const box = document.getElementById('scholarshipsList');
+  if (!box) return;
+  const list = (_eduDashCache?.scholarships?.length ? _eduDashCache.scholarships : window._cachedCatalogScholarships) || [];
+  box.innerHTML = list.map((s) => {
+    const code = String(s.id || s.portal || s.name_en || s.name_ta).slice(0, 64);
+    const st = s.saved_status || '';
+    const nextSt = st === 'applied' ? 'remove' : 'applied';
+    return `<div class="list-row" style="cursor:default;"><div class="between" style="gap:8px;flex-wrap:wrap;">` +
+      `<div><h4>🏅 ${esc(s.name_ta)}</h4><p>${esc(s.name_en)} • ${esc(s.eligibility)}</p></div>` +
+      `<div class="row" style="gap:6px;"><a class="badge info" href="${esc(s.portal)}" target="_blank" rel="noopener">Portal ↗</a>` +
+      `<button type="button" class="badge ${st === 'applied' ? 'ok' : ''}" style="cursor:pointer;" onclick="toggleEduScholarship(${JSON.stringify(code)}, ${JSON.stringify(nextSt)})">${st === 'applied' ? '✅ Applied' : '🔖 Track'}</button></div></div></div>`;
+  }).join('') || '<p class="sub">Loading scholarships...</p>';
+};
+
+async function toggleEduScholarship(scholarship_code, status) {
+  if (!STATE.phone) return;
+  invalidateCache('/api/edu/dashboard');
+  await api('/api/edu/scholarships/toggle', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, scholarship_code, status }) });
+  loadEduDashboard();
+}
+window.toggleEduScholarship = toggleEduScholarship;
+
+async function startInlineMockExam() {
+  const box = document.getElementById('inlineCbtRunnerBox');
+  if (!box) return;
+  const track = document.getElementById('exLevelSel')?.value || 'class_10';
+  const board = document.getElementById('exBoardSel')?.value || 'TNSB';
+  const subject = document.getElementById('cbtSubjectSel')?.value || 'General';
+  const count = Number(document.getElementById('cbtCountSel')?.value || 5);
+  box.classList.remove('hidden');
+  box.innerHTML = '<p class="sub">Generating questions...</p>';
+  try {
+    const res = await api('/api/360/exam/mock/generate', {
+      method: 'POST',
+      body: JSON.stringify({ phone: STATE.phone, track, board, count, subject }),
+    });
+    const qs = res.questions || [];
+    if (!qs.length) { box.innerHTML = '<p class="sub">No questions available.</p>'; return; }
+    _cbtState = {
+      questions: qs, index: 0, answers: {}, subject, track,
+      positiveMark: Number(res.track?.marks_right || 4), negativeMark: Number(res.track?.marks_wrong || 1),
+      startedAt: Date.now(), qEnteredAt: Date.now(), qTimesMs: {}, changedFlags: {},
+    };
+    renderInlineCbtStep();
+  } catch (e) { box.innerHTML = `<p class="sub">${esc(e.message)}</p>`; }
+}
+window.startInlineMockExam = startInlineMockExam;
+
+function recordInlineCbtTime() {
+  const now = Date.now();
+  const idx = _cbtState.index;
+  if (idx !== undefined && _cbtState.qEnteredAt) {
+    _cbtState.qTimesMs[idx] = (_cbtState.qTimesMs[idx] || 0) + Math.max(200, now - _cbtState.qEnteredAt);
+  }
+  _cbtState.qEnteredAt = now;
+}
+window.recordInlineCbtTime = recordInlineCbtTime;
+
+function renderInlineCbtStep() {
+  const box = document.getElementById('inlineCbtRunnerBox');
+  const qs = _cbtState.questions || [];
+  const idx = _cbtState.index;
+  const q = qs[idx];
+  if (!box || !q) return;
+  const opts = q.options || {};
+  const picked = _cbtState.answers[idx] || '';
+  const pct = Math.round(((idx + 1) / qs.length) * 100);
+  box.innerHTML =
+    `<div class="between" style="flex-wrap:wrap;gap:6px;"><span class="badge ok">Q ${idx + 1} / ${qs.length} · ${esc(q.subject || _cbtState.subject)}</span>` +
+    `<button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="bookmarkCurrentCbtQuestion()">🔖 Bookmark</button></div>` +
+    `<div class="mastery-track" style="margin-top:8px;"><div class="mastery-fill" style="width:${pct}%;"></div></div>` +
+    `<p style="margin:12px 0;font-size:14.5px;font-weight:700;line-height:1.5;white-space:pre-line;">${esc(q.question_text_ta || q.question_text)}</p>` +
+    ['A', 'B', 'C', 'D'].filter((k) => opts[k]).map((k) =>
+      `<button type="button" class="cbt-opt ${picked === k ? 'selected' : ''}" onclick="pickInlineCbtAnswer('${k}')"><span class="key-badge">${k}</span><span>${esc(opts[k])}</span></button>`
+    ).join('') +
+    `<div class="between" style="margin-top:14px;"><button type="button" class="btn btn-soft" ${idx === 0 ? 'disabled' : ''} onclick="recordInlineCbtTime();_cbtState.index--;renderInlineCbtStep()">← Prev</button>` +
+    (idx + 1 < qs.length
+      ? `<button type="button" class="btn btn-blue" onclick="recordInlineCbtTime();_cbtState.index++;renderInlineCbtStep()">Next →</button>`
+      : `<button type="button" class="btn btn-wa" onclick="recordInlineCbtTime();submitInlineMockExam()">✅ Finish Exam</button>`) +
+    `</div>`;
+}
+window.renderInlineCbtStep = renderInlineCbtStep;
+
+function pickInlineCbtAnswer(k) {
+  if (_cbtState.answers[_cbtState.index] && _cbtState.answers[_cbtState.index] !== k) _cbtState.changedFlags[_cbtState.index] = true;
+  _cbtState.answers[_cbtState.index] = k;
+  renderInlineCbtStep();
+}
+window.pickInlineCbtAnswer = pickInlineCbtAnswer;
+
+async function bookmarkCurrentCbtQuestion() {
+  if (!STATE.phone) return;
+  const q = _cbtState.questions[_cbtState.index];
+  if (!q) return;
+  invalidateCache('/api/edu/dashboard');
+  const qTitle = q.question_text || q.question_text_ta || 'Question';
+  await api('/api/edu/bookmarks', {
+    method: 'POST',
+    body: JSON.stringify({
+      phone: STATE.phone, item_type: 'question', item_ref_id: String(q.id || `q_${_cbtState.index}`),
+      subject: q.subject || _cbtState.subject, title: qTitle.slice(0, 120),
+      content_json: { text: `${qTitle}\nAnswer: ${q.correct_option}\n${q.explanation || ''}`, correct_option: q.correct_option },
+    }),
+  });
+  (window.suproToast || window.alert)('🔖 Bookmarked!');
+  loadEduDashboard();
+}
+window.bookmarkCurrentCbtQuestion = bookmarkCurrentCbtQuestion;
+
+async function submitInlineMockExam() {
+  const box = document.getElementById('inlineCbtRunnerBox');
+  const qs = _cbtState.questions || [];
+  let correct = 0; let wrong = 0;
+  const detailedAnswers = [];
+  const reviewHtml = qs.map((q, idx) => {
+    const picked = _cbtState.answers[idx] || '';
+    const ans = String(q.correct_option || '').trim().toUpperCase();
+    const isOk = picked && picked === ans;
+    if (picked) { if (isOk) correct++; else wrong++; }
+    detailedAnswers.push({
+      question_id: String(q.id || `q_${idx}`), subject: q.subject || _cbtState.subject,
+      picked_option: picked, correct_option: ans, time_spent_ms: _cbtState.qTimesMs?.[idx] || 12000,
+      changed_answer: Boolean(_cbtState.changedFlags?.[idx]), question_text: q.question_text_ta || q.question_text,
+      explanation: q.explanation_ta || q.explanation || '', book_source_ref: q.book_source_ref || '',
+    });
+    return `<div class="list-row" style="cursor:default;"><div class="between"><strong>Q${idx + 1}. ${isOk ? '✅' : (picked ? '❌' : '⏭️')} ${esc((q.question_text_ta || q.question_text || '').slice(0, 110))}</strong><span class="badge ${isOk ? 'ok' : 'amber'}">Ans: ${esc(ans)}</span></div><p style="margin-top:4px;font-size:12px;">${esc(q.explanation_ta || q.explanation || '')}</p></div>`;
+  }).join('');
+  if (STATE.phone) {
+    invalidateCache('/api/edu/');
+    await api('/api/edu/test/submit-detailed', {
+      method: 'POST',
+      body: JSON.stringify({
+        phone: STATE.phone, test_title: _cbtState.seriesTitle || `${_cbtState.track} · ${_cbtState.subject}`,
+        track: _cbtState.track || 'class_10', subject: _cbtState.subject,
+        positive_mark: _cbtState.positiveMark, negative_mark: _cbtState.negativeMark,
+        complete_step: true, answers: detailedAnswers,
+      }),
+    }).catch(() => {});
+    loadEduDashboard();
+    loadExamHubSummary();
+  }
+  const acc = Math.round((correct / Math.max(1, qs.length)) * 100);
+  box.innerHTML = `<div class="between" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;"><h4 style="margin:0;">🏁 Score: ${correct}/${qs.length} (${acc}%)</h4><button type="button" class="btn btn-wa" style="padding:6px 12px;font-size:12px;" onclick="startInlineMockExam()">🔄 Retake</button></div>${reviewHtml}`;
+}
+window.submitInlineMockExam = submitInlineMockExam;
+
+async function loadSpoonfeedMission() {
+  if (!STATE.phone) return;
+  try {
+    const res = await api(`/api/edu/spoonfeed/today?phone=${encodeURIComponent(STATE.phone)}`, { cacheTtlMs: 25000 });
+    const m = res.mission;
+    if (!m) return;
+    const badge = document.getElementById('eduSpoonfeedPctBadge');
+    if (badge) badge.textContent = `${(m.completed_step_keys || []).length} / ${(m.steps || []).length} Done`;
+    const box = document.getElementById('eduSpoonfeedList');
+    if (box) {
+      box.innerHTML = (m.steps || []).map((st) =>
+        `<div class="list-row" style="cursor:default;margin-bottom:8px;border-color:${st.completed ? 'rgba(16,185,129,0.55)' : 'var(--line)'};"><div class="between" style="gap:8px;flex-wrap:wrap;"><div style="flex:1;min-width:200px;"><h4 style="margin:0;">${st.completed ? '✅' : `Step ${st.step_number}.`} ${esc(st.title)}</h4><p style="margin:3px 0 0;">${esc(st.subtitle)}</p></div><div class="row" style="gap:6px;"><button type="button" class="btn ${st.completed ? 'btn-soft' : 'btn-wa'}" style="padding:6px 11px;font-size:12px;" onclick="switchWorkspaceTileView('${esc(st.target_view)}')">${esc(st.cta_label)}</button>${!st.completed ? `<button type="button" class="chip-btn" style="padding:5px 9px;font-size:11px;" onclick="completeSpoonfeedStepUi('${esc(st.key)}')">✓ Done</button>` : ''}</div></div></div>`
+      ).join('');
+    }
+    const wp = m.today_writing_prompt;
+    if (document.getElementById('mainsDailyPromptCard') && wp) {
+      document.getElementById('mainsDailyPromptCard').innerHTML = `<span class="badge ok">${esc(wp.paper_code)} · ${esc(wp.max_marks)} Marks</span><p style="margin:6px 0 0;font-weight:700;">${esc(wp.prompt_en)}</p>`;
+    }
+  } catch {}
+}
+window.loadSpoonfeedMission = loadSpoonfeedMission;
+
+async function completeSpoonfeedStepUi(stepKey) {
+  if (!STATE.phone || !stepKey) return;
+  invalidateCache('/api/edu/');
+  await api('/api/edu/spoonfeed/complete', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, step_key: stepKey }) });
+  (window.suproToast || window.alert)(`✅ Step "${stepKey}" complete!`);
+  loadEduDashboard();
+}
+window.completeSpoonfeedStepUi = completeSpoonfeedStepUi;
+
+async function loadCurrentAffairsFeed() {
+  const box = document.getElementById('eduCurrentAffairsList');
+  if (!box) return;
+  try {
+    const track = _eduDashCache?.student?.exam_goal || 'class_10';
+    const scope = document.getElementById('caScopeSel')?.value || '';
+    const res = await api(`/api/edu/current-affairs?track=${encodeURIComponent(track)}&scope=${encodeURIComponent(scope)}`, { cacheTtlMs: 60000 });
+    box.innerHTML = (res.items || []).map((it) => {
+      const bits = (it.prelim_bits_json || []).map((b) => `<li>${esc(b)}</li>`).join('');
+      return `<div class="tile" style="margin-bottom:12px;"><div class="between" style="flex-wrap:wrap;gap:6px;"><span class="badge amber">${esc(it.category_tag)}</span><span class="badge info">${esc(it.feed_date?.slice(0, 10) || res.date)}</span></div><h4 style="margin:8px 0 3px;font-size:15.5px;">${esc(it.title_en)}</h4><ul style="margin:5px 0 0 18px;padding:0;line-height:1.55;">${bits}</ul></div>`;
+    }).join('') || '<p class="sub">No digests published today.</p>';
+  } catch (e) { box.innerHTML = `<p class="sub">${esc(e.message)}</p>`; }
+}
+window.loadCurrentAffairsFeed = loadCurrentAffairsFeed;
+
+async function loadTestSeriesAndPyq() {
+  const box = document.getElementById('eduTestSeriesBox');
+  if (!box) return;
+  try {
+    const track = _eduDashCache?.student?.exam_goal || 'class_10';
+    const res = await api(`/api/edu/test-series?track=${encodeURIComponent(track)}&phone=${encodeURIComponent(STATE.phone || '')}`, { cacheTtlMs: 60000 });
+    box.innerHTML = (res.series || []).map((ser) => {
+      const cards = (ser.items || []).map((it) =>
+        `<div class="list-row" style="cursor:default;margin-top:8px;"><div class="between" style="flex-wrap:wrap;gap:6px;"><div><h4 style="margin:0;">#${esc(it.test_number)} · ${esc(it.title_en)}</h4><p style="margin:2px 0 0;">${esc(it.syllabus_scope || '')}</p></div><button type="button" class="btn btn-wa" style="padding:6px 11px;font-size:12px;" onclick="startSeriesMock(${JSON.stringify(it.subject_filter || '')}, ${Number(it.question_count || 10)}, ${Number(it.positive_mark || 2)}, ${Number(it.negative_mark || 0.66)}, ${JSON.stringify(it.title_en)})">Start (${esc(it.question_count)} Qs) →</button></div></div>`
+      ).join('');
+      return `<div style="padding:12px;border-radius:14px;border:1px solid var(--line);margin-bottom:10px;"><div class="between"><strong>${esc(ser.title_en)}</strong><span class="badge ok">${esc(ser.series_type)}</span></div>${cards}</div>`;
+    }).join('') || '<p class="sub">No test series available.</p>';
+  } catch (e) { box.innerHTML = `<p class="sub">${esc(e.message)}</p>`; }
+}
+window.loadTestSeriesAndPyq = loadTestSeriesAndPyq;
+
+async function startSeriesMock(subjFilter, count, pos, neg, title) {
+  const box = document.getElementById('inlineCbtRunnerBox');
+  if (!box) return;
+  const track = _eduDashCache?.student?.exam_goal || document.getElementById('exLevelSel')?.value || 'class_10';
+  const board = _eduDashCache?.student?.school_board || document.getElementById('exBoardSel')?.value || 'TNSB';
+  box.classList.remove('hidden');
+  box.innerHTML = '<p class="sub">Loading series...</p>';
+  try {
+    const res = await api('/api/360/exam/mock/generate', {
+      method: 'POST',
+      body: JSON.stringify({ phone: STATE.phone, track, board, count: count || 10, subject: subjFilter || '' }),
+    });
+    _cbtState = {
+      questions: res.questions || [], index: 0, answers: {}, subject: subjFilter || 'General',
+      track, seriesTitle: title, positiveMark: pos || 2, negativeMark: neg || 0,
+      startedAt: Date.now(), qEnteredAt: Date.now(), qTimesMs: {}, changedFlags: {},
+    };
+    renderInlineCbtStep();
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) { box.innerHTML = `<p class="sub">${esc(e.message)}</p>`; }
+}
+window.startSeriesMock = startSeriesMock;
+
+async function loadPyqPracticeSet() {
+  const box = document.getElementById('inlineCbtRunnerBox');
+  if (!box) return;
+  const exam = document.getElementById('pyqExamSel')?.value || '';
+  const track = _eduDashCache?.student?.exam_goal || 'class_10';
+  box.classList.remove('hidden');
+  box.innerHTML = '<p class="sub">Loading PYQs...</p>';
+  try {
+    const res = await api(`/api/edu/pyq?exam=${encodeURIComponent(exam)}&track=${encodeURIComponent(track)}&count=5`, { cacheTtlMs: 60000 });
+    _cbtState = {
+      questions: res.questions || [], index: 0, answers: {}, subject: exam || 'PYQ Bank',
+      track, seriesTitle: `PYQ (${exam || 'Mixed'})`, positiveMark: 2, negativeMark: 0.66,
+      startedAt: Date.now(), qEnteredAt: Date.now(), qTimesMs: {}, changedFlags: {},
+    };
+    renderInlineCbtStep();
+  } catch (e) { box.innerHTML = `<p class="sub">${esc(e.message)}</p>`; }
+}
+window.loadPyqPracticeSet = loadPyqPracticeSet;
+
+async function loadPsychometricStats() {
+  const box = document.getElementById('eduPsychoStatsBox');
+  if (!box || !STATE.phone) return;
+  try {
+    const res = await api(`/api/edu/analytics/psychometric?phone=${encodeURIComponent(STATE.phone)}`, { cacheTtlMs: 25000 });
+    const s = res.summary || {};
+    box.innerHTML =
+      `<div class="goal-stat-row" style="margin-top:0;"><div class="goal-stat-pill"><small>⏱️ Avg Time / Q</small><strong>${esc(s.avg_seconds_per_question || 0)}s</strong></div>` +
+      `<div class="goal-stat-pill"><small>⚠️ Neg Marks Lost</small><strong style="color:#f87171;">-${esc(s.negative_marks_lost || 0)}</strong></div>` +
+      `<div class="goal-stat-pill"><small>🎯 Accuracy</small><strong>${esc(s.overall_accuracy_pct || 0)}%</strong></div></div>`;
+  } catch {}
+}
+window.loadPsychometricStats = loadPsychometricStats;
+
+async function onMainsCopyPicked(inp) {
+  const f = inp?.files?.[0];
+  if (!f) return;
+  _mainsImageMime = f.type || 'image/jpeg';
+  _mainsImageB64 = await fileToBase64(f);
+  if (document.getElementById('mainsPhotoName')) document.getElementById('mainsPhotoName').textContent = `📸 ${f.name}`;
+}
+window.onMainsCopyPicked = onMainsCopyPicked;
+
+async function submitMainsForEvaluation() {
+  if (!STATE.phone) return;
+  const question_text = document.getElementById('mainsQuestionInp')?.value?.trim() || '';
+  const max_marks = Number(document.getElementById('mainsMarksSel')?.value || 15);
+  const answer_text = document.getElementById('mainsAnswerText')?.value?.trim() || '';
+  const outBox = document.getElementById('mainsEvalOut');
+  if (!answer_text && !_mainsImageB64) return (window.suproToast || window.alert)('Enter answer or attach photo', true);
+  if (outBox) { outBox.classList.remove('hidden'); outBox.innerHTML = '<p class="sub">Evaluating...</p>'; }
+  try {
+    const res = await api('/api/edu/mains/evaluate', {
+      method: 'POST',
+      body: JSON.stringify({
+        phone: STATE.phone, track: _eduDashCache?.student?.exam_goal || 'class_10',
+        question_text, max_marks, answer_text, image_base64: _mainsImageB64, image_mime_type: _mainsImageMime,
+      }),
+    });
+    const sub = res.submission || {};
+    _mainsImageB64 = '';
+    if (document.getElementById('mainsPhotoName')) document.getElementById('mainsPhotoName').textContent = 'No photo attached';
+    if (outBox) outBox.innerHTML = `<h4>✅ ${esc(sub.score_awarded)} / ${esc(sub.max_marks)} Marks</h4><pre style="white-space:pre-wrap;font-family:inherit;font-size:12.5px;margin:6px 0;">${esc(sub.ai_feedback)}</pre>`;
+    loadMainsHistory();
+    loadSpoonfeedMission();
+  } catch (e) { if (outBox) outBox.innerHTML = `<p class="sub">${esc(e.message)}</p>`; }
+}
+window.submitMainsForEvaluation = submitMainsForEvaluation;
+
+async function loadMainsHistory() {
+  const box = document.getElementById('mainsHistoryList');
+  if (!box || !STATE.phone) return;
+  try {
+    const res = await api(`/api/edu/mains/history?phone=${encodeURIComponent(STATE.phone)}`, { cacheTtlMs: 30000 });
+    box.innerHTML = (res.submissions || []).map((s) =>
+      `<div class="list-row" style="cursor:default;"><div class="between"><h4>✍️ ${esc(s.paper_code)} — ${esc(s.score_awarded)}/${esc(s.max_marks)}</h4><small class="sub">${esc(String(s.created_at || '').slice(0, 10))}</small></div><p>${esc((s.question_text || '').slice(0, 110))}</p></div>`
+    ).join('') || '<p class="sub">No evaluated copies yet.</p>';
+  } catch {}
+}
+window.loadMainsHistory = loadMainsHistory;
+
+async function loadRevisionDueQueue() {
+  const box = document.getElementById('eduRevisionDueBox');
+  if (!box || !STATE.phone) return;
+  try {
+    const res = await api(`/api/edu/revision/due?phone=${encodeURIComponent(STATE.phone)}`);
+    box.innerHTML = (res.items || []).map((r) => `
+      <div class="list-row" style="cursor:default;">
+        <div class="between"><strong>🔁 ${esc(r.subject)} · ${esc(r.interval_days)}d</strong></div>
+        <p style="margin:6px 0;font-weight:700;">${esc(r.front_text)}</p>
+        <div class="row" style="margin-top:8px;gap:6px;">
+          <button type="button" class="chip-btn" style="padding:4px 10px;font-size:11.5px;" onclick="reviewRevisionCard('${esc(r.id)}','hard')">Hard</button>
+          <button type="button" class="chip-btn" style="padding:4px 10px;font-size:11.5px;" onclick="reviewRevisionCard('${esc(r.id)}','good')">Good</button>
+          <button type="button" class="btn btn-wa" style="padding:4px 10px;font-size:11.5px;" onclick="reviewRevisionCard('${esc(r.id)}','easy')">Easy</button>
+        </div>
+      </div>
+    `).join('') || '<p class="sub">Zero revision cards due right now.</p>';
+  } catch {}
+}
+window.loadRevisionDueQueue = loadRevisionDueQueue;
+
+async function reviewRevisionCard(revision_id, quality) {
+  if (!STATE.phone || !revision_id) return;
+  await api('/api/edu/revision/review', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, revision_id, quality }) });
+  loadRevisionDueQueue();
+  loadSpoonfeedMission();
+}
+window.reviewRevisionCard = reviewRevisionCard;
+
+async function loadTelegramAlertSettingsUi() {
+  if (!STATE.phone) return;
+  try {
+    const res = await api(`/api/edu/telegram-alerts?phone=${encodeURIComponent(STATE.phone)}`);
+    const badge = document.getElementById('tgAlertLinkBadge');
+    if (badge) {
+      badge.className = `badge ${res.telegram_linked ? 'ok' : 'amber'}`;
+      badge.textContent = res.telegram_linked ? `Linked (@${res.telegram_username || 'Telegram'})` : 'Not Linked';
+    }
+    const linkEl = document.getElementById('tgAlertConnectLink');
+    if (linkEl && res.connect_url) linkEl.href = res.connect_url;
+    if (document.getElementById('tgHourlyChk')) document.getElementById('tgHourlyChk').checked = res.settings?.tg_hourly_alerts !== false;
+    if (document.getElementById('tgDailyChk')) document.getElementById('tgDailyChk').checked = res.settings?.tg_daily_alerts !== false;
+  } catch {}
+}
+window.loadTelegramAlertSettingsUi = loadTelegramAlertSettingsUi;
+
+async function saveTelegramAlertSettingsUi() {
+  if (!STATE.phone) return;
+  const tg_hourly_alerts = Boolean(document.getElementById('tgHourlyChk')?.checked);
+  const tg_daily_alerts = Boolean(document.getElementById('tgDailyChk')?.checked);
+  await api('/api/edu/telegram-alerts', {
+    method: 'POST',
+    body: JSON.stringify({ phone: STATE.phone, tg_alerts_enabled: tg_hourly_alerts || tg_daily_alerts, tg_hourly_alerts, tg_daily_alerts }),
+  });
+  (window.suproToast || window.alert)('✅ Telegram alert settings saved');
+}
+window.saveTelegramAlertSettingsUi = saveTelegramAlertSettingsUi;
+
+async function testTelegramAlertUi() {
+  if (!STATE.phone) return;
+  const res = await api('/api/edu/telegram-alerts', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, test: true }) });
+  (window.suproToast || window.alert)(res.test?.sent ? '✅ Sent Telegram study reminder!' : 'Tap Connect @Aishleetech_bot first.');
+}
+window.testTelegramAlertUi = testTelegramAlertUi;
+
+async function pauseTelegramAlertsTodayUi() {
+  if (!STATE.phone) return;
+  await api('/api/edu/telegram-alerts', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, pause_today: true }) });
+  (window.suproToast || window.alert)('🔕 Study alerts paused for today');
+  loadTelegramAlertSettingsUi();
+}
+window.pauseTelegramAlertsTodayUi = pauseTelegramAlertsTodayUi;
+
+(async function boot() {
+  renderQuickPrompts();
+  if ('serviceWorker' in navigator) {
+    const swPath = window.location.pathname.startsWith('/app') ? '/app/sw.js' : '/sw.js';
+    navigator.serviceWorker.register(swPath).catch(() => {});
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const magicToken = params.get('token');
+  if (magicToken) {
+    try {
+      const payload = await api(`/api/auth/magic?token=${encodeURIComponent(magicToken)}`);
+      applyAuthenticatedSession(payload);
+      return;
+    } catch (e) { showLoginMsg(e.message, true); }
+  }
+
+  if (STATE.token && STATE.phone) {
+    try {
+      const me = await api('/api/auth/me');
+      if (me.authenticated) {
+        applyAuthenticatedSession(me, { requirePinLock: true });
+        return;
+      }
+    } catch {}
+  }
+
+  if (STATE.phone && document.getElementById('loginPhone')) {
+    document.getElementById('loginPhone').value = STATE.phone;
+  }
+  if (window.location.pathname.startsWith('/app') || params.get('unlock') === '1') {
+    window.openAuthDrawer?.('Sign in with WhatsApp OTP or 4-digit PIN.');
+  }
+})();
+
+window.toggleTheme = toggleTheme;
+window.toggleLang = toggleLang;
+window.toggleSetup = toggleSetup;
+window.openModal = openModal;
+window.closeModal = closeModal;
+window.startWhatsAppLogin = startWhatsAppLogin;
+window.verifyOtpLogin = verifyOtpLogin;
+window.verifyPinLogin = verifyPinLogin;
+window.pinLoginGps = pinLoginGps;
+window.logoutSession = logoutSession;
+window.uploadWorkspacePhoto = uploadWorkspacePhoto;
+window.toggleAppPinLock = toggleAppPinLock;
+window.openPinLockModal = openPinLockModal;
+window.unlockWithAppPin = unlockWithAppPin;
+window.requestPinEditWhatsAppOtp = requestPinEditWhatsAppOtp;
+window.verifyPinEditWhatsAppOtp = verifyPinEditWhatsAppOtp;
+window.saveNewPinWithOtpTicket = saveNewPinWithOtpTicket;
+window.pinAppGps = pinAppGps;
+window.saveQuickSetup = saveQuickSetup;
+window.enrollExamTrack = enrollExamTrack;
+window.loadDailyTutoCapsule = loadDailyTutoCapsule;
+window.markTutoDayComplete = markTutoDayComplete;
+window.checkMarksCutoff = checkMarksCutoff;
+window.loadQuiz = loadQuiz;
+window.checkQuiz = checkQuiz;
+window.askStudentTutor = askStudentTutor;
+window.onOmniFilePicked = onOmniFilePicked;
+window.clearOmniAttach = clearOmniAttach;
+window.speakBotReply = speakBotReply;
+window.startVoiceInput = startVoiceInput;
+window.sendChat = sendChat;
+window.enableFreeWebPush = enableFreeWebPush;

@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 const BOOTSTRAP_ADMIN_PHONES = [
   '6381029380', '916381029380', '6381029380', '916381029380'
 ]
-const BOOTSTRAP_ADMIN_EMAILS = ['aishleetechnology@gmail.com']
+const BOOTSTRAP_ADMIN_EMAILS = ['admin@aisology.win', 'aishleetechnology@gmail.com']
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -13,7 +13,11 @@ export async function middleware(request: NextRequest) {
   // Handle CORS for /api/auth/
   if (request.nextUrl.pathname.startsWith('/api/auth/')) {
     const origin = request.headers.get('origin') ?? ''
-    const isAllowedOrigin = origin === 'https://thamizhan.vercel.app' || origin.startsWith('http://localhost')
+    const isAllowedOrigin =
+      origin === 'https://aisology.win' ||
+      origin === 'https://www.aisology.win' ||
+      origin === 'https://crm.aisology.win' ||
+      origin.startsWith('http://localhost')
     
     if (request.method === 'OPTIONS') {
       return new NextResponse(null, {
@@ -166,8 +170,8 @@ function extractJwtPayload(token: string): any {
       url.pathname = `/join/${encodeURIComponent(inviteToken)}`
       url.search = ''
     } else {
-      // Resolve role from profiles DB
-      let defaultModule = '/rideo'
+      // Resolve educational role from profiles DB
+      let defaultModule = '/tuto'
       try {
         const rawPhone = user.phone || user.email || user.user_metadata?.phone || ''
         const cleanPhone = rawPhone.replace(/\D/g, '').slice(-10)
@@ -202,43 +206,17 @@ function extractJwtPayload(token: string): any {
         ].some(id => userText.includes(id.toLowerCase()))
 
         const isAdmin = role === 'admin' || isBootstrapAdmin
-        const hasExplicitNonDriverCat = Boolean(
-          category && !['traveller', 'user', 'driver', 'driver partner'].includes(category)
-        )
-        let isDriver = !hasExplicitNonDriverCat && (role.includes('driver') || category.includes('driver'))
-
-        if (!isDriver && !hasExplicitNonDriverCat && (user.phone || user.email)) {
-          const rawPhone = user.phone || user.email || ''
-          const cleanPhone = rawPhone.replace(/\D/g, '').slice(-10)
-          if (cleanPhone) {
-            const { data: driverData } = await supabase
-              .from('drivers')
-              .select('id')
-              .or(`user_id.eq.${user.id},phone.ilike.%${cleanPhone}%,mobile_number.ilike.%${cleanPhone}%,whatsapp_number.ilike.%${cleanPhone}%`)
-              .limit(1)
-              .maybeSingle()
-            
-            if (driverData) {
-              isDriver = true;
-            }
-          }
-        }
 
         if (isAdmin) {
           defaultModule = '/admin/tuto'
-        } else if (isDriver) {
-          defaultModule = '/drivo'
+        } else if (role === 'counselor' || category.includes('counsel')) {
+          defaultModule = '/admissions'
         } else {
-          const routeMap: Record<string, string> = {
-            Traveller: '/rideo', Driver: '/drivo', 'Driver Partner': '/drivo', Farmer: '/rento',
-            Shopper: '/dealo', Student: '/teacho', Teacher: '/teacho',
-            Financier: '/moneyo', JobSeeker: '/teacho', Tourist: '/touro',
-            Group: '/groupo', 'Group Member': '/groupo', group: '/groupo'
-          }
-          defaultModule = profileData?.default_module
-            || routeMap[rawCategory]
-            || routeMap[category]
-            || '/rideo'
+          const saved = String(profileData?.default_module || '').trim()
+          const allowedModules = ['/dashboard', '/tuto', '/admissions', '/sia', '/ai-assistant', '/profile', '/testo']
+          defaultModule = allowedModules.some((m) => saved === m || saved.startsWith(`${m}/`))
+            ? saved
+            : '/tuto'
         }
       } catch (err) {
         console.error('Middleware profile fetch error:', err)
@@ -253,12 +231,8 @@ function extractJwtPayload(token: string): any {
 
   // ── Protect pages that require auth ────────────────────────────────────────
   const protectedPaths = [
-    '/dashboard', '/inbox', '/contacts', '/pipelines', '/broadcasts',
-    '/automations', '/flows', '/settings', '/drivo',
-    '/admin', '/profile', '/wallet',
-    '/rideo', '/moneyo', '/mandi', '/agro', '/rento', '/dealo',
-    '/touro', '/tasko', '/gameo', '/tvo', '/tradeo', '/toolso',
-    '/ai-assistant', '/teacho', '/testo', '/groupo',
+    '/dashboard', '/tuto', '/teacho', '/testo', '/admissions', '/sia', '/ai-assistant',
+    '/admin', '/profile', '/settings',
   ]
   const isProtectedPath = protectedPaths.some(path =>
     request.nextUrl.pathname.startsWith(path)

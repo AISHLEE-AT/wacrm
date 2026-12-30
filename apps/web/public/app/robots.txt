@@ -1,0 +1,39 @@
+# Robots.txt for AISOLOGY (aisology.win) — The Study of Superintelligence
+User-agent: *
+Allow: /
+Allow: /testo/
+Allow: /download/
+Allow: /privacy/
+Allow: /terms/
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /.well-known/assetlinks.json
+Disallow: /api/auth/
+Disallow: /api/admin/
+
+# Explicit AI Search & Scholarly Discovery Crawlers
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://aisology.win/sitemap.xml

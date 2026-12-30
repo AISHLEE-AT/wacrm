@@ -48,7 +48,8 @@ export function buildAishleeIframeUrl(
     ...extra,
   });
 
-  let url = `https://thamizhan.vercel.app/${cleanModule}?${params.toString()}`;
+  const baseUrl = (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_AISHLEE_URL) || 'https://aisology.win';
+  let url = `${baseUrl}/${cleanModule}?${params.toString()}`;
 
   return url;
 }

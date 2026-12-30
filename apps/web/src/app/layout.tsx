@@ -20,17 +20,52 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://aisology.win"),
   title: {
-    default: "SuprO",
-    template: "%s — SuprO",
+    default: "AISOLOGY — The Study of Superintelligence",
+    template: "%s — AISOLOGY",
   },
-  description: "for Local Needs",
+  description:
+    "AISOLOGY (aisology.win) — The Study of Superintelligence. A formal, scholarly AI educational platform offering structured 300×8 daily lessons, timed CBT mock exams (Samacheer Class 1–12, TNPSC Group 1–4, NEET & JEE), multimodal AI doubt solving, subject mastery analytics, and a revision vault.",
+  keywords: [
+    "AISOLOGY",
+    "aisology.win",
+    "The Study of Superintelligence",
+    "educational platform",
+    "AI study platform",
+    "300x8 structured lessons",
+    "TNPSC Group 4 mock test",
+    "NEET Tamil Nadu preparation",
+    "Samacheer Kalvi Class 10 12",
+    "TNEA cutoff calculator",
+    "revision formula vault",
+  ],
   robots: {
-    index: false,
-    follow: false,
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+    },
+  },
+  openGraph: {
+    type: "website",
+    url: "https://aisology.win",
+    siteName: "AISOLOGY — The Study of Superintelligence",
+    title: "AISOLOGY — The Study of Superintelligence",
+    description:
+      "A formal, scholarly AI educational platform for 300×8 structured study, timed CBT mock exams, bilingual AI doubt solving, and subject mastery.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "AISOLOGY — The Study of Superintelligence",
+    description:
+      "A scholarly AI educational platform for structured daily lessons, timed CBT mock exams, and subject mastery.",
   },
   icons: {
-    icon: [{ url: "/supro-logo-ai.jpg" }],
+    icon: [{ url: "https://cdn.aisology.win/logo.png" }],
   },
   formatDetection: {
     email: false,

@@ -31,10 +31,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid 10-digit phone number' }, { status: 400 })
     }
 
-    // 0. Primary: Forward OTP verification to OCI Production Backend (https://mysupro.duckdns.org/api/auth/otp/verify)
+    // 0. Primary: Forward OTP verification to OCI Production Backend (https://api.aisology.win/api/auth/otp/verify)
     //    so profiles.last_whatsapp_inbound_at and conversations.last_message_at are updated in OCI PostgreSQL.
     try {
-      const ociVerifyRes = await fetch('https://mysupro.duckdns.org/api/auth/otp/verify', {
+      const ociVerifyRes = await fetch('https://api.aisology.win/api/auth/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone: cleanPhone, otp, fullName, category, pin }),
@@ -90,9 +90,9 @@ export async function POST(request: Request) {
       }
       isOtpValid = true
     } else {
-      // Fallback: Check OCI PostgreSQL backend at https://mysupro.duckdns.org/api/auth/check-otp
+      // Fallback: Check OCI PostgreSQL backend at https://api.aisology.win/api/auth/check-otp
       try {
-        const ociRes = await fetch('https://mysupro.duckdns.org/api/auth/check-otp', {
+        const ociRes = await fetch('https://api.aisology.win/api/auth/check-otp', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone: cleanPhone, otp }),
@@ -196,26 +196,16 @@ export async function POST(request: Request) {
 
     const userId = authResult.data.user.id
 
-    // Check if phone matches any registered driver partner
-    const { data: driverMatch } = await admin
-      .from('drivers')
-      .select('id')
-      .or(`phone.ilike.%${cleanPhone}%,mobile_number.ilike.%${cleanPhone}%,whatsapp_number.ilike.%${cleanPhone}%`)
-      .limit(1)
-      .maybeSingle()
-
     const isAdminUser = checkIsAdmin(cleanPhone, existingProfile || undefined)
 
-    const isDriverPartner = !isAdminUser && (
-      !!driverMatch || 
-      (existingProfile as any)?.role?.toLowerCase().includes('driver') || 
-      (existingProfile as any)?.main_category?.toLowerCase().includes('driver') ||
-      category?.toLowerCase().includes('driver')
-    );
+    const EDU_PREFIXES = ['/dashboard', '/tuto', '/admissions', '/sia', '/ai-assistant', '/profile', '/admin']
+    const prevMod = String((existingProfile as any)?.default_module || '').trim()
+    const normalizedPrevMod = EDU_PREFIXES.some((p) => prevMod === p || prevMod.startsWith(`${p}/`)) ? prevMod : '/tuto'
 
-    const resolvedRole = isAdminUser ? 'admin' : (isDriverPartner ? 'driver' : (existingProfile?.role || 'user'))
-    const finalCategory = isAdminUser ? 'Admin' : (isDriverPartner ? 'Driver' : (isExistingUser ? ((existingProfile as any)?.main_category || 'Traveller') : (category || 'Traveller')))
-    const defaultModule = isAdminUser ? ((existingProfile as any)?.default_module || '/drivo') : (isDriverPartner ? '/drivo' : ((existingProfile as any)?.default_module || '/rideo'))
+    const resolvedRole = isAdminUser ? 'admin' : (['parent', 'educator', 'counselor', 'student'].includes(String(existingProfile?.role || '').toLowerCase()) ? existingProfile!.role : 'student')
+    const rawCat = isExistingUser ? String((existingProfile as any)?.main_category || '') : String(category || '')
+    const finalCategory = isAdminUser ? 'Admin' : (['Student', 'Parent', 'Teacher', 'Counselor'].includes(rawCat) ? rawCat : 'Student')
+    const defaultModule = isAdminUser ? '/admin/tuto' : normalizedPrevMod
 
     // 5. SAFE UPSERT — always targets the canonical existing profile ID
     const canonicalProfileId = existingProfile?.id || userId
@@ -227,14 +217,9 @@ export async function POST(request: Request) {
       full_name: isExistingUser ? (existingProfile?.full_name || `User ${cleanPhone.slice(-4)}`) : (fullName || `User ${cleanPhone.slice(-4)}`),
       role: resolvedRole,
       main_category: finalCategory,
-      default_module: isDriverPartner ? '/drivo' : ((existingProfile as any)?.default_module || '/rideo'),
+      default_module: defaultModule,
       updated_at: new Date().toISOString(),
       last_whatsapp_inbound_at: new Date().toISOString(),
-    }
-
-    if (driverMatch) {
-      // Link driver record to user_id
-      await admin.from('drivers').update({ user_id: canonicalProfileId }).eq('id', driverMatch.id)
     }
 
     // Save PIN hash only if provided (new user setup or PIN change)
@@ -286,8 +271,8 @@ export async function POST(request: Request) {
         role: resolvedRole,
         category: finalCategory,
       },
-      redirectUrl: defaultModule || (isAdminUser ? '/admin/tuto' : (isDriverPartner ? '/drivo' : '/rideo')),
-      redirect_to: defaultModule || (isAdminUser ? '/admin/tuto' : (isDriverPartner ? '/drivo' : '/rideo')),
+      redirectUrl: defaultModule || (isAdminUser ? '/admin/tuto' : '/tuto'),
+      redirect_to: defaultModule || (isAdminUser ? '/admin/tuto' : '/tuto'),
     })
 
     // Set session cookie

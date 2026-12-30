@@ -1,62 +1,68 @@
 'use client';
+import { toast } from 'sonner';
 
 import React, { useState, useRef } from 'react';
-import { Mic, Image as ImageIcon, Send, Share2, Loader2, Play } from 'lucide-react';
-import html2canvas from 'html2canvas';
+import { Mic, Send, Loader2, Sparkles, UploadCloud, CheckCircle2 } from 'lucide-react';
 
-export default function NativeAIAssistant() {
-  const [activeTab, setActiveTab] = useState<'kural' | 'status'>('kural');
+export default function StudyAiAssistantPage() {
+  const [activeTab, setActiveTab] = useState<'snap_solve' | 'kural'>('snap_solve');
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState('');
-  
-  // StatusO state
-  const [statusPrompt, setStatusPrompt] = useState('');
-  const statusRef = useRef<HTMLDivElement>(null);
 
-  // Kural AI State
+  const [solvePrompt, setSolvePrompt] = useState('');
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [segmentCount, setSegmentCount] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [isRecording, setIsRecording] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
 
-  // Helpers for StatusO
-  const generateStatus = async () => {
-    if (!statusPrompt) return;
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setSelectedImage(reader.result as string);
+        setSegmentCount(null);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const executeSnapAndSolve = async () => {
+    if (!selectedImage && !solvePrompt) return;
     setLoading(true);
     setResponse('');
+    setSegmentCount(null);
     try {
+      const base64Data = selectedImage ? selectedImage.split(',')[1] : undefined;
+      const mimeType = selectedImage ? selectedImage.split(';')[0].replace('data:', '') : undefined;
+
       const res = await fetch('/api/ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: statusPrompt, type: 'status_quote' })
+        body: JSON.stringify({
+          prompt: solvePrompt || 'Explain this textbook page or study question step-by-step.',
+          type: 'snap_and_solve',
+          base64Image: base64Data,
+          imageMimeType: mimeType,
+        }),
       });
       const data = await res.json();
       if (data.result) {
         setResponse(data.result);
+        if (data.segments?.count) setSegmentCount(data.segments.count);
+      } else if (data.error) {
+        toast(data.error);
       }
-    } catch (e) {
-      console.error(e);
-      alert('Failed to generate status');
+    } catch {
+      toast('Could not analyze textbook photo.');
     } finally {
       setLoading(false);
     }
   };
 
-  const downloadStatus = async () => {
-    if (statusRef.current) {
-      try {
-        const canvas = await html2canvas(statusRef.current, { scale: 2, backgroundColor: '#020617' });
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-        const link = document.createElement('a');
-        link.download = 'SuprO_Status.jpg';
-        link.href = dataUrl;
-        link.click();
-      } catch (err) {
-        console.error("Failed to capture image", err);
-      }
-    }
-  };
-
-  // Helpers for Kural AI (Voice)
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -65,9 +71,7 @@ export default function NativeAIAssistant() {
       audioChunksRef.current = [];
 
       mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
+        if (event.data.size > 0) audioChunksRef.current.push(event.data);
       };
 
       mediaRecorder.onstop = async () => {
@@ -83,12 +87,12 @@ export default function NativeAIAssistant() {
               const res = await fetch('/api/ai', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ prompt: '', base64Audio: base64Data })
+                body: JSON.stringify({ prompt: '', base64Audio: base64Data }),
               });
               const data = await res.json();
               if (data.result) setResponse(data.result);
-            } catch (err) {
-              console.error(err);
+            } catch {
+              toast('Failed to process audio question.');
             } finally {
               setLoading(false);
             }
@@ -98,151 +102,120 @@ export default function NativeAIAssistant() {
 
       mediaRecorder.start();
       setIsRecording(true);
-    } catch (err) {
-      console.error("Failed to get audio permissions", err);
-      alert("Microphone permission denied.");
+    } catch {
+      toast('Microphone permission denied.');
     }
   };
 
   const stopRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop();
-      mediaRecorderRef.current.stream.getTracks().forEach(t => t.stop());
+      mediaRecorderRef.current.stream.getTracks().forEach((t) => t.stop());
       setIsRecording(false);
     }
   };
 
   return (
-    <div className="flex flex-col w-full h-[calc(100vh-5rem)] rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 p-6 space-y-6">
-      
-      {/* Header */}
-      <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
-        <span className="text-2xl p-2 bg-indigo-500/10 text-indigo-400 rounded-xl border border-indigo-500/20">🤖</span>
+    <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 rounded-2xl border border-border bg-card">
+      <div className="flex items-center justify-between border-b border-border pb-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-            Native AI Hub <span className="text-xs bg-indigo-500/20 text-indigo-300 font-normal px-2 py-0.5 rounded-full border border-indigo-500/30">SuprO Web</span>
+          <h1 className="text-xl font-black text-foreground flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-emerald-400" />
+            <span>Snap &amp; Solve + Voice Study Lab</span>
           </h1>
-          <p className="text-sm text-slate-400">Voice-powered Kural AI and StatusO generation.</p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Upload textbook photos or ask voice questions for instant step-by-step academic solutions.
+          </p>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex space-x-2">
+      <div className="flex gap-2">
         <button
+          type="button"
+          onClick={() => { setActiveTab('snap_solve'); setResponse(''); }}
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
+            activeTab === 'snap_solve' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          <Sparkles size={15} /> Snap &amp; Solve Photo
+        </button>
+        <button
+          type="button"
           onClick={() => { setActiveTab('kural'); setResponse(''); }}
-          className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${
-            activeTab === 'kural' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
+            activeTab === 'kural' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'
           }`}
         >
-          <Mic size={18} /> Kural AI (Voice)
-        </button>
-        <button
-          onClick={() => { setActiveTab('status'); setResponse(''); }}
-          className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${
-            activeTab === 'status' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-          }`}
-        >
-          <ImageIcon size={18} /> StatusO (WhatsApp)
+          <Mic size={15} /> Voice Doubt Solver
         </button>
       </div>
 
-      {/* Content Area */}
-      <div className="flex-1 overflow-y-auto space-y-6">
-        
-        {/* Kural AI Tab */}
-        {activeTab === 'kural' && (
-          <div className="flex flex-col items-center justify-center space-y-6 pt-10">
-            <div className="text-center space-y-2">
-              <h2 className="text-xl font-semibold text-white">Ask anything in Tamil or English</h2>
-              <p className="text-slate-400">Click and speak to use voice commands natively in the web app.</p>
-            </div>
-            
+      {activeTab === 'snap_solve' && (
+        <div className="space-y-4">
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            className="border-2 border-dashed border-border hover:border-primary rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition bg-background/40"
+          >
+            <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
+            {selectedImage ? (
+              <img src={selectedImage} alt="Textbook upload" className="max-h-56 rounded-xl object-contain border border-border" />
+            ) : (
+              <div className="flex flex-col items-center text-muted-foreground gap-2 py-4">
+                <UploadCloud size={28} />
+                <span className="text-xs font-semibold">Click to upload Maths, Science, or Question Paper photo</span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={solvePrompt}
+              onChange={(e) => setSolvePrompt(e.target.value)}
+              placeholder="Optional question (e.g. Solve Q3 with steps in English & Tamil)..."
+              className="flex-1 bg-background border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground"
+            />
             <button
-              onMouseDown={startRecording}
-              onMouseUp={stopRecording}
-              onMouseLeave={stopRecording}
-              onTouchStart={startRecording}
-              onTouchEnd={stopRecording}
-              className={`w-32 h-32 rounded-full flex items-center justify-center transition-all ${
-                isRecording 
-                  ? 'bg-red-500 animate-pulse scale-110 shadow-[0_0_40px_rgba(239,68,68,0.5)]' 
-                  : 'bg-indigo-600 hover:bg-indigo-500'
-              }`}
+              type="button"
+              onClick={executeSnapAndSolve}
+              disabled={loading || (!selectedImage && !solvePrompt)}
+              className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-extrabold text-xs flex items-center gap-1.5"
             >
-              <Mic size={48} className="text-white" />
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              <span>Solve</span>
             </button>
-            <p className="text-sm text-slate-500 font-medium">
-              {isRecording ? 'Recording... Release to send' : 'Hold to speak'}
-            </p>
-
-            {loading && <Loader2 className="animate-spin text-indigo-400" size={32} />}
-            
-            {response && (
-              <div className="w-full max-w-2xl bg-slate-900 border border-slate-800 p-6 rounded-2xl mt-8">
-                <p className="text-slate-200 leading-relaxed whitespace-pre-wrap">{response}</p>
-              </div>
-            )}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* StatusO Tab */}
-        {activeTab === 'status' && (
-          <div className="flex flex-col max-w-2xl mx-auto space-y-6 pt-4">
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-slate-300">Topic or Keyword for Status Quote:</label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={statusPrompt}
-                  onChange={(e) => setStatusPrompt(e.target.value)}
-                  placeholder="e.g. Hard work, Morning motivation, Farmer pride..."
-                  className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500"
-                />
-                <button
-                  onClick={generateStatus}
-                  disabled={loading || !statusPrompt}
-                  className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-6 rounded-xl text-white font-medium flex items-center gap-2 transition-colors"
-                >
-                  {loading ? <Loader2 className="animate-spin" size={20} /> : <Send size={20} />}
-                  Generate
-                </button>
-              </div>
-            </div>
+      {activeTab === 'kural' && (
+        <div className="p-6 rounded-2xl bg-background/60 border border-border flex flex-col items-center text-center space-y-4">
+          <p className="text-xs text-muted-foreground">Tap below and speak any study question or admissions query in English or Tamil.</p>
+          <button
+            type="button"
+            onClick={isRecording ? stopRecording : startRecording}
+            disabled={loading}
+            className={`px-6 py-3 rounded-2xl font-extrabold text-xs flex items-center gap-2 transition ${
+              isRecording ? 'bg-red-500 text-white' : 'bg-emerald-500 text-slate-950'
+            }`}
+          >
+            <Mic className="w-4 h-4" />
+            <span>{isRecording ? 'Stop & Solve Recording' : 'Start Voice Question'}</span>
+          </button>
+        </div>
+      )}
 
-            {response && (
-              <div className="space-y-4">
-                {/* The Render Canvas */}
-                <div 
-                  ref={statusRef}
-                  className="relative w-full aspect-square bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-950 flex flex-col justify-center items-center p-12 text-center rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-800"
-                >
-                  <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent"></div>
-                  
-                  <p className="text-3xl md:text-4xl font-bold text-white leading-tight drop-shadow-lg z-10 font-serif">
-                    "{response}"
-                  </p>
-                  
-                  <div className="absolute bottom-6 flex items-center gap-2 opacity-60">
-                    <div className="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center">
-                      <span className="text-[10px]">S</span>
-                    </div>
-                    <span className="text-sm font-medium text-white tracking-widest uppercase">SuprO App</span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={downloadStatus}
-                  className="w-full bg-emerald-600 hover:bg-emerald-500 py-4 rounded-xl text-white font-bold flex items-center justify-center gap-2 transition-colors shadow-lg"
-                >
-                  <Share2 size={20} />
-                  Download for WhatsApp Status
-                </button>
-              </div>
-            )}
+      {response && (
+        <div className="p-4 rounded-2xl bg-background border border-emerald-500/30 space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-emerald-400">
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" /> Solution Ready
+            </span>
+            {segmentCount !== null && <span>{segmentCount} regions analyzed</span>}
           </div>
-        )}
-        
-      </div>
+          <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">{response}</p>
+        </div>
+      )}
     </div>
   );
 }

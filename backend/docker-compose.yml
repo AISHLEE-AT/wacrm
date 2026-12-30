@@ -42,6 +42,49 @@ services:
       - DB_PASSWORD=supro_secret
       - DB_NAME=supro
       - PORT=8080
+      - DB_POOL_MAX=15
+      - NODE_OPTIONS=--max-old-space-size=256
+      - DISABLE_IN_PROCESS_SCHEDULER=true
+      - PUBLIC_API_BASE=${PUBLIC_API_BASE:-https://api.aisology.win}
+      - SUPRO_WEB_APP_URL=${SUPRO_WEB_APP_URL:-https://crm.aisology.win}
+      - CDN_PUBLIC_URL=${CDN_PUBLIC_URL:-https://cdn.aisology.win}
+      - R2_PUBLIC_URL=${R2_PUBLIC_URL:-https://r2.aisology.win}
+      - META_ACCESS_TOKEN=${META_ACCESS_TOKEN}
+      - META_PHONE_NUMBER_ID=${META_PHONE_NUMBER_ID}
+      - META_WABA_ID=${META_WABA_ID}
+      - META_VERIFY_TOKEN=${META_VERIFY_TOKEN}
+    volumes:
+      - /var/www/cdn:/var/www/cdn
+    depends_on:
+      - db
+
+  worker:
+    build: .
+    container_name: supro_worker
+    command: ["node", "worker.js"]
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pidof node || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
+    environment:
+      - DB_HOST=db
+      - DB_USER=postgres
+      - DB_PASSWORD=supro_secret
+      - DB_NAME=supro
+      - DB_POOL_MAX=5
+      - NODE_OPTIONS=--max-old-space-size=160
+      - PUBLIC_API_BASE=${PUBLIC_API_BASE:-https://api.aisology.win}
+      - SUPRO_WEB_APP_URL=${SUPRO_WEB_APP_URL:-https://crm.aisology.win}
+      - CDN_PUBLIC_URL=${CDN_PUBLIC_URL:-https://cdn.aisology.win}
+      - R2_PUBLIC_URL=${R2_PUBLIC_URL:-https://r2.aisology.win}
       - META_ACCESS_TOKEN=${META_ACCESS_TOKEN}
       - META_PHONE_NUMBER_ID=${META_PHONE_NUMBER_ID}
       - META_WABA_ID=${META_WABA_ID}

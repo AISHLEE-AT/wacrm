@@ -635,7 +635,15 @@ FullDayPlanResult generateUniqueTenClassesForDay(
   final bool isLkg = courseId.contains('lkg');
   final bool isUkg = courseId.contains('ukg');
   final bool isNeet = courseId.contains('neet');
+  final bool isJee = courseId.contains('jee');
+  final bool isIfs = courseId.contains('ifs') || courseId.contains('forest');
+  final bool isUpsc = courseId.contains('upsc') || courseId.contains('ias');
   final bool isTnpsc = courseId.contains('tnpsc') || courseId.contains('group');
+  final bool isMba = courseId.contains('mba') || courseId.contains('cat') || courseId.contains('tancet');
+  final bool isBanking = courseId.contains('bank') || courseId.contains('ibps') || courseId.contains('sbi');
+  final bool isSports = courseId.contains('sport') || courseId.contains('athlete');
+  final bool isCollegeEngg = courseId.contains('college-engg') || courseId.contains('btech');
+  final bool isCollegeUg = !isCollegeEngg && courseId.contains('college');
 
   // Ambition Curriculum Lookup
   final ambitionKey = AMBITION_CURRICULA.containsKey(ambitionId) ? ambitionId : 'jr-ias';
@@ -807,6 +815,50 @@ FullDayPlanResult generateUniqueTenClassesForDay(
       icon: '🧮',
       microTopic: 'மீப்பெரு பொது காரணி (HCF), மீச்சிறு பொது மடங்கு (LCM), விகிதம் மற்றும் வயது கணக்குகள்.',
     );
+  } else if (isJee) {
+    final pTop = ['Rotational Kinematics & Torque', 'Gauss Law & Capacitance Networks', 'Wave Optics & YDSE Interference', 'Modern Physics & Nuclear Binding'][(safeDay - 1) % 4];
+    final cTop = ['Thermodynamics & Entropy', 'Aldol, Cannizzaro & Mechanisms', 'Coordination Splitting & Hybridization', 'Electrochemical Cell Potentials'][(safeDay - 1) % 4];
+    final mTop = ['Definite Integration & King Property', 'Conic Sections: Tangents & Normals', '3D Vectors & Shortest Distance', 'Matrices, Eigen & Bayes Probability'][(safeDay - 1) % 4];
+    class1 = DayClassItem(id: 1, type: 'academic', title: 'Day $safeDay: JEE Mathematics — $mTop ($termMultiplier)', subject: 'Mathematics', duration: '15 Min', xp: 30, icon: '📐', microTopic: 'JEE Main & Advanced multi-concept proof + integer-type derivation.');
+    class2 = DayClassItem(id: 2, type: 'academic', title: 'Day $safeDay: JEE Physics — $pTop ($termMultiplier)', subject: 'Physics', duration: '15 Min', xp: 30, icon: '⚡', microTopic: 'Free body analysis, calculus integration, and JEE Adv numerical drills.');
+    class3 = DayClassItem(id: 3, type: 'academic', title: 'Day $safeDay: JEE Chemistry — $cTop ($termMultiplier)', subject: 'Chemistry', duration: '15 Min', xp: 30, icon: '🧪', microTopic: 'Mechanism pathways, thermodynamic signs, and exception tables.');
+    class4 = DayClassItem(id: 4, type: 'academic', title: 'Day $safeDay: JEE PYQ & CBT Speed Matrix', subject: 'Diagnostic Drill', duration: '15 Min', xp: 25, icon: '🎯', microTopic: 'Single-correct + numerical value timed drill under negative marking.');
+  } else if (isIfs) {
+    final fTop = ['Silviculture Regeneration Systems', 'Agroforestry Models & watershed Soils', 'Forest Mensuration, Yield & Remote Sensing', 'Wildlife Ecology, Project Tiger & IUCN'][(safeDay - 1) % 4];
+    final oTop = ['Botany: Taxonomy, Gymnosperms & Plant Stress', 'Zoology: Vertebrate Comparative Anatomy', 'Forest Laws: IFA 1927, WPA 1972 & FCA 1980', 'Geology & Hydrology for Watersheds'][(safeDay - 1) % 4];
+    class1 = DayClassItem(id: 1, type: 'academic', title: 'Day $safeDay: IFS Forestry Core — $fTop', subject: 'Forestry & Ecology', duration: '15 Min', xp: 30, icon: '🌲', microTopic: 'IFoS Paper I/II structured field silviculture & ecological case studies.');
+    class2 = DayClassItem(id: 2, type: 'academic', title: 'Day $safeDay: IFS Science Optional — $oTop', subject: 'Botany & Zoology', duration: '15 Min', xp: 30, icon: '🦋', microTopic: 'High-scoring botanical/zoological diagrams and forestry act sections.');
+    class3 = DayClassItem(id: 3, type: 'academic', title: 'Day $safeDay: IFS General Studies — Polity, Climate Treaties & Biodiversity', subject: 'GS & Environment', duration: '15 Min', xp: 25, icon: '🏛️', microTopic: 'CBD, Ramsar wetlands, UNFCCC summits, and Indian constitutional safeguards.');
+    class4 = DayClassItem(id: 4, type: 'academic', title: 'Day $safeDay: IFS CSAT & Descriptive Answer Sprint', subject: 'CSAT & Writing', duration: '15 Min', xp: 25, icon: '✍️', microTopic: 'Data sufficiency + 150-word scientific forestry Mains note.');
+  } else if (isUpsc) {
+    final u1 = ['Constitutional Amendments & Federal Balance', 'Basic Structure Doctrine & Judicial Review', 'Fiscal Policy, RBI Repo & Inflation Targeting', 'Monsoon Dynamics & Drainage Systems'][(safeDay - 1) % 4];
+    final u2 = ['GS Ethics Integrity Case Study', 'International Relations: BIMSTEC & Quad', 'CSAT Inference & Permutation Speed Drill', 'The Hindu Editorial Mains Breakdown'][(safeDay - 1) % 4];
+    class1 = DayClassItem(id: 1, type: 'academic', title: 'Day $safeDay: UPSC IAS GS Core — $u1', subject: 'GS Polity & Economy', duration: '15 Min', xp: 30, icon: '🏛️', microTopic: 'Prelims factual elimination + Mains 250-word multi-dimensional analysis.');
+    class2 = DayClassItem(id: 2, type: 'academic', title: 'Day $safeDay: UPSC History & Geography Synthesis', subject: 'History & Geo', duration: '15 Min', xp: 25, icon: '🗺️', microTopic: 'Freedom movement milestones and resource-mapping spatial clarity.');
+    class3 = DayClassItem(id: 3, type: 'academic', title: 'Day $safeDay: UPSC Mains & Ethics — $u2', subject: 'Mains & Ethics', duration: '15 Min', xp: 30, icon: '⚖️', microTopic: 'Stakeholder ethical framework & structured governance arguments.');
+    class4 = DayClassItem(id: 4, type: 'academic', title: 'Day $safeDay: UPSC Prelims + CSAT Qualifying Drill', subject: 'CSAT & PYQ', duration: '15 Min', xp: 25, icon: '🎯', microTopic: 'Two-statement elimination strategy + passage accuracy drill.');
+  } else if (isMba || isBanking) {
+    final qTop = ['Percentages, Profit-Loss & Ratio Speed', 'Time-Speed-Distance & Relative Motion', 'Permutations, Combinatorics & Probability', 'Quadratic Equations & Number Systems'][(safeDay - 1) % 4];
+    final lTop = ['Circular Seating & Multi-Attribute Grids', 'Pie-Bar Data Sufficiency Interpretation', 'Syllogism, Blood Relations & Critical Reasoning', 'Caselet DI & Approximation Drills'][(safeDay - 1) % 4];
+    final vTop = ['RC Inference, Tone & Para-Jumbles', 'Vocabulary Roots, Cloze Test & Error Spotting', isMba ? 'Business Case & CAT XAT Decision Making' : 'RBI Monetary Policy, Basel Norms & SEBI GK', 'Sectional Speed Test & Error Log Fix'][(safeDay - 1) % 4];
+    class1 = DayClassItem(id: 1, type: 'academic', title: 'Day $safeDay: ${isMba ? "MBA" : "Banking"} Quant — $qTop', subject: 'Quantitative Aptitude', duration: '15 Min', xp: 25, icon: '🧮', microTopic: '30-second Vedic approximation shortcuts & option back-substitution.');
+    class2 = DayClassItem(id: 2, type: 'academic', title: 'Day $safeDay: DI & Reasoning — $lTop', subject: 'DILR & Reasoning', duration: '15 Min', xp: 25, icon: '🧩', microTopic: 'Grid elimination templates to solve 5-question puzzle sets under 4 mins.');
+    class3 = DayClassItem(id: 3, type: 'academic', title: 'Day $safeDay: VARC & Awareness — $vTop', subject: isMba ? 'VARC & Business GK' : 'English & Banking GK', duration: '15 Min', xp: 25, icon: '💼', microTopic: 'Main-idea elimination rules + daily financial & economic headlines.');
+    class4 = DayClassItem(id: 4, type: 'academic', title: 'Day $safeDay: Timed Sectional Mock & Accuracy Audit', subject: 'Speed Assessment', duration: '15 Min', xp: 25, icon: '⏱️', microTopic: 'High-percentile question selection strategy without negative drag.');
+  } else if (isSports) {
+    final cTop = ['VO2 Max Interval Sprints & Agility Ladder', 'Explosive Plyometrics & Core Stability', 'Biomechanics: Stride Length & Joint Force', 'Match Tactics, Recovery Hydration & Electrolytes'][(safeDay - 1) % 4];
+    class1 = DayClassItem(id: 1, type: 'academic', title: 'Day $safeDay: Athlete Conditioning — $cTop', subject: 'Athletic Conditioning', duration: '15 Min', xp: 30, icon: '🏃', microTopic: 'SAI-aligned morning speed, aerobic base & injury-prevention mobility.');
+    class2 = DayClassItem(id: 2, type: 'academic', title: 'Day $safeDay: Sports Science & Recovery Nutrition', subject: 'Sports Nutrition', duration: '15 Min', xp: 25, icon: '🥗', microTopic: 'Glycogen timing, protein recovery ratios, hydration & micro-tear rest.');
+    class3 = DayClassItem(id: 3, type: 'academic', title: 'Day $safeDay: Student-Athlete Core Academics (Maths & Science)', subject: 'Core Academics', duration: '15 Min', xp: 25, icon: '📘', microTopic: 'Compact Samacheer/CBSE academic continuity tailored around training hours.');
+    class4 = DayClassItem(id: 4, type: 'academic', title: 'Day $safeDay: Match Psychology & Film Tactics Lab', subject: 'Tactics & Psychology', duration: '15 Min', xp: 25, icon: '🧠', microTopic: 'Box breathing under pressure, tactical positioning & post-match journal.');
+  } else if (isCollegeEngg || isCollegeUg) {
+    final uTop = isCollegeEngg
+        ? ['Graphs, Shortest Path (Dijkstra) & DP', 'OS Process Scheduling & Deadlocks', 'DBMS B+ Trees, ACID & SQL Indexing', 'Computer Networks & REST Architecture'][(safeDay - 1) % 4]
+        : ['Accounting Principles, Costing & Tax Law', 'Statistics: Regression & Hypothesis Testing', 'Micro-Macro Equilibrium & Monetary Theory', 'Placement Aptitude, Excel & Communication'][(safeDay - 1) % 4];
+    class1 = DayClassItem(id: 1, type: 'academic', title: 'Day $safeDay: ${isCollegeEngg ? "B.E/B.Tech Core" : "UG Major"} — $uTop', subject: isCollegeEngg ? 'DSA & Core Engg' : 'Core Major', duration: '15 Min', xp: 30, icon: '🎓', microTopic: 'University semester depth + real-world industry/interview problem set.');
+    class2 = DayClassItem(id: 2, type: 'academic', title: 'Day $safeDay: Coding, Quant & Campus Placement Drill', subject: 'Coding & Aptitude', duration: '15 Min', xp: 25, icon: '💻', microTopic: 'Structured problem decomposition and time-complexity analysis.');
+    class3 = DayClassItem(id: 3, type: 'academic', title: 'Day $safeDay: Communication, Portfolio & Technical Writing', subject: 'Communication', duration: '15 Min', xp: 25, icon: '🗣️', microTopic: 'Resume impact framing, presentation clarity & group discussion practice.');
+    class4 = DayClassItem(id: 4, type: 'academic', title: 'Day $safeDay: Lab Capstone & Semester Mock Check', subject: 'Lab & Assessment', duration: '15 Min', xp: 25, icon: '📊', microTopic: 'Unit test verification and semester exam long-answer structuring.');
   } else {
     // Standard K-12 (Classes 1st to 12th)
     final mathTopics = [

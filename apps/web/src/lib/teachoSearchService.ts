@@ -433,7 +433,7 @@ export async function searchMcqQuestions(
   // 2. Query Ultra-Fast OCI PostgreSQL Question Bank (30,145 Questions via GIN index)
   try {
     const isBrowser = typeof window !== 'undefined';
-    const ociBase = isBrowser ? '' : 'https://mysupro.duckdns.org';
+    const ociBase = isBrowser ? '' : 'https://api.aisology.win';
     const apiRes = await fetch(`${ociBase}/api/tuto/qbank/search?query=${encodeURIComponent(cleanQuery)}&limit=25`, { cache: 'no-store' });
     if (apiRes.ok) {
       const rows = await apiRes.json();

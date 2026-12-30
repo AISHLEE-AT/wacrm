@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     const isAdmin =
       profile?.role === "admin" ||
       ["6381029380"].includes(profile?.phone || "") ||
-      profile?.email === "aishleetechnology@gmail.com";
+      ["admin@aisology.win", "aishleetechnology@gmail.com"].includes(profile?.email || "");
 
     if (!isAdmin) {
       return NextResponse.json({ error: "Forbidden. Admin only." }, { status: 403 });

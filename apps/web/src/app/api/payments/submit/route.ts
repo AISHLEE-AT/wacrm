@@ -71,10 +71,10 @@ Service: ${service || 'SuprO'}
 உங்கள் UTR பெறப்பட்டது! 5 நிமிடங்களுக்குள் தானாக சரிபார்க்கப்படும்.
 Your UTR has been received and will be auto-verified within 5 minutes.
 
-📞 SuprO — for Local Needs
-watscrm.vercel.app`
+📞 SuprO by Aisology — for Local Needs
+aisology.win`
 
-      await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'https://watscrm.vercel.app'}/api/whatsapp/send`, {
+      await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'https://crm.aisology.win'}/api/whatsapp/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to: cleanPhone, message: ackMessage, type: 'text' }),

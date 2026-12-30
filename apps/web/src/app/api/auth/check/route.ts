@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 
     // 1. Primary: Query OCI Production Backend for authoritative profile & 24h WhatsApp session status
     try {
-      const ociRes = await fetch(`https://mysupro.duckdns.org/api/auth/check?phone=${encodeURIComponent(cleanPhone)}`, {
+      const ociRes = await fetch(`https://api.aisology.win/api/auth/check?phone=${encodeURIComponent(cleanPhone)}`, {
         cache: 'no-store',
         signal: AbortSignal.timeout(5000),
       })
@@ -46,25 +46,20 @@ export async function GET(request: Request) {
       .limit(1)
       .maybeSingle()
 
-    // Check if phone matches any driver in drivers table
-    const { data: driverRow } = await admin
-      .from('drivers')
-      .select('id, name, upi_id, vehicle_type, vehicle_model, vehicle_number')
-      .or(`phone.ilike.%${cleanPhone}%,mobile_number.ilike.%${cleanPhone}%,whatsapp_number.ilike.%${cleanPhone}%`)
-      .limit(1)
-      .maybeSingle()
-
     const isAdminUser = checkIsAdmin(cleanPhone, profile || undefined)
-
-    const isDriverPartner = !isAdminUser && (
-      !!driverRow || 
-      profile?.role?.toLowerCase().includes('driver') || 
-      profile?.main_category?.toLowerCase().includes('driver')
-    )
-
-    const resolvedRole = isAdminUser ? 'admin' : (isDriverPartner ? 'driver' : (profile?.role || 'user'))
-    const resolvedCategory = isAdminUser ? 'Admin' : (isDriverPartner ? 'Driver' : (profile?.main_category || 'Traveller'))
-    const resolvedUpi = profile?.upi_id || driverRow?.upi_id || ''
+    const rawCat = String(profile?.main_category || '').trim()
+    const rawRole = String(profile?.role || '').toLowerCase()
+    const resolvedRole = isAdminUser
+      ? 'admin'
+      : ['parent', 'educator', 'counselor', 'student'].includes(rawRole)
+      ? rawRole
+      : 'student'
+    const resolvedCategory = isAdminUser
+      ? 'Admin'
+      : ['Student', 'Parent', 'Teacher', 'Counselor'].includes(rawCat)
+      ? rawCat
+      : 'Student'
+    const resolvedUpi = profile?.upi_id || ''
 
     // Compute Meta 24-hour customer service window status from last_whatsapp_inbound_at
     let lastInbound = profile?.last_whatsapp_inbound_at ? new Date(profile.last_whatsapp_inbound_at).getTime() : 0
@@ -101,15 +96,8 @@ export async function GET(request: Request) {
     const hoursRemaining = isWindowActive ? Math.max(0, Math.round(((lastInbound + 24 * 60 * 60 * 1000 - Date.now()) / (1000 * 60 * 60)) * 10) / 10) : 0
     const expiresAt = lastInbound > 0 ? new Date(lastInbound + 24 * 60 * 60 * 1000).toISOString() : null
 
-    if (profile || driverRow) {
-      // Self-heal profile if user is driver partner but profile had legacy category
-      if (profile && !isAdminUser && isDriverPartner && (profile.main_category !== 'Driver' || profile.role !== 'driver')) {
-        await admin.from('profiles').update({
-          role: 'driver',
-          main_category: 'Driver',
-          default_module: '/drivo'
-        }).eq('id', profile.id)
-      } else if (profile && isAdminUser && (profile.role !== 'admin' || profile.main_category !== 'Admin')) {
+    if (profile) {
+      if (profile && isAdminUser && (profile.role !== 'admin' || profile.main_category !== 'Admin')) {
         await admin.from('profiles').update({
           role: 'admin',
           main_category: 'Admin',
@@ -119,10 +107,11 @@ export async function GET(request: Request) {
       return NextResponse.json({ 
         exists: true, 
         id: profile?.id,
-        name: profile?.full_name || 'Driver Partner', 
-        full_name: profile?.full_name || 'Driver Partner',
+        name: profile?.full_name || 'AISOLOGY Learner', 
+        full_name: profile?.full_name || 'AISOLOGY Learner',
         category: resolvedCategory, 
         role: resolvedRole, 
+        default_module: isAdminUser ? '/admin/tuto' : '/tuto',
         has_pin: !!profile?.pin_hash,
         last_whatsapp_inbound_at: resolvedLastInboundIso,
         is_whatsapp_session_active: isWindowActive,
@@ -144,8 +133,9 @@ export async function GET(request: Request) {
     
     return NextResponse.json({ 
       exists: false, 
-      category: 'Traveller', 
-      role: 'user', 
+      category: 'Student', 
+      role: 'student', 
+      default_module: '/tuto',
       has_pin: false,
       is_whatsapp_session_active: false,
       whatsapp_window_expires_at: null,

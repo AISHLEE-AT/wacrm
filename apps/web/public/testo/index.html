@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ta" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060A14" />
+  <meta name="author" content="AISOLOGY" />
+  <meta name="description" content="AISOLOGY TestO 300×8 Exam Arena (aisology.win/testo) — The Study of Superintelligence. Timed +4/-1 CBT mock exams and bilingual daily study capsules for Samacheer Class 1–12, TNPSC Group 1–4, NEET UG &amp; JEE." />
+  <meta name="keywords" content="AISOLOGY, aisology.win, The Study of Superintelligence, TestO 300x8 CBT exam, TNPSC Group 4 mock test, NEET UG mock exam Tamil Nadu, Samacheer Kalvi Class 1-12 tests" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="https://aisology.win/testo/" />
+  <link rel="alternate" hreflang="ta-IN" href="https://aisology.win/testo/" />
+  <link rel="alternate" hreflang="en-IN" href="https://aisology.win/testo/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="AISOLOGY — The Study of Superintelligence" />
+  <meta property="og:url" content="https://aisology.win/testo/" />
+  <meta property="og:title" content="AISOLOGY TestO 300×8 Exam Arena — The Study of Superintelligence" />
+  <meta property="og:description" content="AISOLOGY — The Study of Superintelligence. Take 10-minute daily capsules or 45-minute +4/-1 CBT mock exams with bilingual Tamil and English explanations." />
+  <meta property="og:image" content="https://cdn.aisology.win/logo.png" />
+  <meta property="og:image:alt" content="AISOLOGY — The Study of Superintelligence" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AISOLOGY TestO 300×8 Exam Arena — The Study of Superintelligence" />
+  <meta name="twitter:description" content="AISOLOGY — The Study of Superintelligence. Timed bilingual CBT mock examinations for Samacheer, TNPSC, NEET &amp; JEE." />
+  <meta name="twitter:image" content="https://cdn.aisology.win/logo.png" />
+  <title>AISOLOGY TestO 300×8 Exam Arena — The Study of Superintelligence</title>
+  <link rel="icon" href="https://cdn.aisology.win/favicon.ico" />
+  <link rel="icon" type="image/png" href="https://cdn.aisology.win/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202718" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202718" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    "name": "AISOLOGY TestO 300×8 — Structured Study & CBT Exam Mastery",
+    "description": "AISOLOGY — The Study of Superintelligence. 300-day daily exam capsules and timed +4/-1 bilingual mock CBT examinations across Samacheer Kalvi Class 1–12, CBSE NCERT, TNPSC Group 1/2/4, NEET UG, and JEE.",
+    "provider": { "@type": "EducationalOrganization", "name": "AISOLOGY", "url": "https://aisology.win", "slogan": "The Study of Superintelligence" },
+    "inLanguage": ["ta", "en"],
+    "isAccessibleForFree": true
+  }
+  </script>
+</head>
+<body>
+  <div class="shell">
+    <!-- ── Minimal Study-Focused Top Header (Adapts Cleanly During CBT Mode) ── -->
+    <header class="supro-nav">
+      <a class="brand" href="/">
+        <div class="logo-box"><img src="https://cdn.aisology.win/logo.png" alt="AISOLOGY Logo" /></div>
+        <div>
+          <h1>AISOLOGY</h1>
+          <small>The Study of Superintelligence</small>
+        </div>
+      </a>
+
+      <nav id="hubHeaderNav" class="nav-links hidden" aria-label="Study Navigation"></nav>
+
+      <!-- Focus Exam Header Bar (Hidden until CBT starts) -->
+      <div id="headerControls" class="top-actions hidden">
+        <span class="badge amber mono" style="font-size:14px;padding:6px 12px;">
+          Time: <strong id="timerDisplay">45:00</strong>
+        </span>
+        <button type="button" class="chip-btn" onclick="toggleLang()">
+          <span id="langBtnText">English</span>
+        </button>
+        <button type="button" class="btn btn-dark" style="background:var(--danger);color:#fff;padding:8px 14px;" onclick="submitExam()">Finish Exam</button>
+      </div>
+
+      <!-- Default Clean Header Actions (Study Home Only) -->
+      <div id="hubHeaderActions" class="top-actions">
+        <a class="chip-btn" href="/">← Study Home</a>
+      </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         STAGE 1: EXAM HUB & 1-TAP DAILY CAPSULES
+    ════════════════════════════════════════════════════════════════════════ -->
+    <main id="phaseRegister" style="margin-top:16px;">
+      <!-- Compact Streak & XP Bar -->
+      <div class="glass-card" style="padding:14px 18px;margin-top:0;">
+        <div class="between">
+          <div class="row" style="gap:10px;">
+            <span class="ver-pill" style="background:rgba(245,158,11,0.16);color:var(--amber);border-color:rgba(245,158,11,0.34);">DAILY STUDY HABIT</span>
+            <strong id="streakCountText" style="font-size:14px;">4 நாட்கள் தொடர் படிப்பு (Streak)</strong>
+          </div>
+          <div class="row" style="gap:8px;">
+            <span id="userCoinsText" class="badge ok">250 XP</span>
+            <a class="chip-btn" href="/">Full Study Dashboard →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Fold: Instant 10-Min Daily Capsules (Zero Form Needed!) -->
+      <section style="margin-top:18px;">
+        <div class="section-head" style="margin-top:0;">
+          <div>
+            <h2>1-Tap 10-Minute Daily Capsules</h2>
+            <p>Jump straight into timed bilingual practice — zero long form required.</p>
+          </div>
+          <span class="badge info">10 Mins · Bilingual +4 / -1</span>
+        </div>
+
+        <div class="bento-grid-4">
+          <div class="tile" onclick="startCapsuleExam('TNPSC')" style="cursor:pointer;">
+            <span class="badge amber">TNPSC / POLICE</span>
+            <h3 style="margin-top:10px;">பொதுத்தமிழ் &amp; கணிதம்</h3>
+            <p class="sub">இலக்கணம், திருக்குறள், கூட்டு வட்டி &amp; அரசியலமைப்பு.</p>
+            <div style="margin-top:14px;"><span class="btn btn-wa" style="width:100%;padding:8px;font-size:12.5px;">Start Capsule →</span></div>
+          </div>
+
+          <div class="tile" onclick="startCapsuleExam('NEET')" style="cursor:pointer;">
+            <span class="badge info">NEET / JEE 2027</span>
+            <h3 style="margin-top:10px;">மருத்துவ நுழைவுத் தேர்வு</h3>
+            <p class="sub">தாவரவியல், ஒளிச்சேர்க்கை, இயற்பியல் &amp; வேதியியல்.</p>
+            <div style="margin-top:14px;"><span class="btn btn-blue" style="width:100%;padding:8px;font-size:12.5px;">Start Capsule →</span></div>
+          </div>
+
+          <div class="tile" onclick="startCapsuleExam('SCHOOL')" style="cursor:pointer;">
+            <span class="badge ok">சமச்சீர் கல்வி</span>
+            <h3 style="margin-top:10px;">10th / 12th பொதுத் தேர்வு</h3>
+            <p class="sub">கணிதம், இயற்பியல் &amp; அறிவியல் முக்கிய வினாக்கள்.</p>
+            <div style="margin-top:14px;"><span class="btn btn-soft" style="width:100%;padding:8px;font-size:12.5px;">Start Capsule →</span></div>
+          </div>
+
+          <div class="tile" onclick="startCapsuleExam('SKILLS')" style="cursor:pointer;">
+            <span class="badge amber">CAREER &amp; IT</span>
+            <h3 style="margin-top:10px;">Spoken English &amp; Python</h3>
+            <p class="sub">நேர்காணல் ஆங்கிலம், Python Logic &amp; Aptitude.</p>
+            <div style="margin-top:14px;"><span class="btn btn-soft" style="width:100%;padding:8px;font-size:12.5px;">Start Capsule →</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Full 45-Min State Mock Test + Thirukkural/English Side Column -->
+      <section class="bento-2" style="margin-top:18px;">
+        <div class="tile">
+          <span class="badge amber">FULL 45-MIN MOCK TEST</span>
+          <h3 style="margin-top:10px;font-size:19px;">State &amp; District Rank Mock Test</h3>
+          <p class="sub">Enter your details to generate an instant Tamil Nadu District Rank card after completion.</p>
+
+          <form id="regForm" onsubmit="startFullExam(event)" style="margin-top:12px;">
+            <div class="bento-2" style="margin-top:0;gap:10px;">
+              <div>
+                <label for="stuName">Student Name *</label>
+                <input id="stuName" type="text" required placeholder="e.g. Sundarraj K" />
+              </div>
+              <div>
+                <label for="stuPhone">WhatsApp Number *</label>
+                <input id="stuPhone" type="tel" required placeholder="10-digit mobile" oninput="handlePhoneInput(this.value)" />
+              </div>
+            </div>
+
+            <label for="stuDistrict">Tamil Nadu District *</label>
+            <select id="stuDistrict" required>
+              <option value="ஈரோடு (Erode)">ஈரோடு (Erode)</option>
+              <option value="சென்னை (Chennai)">சென்னை (Chennai)</option>
+              <option value="கோயம்புத்தூர் (Coimbatore)">கோயம்புத்தூர் (Coimbatore)</option>
+              <option value="மதுரை (Madurai)">மதுரை (Madurai)</option>
+              <option value="திருச்சிராப்பள்ளி (Tiruchirappalli)">திருச்சிராப்பள்ளி (Tiruchirappalli)</option>
+              <option value="சேலம் (Salem)">சேலம் (Salem)</option>
+              <option value="திருவண்ணாமலை (Tiruvannamalai)">திருவண்ணாமலை (Tiruvannamalai)</option>
+              <option value="திருநெல்வேலி (Tirunelveli)">திருநெல்வேலி (Tirunelveli)</option>
+              <option value="தஞ்சாவூர் (Thanjavur)">தஞ்சாவூர் (Thanjavur)</option>
+              <option value="வேலூர் (Vellore)">வேலூர் (Vellore)</option>
+              <option value="கன்னியாகுமரி (Kanniyakumari)">கன்னியாகுமரி (Kanniyakumari)</option>
+              <option value="கிருஷ்ணகிரி (Krishnagiri)">கிருஷ்ணகிரி (Krishnagiri)</option>
+              <option value="கடலூர் (Cuddalore)">கடலூர் (Cuddalore)</option>
+              <option value="விழுப்புரம் (Viluppuram)">விழுப்புரம் (Viluppuram)</option>
+              <option value="திண்டுக்கல் (Dindigul)">திண்டுக்கல் (Dindigul)</option>
+              <option value="தூத்துக்குடி (Thoothukudi)">தூத்துக்குடி (Thoothukudi)</option>
+              <option value="விருதுநகர் (Virudhunagar)">விருதுநகர் (Virudhunagar)</option>
+            </select>
+
+            <label>Select Exam Track *</label>
+            <div class="exam-track-grid">
+              <div id="card_NEET" class="exam-track-card active" onclick="selectExamType('NEET')">
+                <strong style="display:block;font-size:13.5px;">APPA NEET</strong>
+                <span class="sub" style="font-size:11px;">45 Mins · Biology/Phy/Chem</span>
+              </div>
+              <div id="card_TNPSC" class="exam-track-card" onclick="selectExamType('TNPSC')">
+                <strong style="display:block;font-size:13.5px;">TNPSC Group 4</strong>
+                <span class="sub" style="font-size:11px;">45 Mins · Tamil/GK/Maths</span>
+              </div>
+              <div id="card_NEWS" class="exam-track-card" onclick="selectExamType('NEWS')">
+                <strong style="display:block;font-size:13.5px;">Current Affairs</strong>
+                <span class="sub" style="font-size:11px;">TN Policy &amp; Sports</span>
+              </div>
+            </div>
+
+            <details style="margin-top:12px;">
+              <summary class="sub" style="cursor:pointer;font-weight:700;color:var(--blue);">Optional School, Board &amp; Register No.</summary>
+              <div class="bento-2" style="gap:8px;margin-top:8px;">
+                <div><label for="stuRegNo">Register No.</label><input id="stuRegNo" type="text" placeholder="54321" /></div>
+                <div><label for="stuGender">Gender</label><select id="stuGender"><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
+                <div><label for="stuBoard">Board</label><select id="stuBoard"><option value="TN State Board">TN State Board</option><option value="CBSE">CBSE</option><option value="College">College</option></select></div>
+                <div><label for="stuSchool">School / College</label><input id="stuSchool" type="text" placeholder="Govt Hr Sec School" /></div>
+              </div>
+            </details>
+
+            <button type="submit" class="btn btn-wa" style="width:100%;margin-top:14px;">Begin 45-Minute Mock Exam →</button>
+          </form>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="tile">
+            <span class="badge amber">தினமொரு திருக்குறள் · TNPSC</span>
+            <p style="font-size:15px;font-weight:800;margin:10px 0 6px;line-height:1.6;">
+              "கற்க கசடறக் கற்பவை கற்றபின்<br>நிற்க அதற்குத் தக." (குறள் 391)
+            </p>
+            <p class="sub"><strong>பொருள்:</strong> பிழையறக் கற்க வேண்டிய நூல்களைக் கற்று, அதன் வழியில் உறுதியாக நிற்க வேண்டும்.</p>
+          </div>
+
+          <div class="tile">
+            <div class="between">
+              <span class="badge ok">DAILY SPOKEN ENGLISH</span>
+              <button type="button" class="chip-btn" style="padding:4px 10px;font-size:11px;" onclick="speakSpokenWord()">Listen Word</button>
+            </div>
+            <h3 id="spokenWord" style="margin-top:10px;font-size:19px;">Perseverance</h3>
+            <p class="sub"><strong>தமிழ்:</strong> விடாமுயற்சி · <em>"With steady perseverance, rural students crack TNPSC &amp; NEET with top ranks."</em></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         STAGE 2: DISTRACTION-FREE CBT RUNNER
+    ════════════════════════════════════════════════════════════════════════ -->
+    <main id="phaseActive" class="hidden" style="margin-top:16px;">
+      <div class="cbt-grid">
+        <div class="tile">
+          <div class="between">
+            <span id="questionCategoryBadge" class="ver-pill">வினா 1 / 5</span>
+            <button id="reviewBtn" type="button" class="chip-btn" onclick="toggleMarkForReview()">Mark for Review</button>
+          </div>
+          <div id="qText" style="font-size:17px;font-weight:700;line-height:1.6;margin:16px 0 12px;"></div>
+          <div id="optionsContainer"></div>
+
+          <div class="between" style="margin-top:20px;padding-top:14px;border-top:1px solid var(--line);">
+            <button id="prevBtn" type="button" class="btn btn-soft" onclick="prevQuestion()">← Prev</button>
+            <div class="row">
+              <button type="button" class="btn btn-soft" onclick="clearResponse()">Clear</button>
+              <button id="nextBtn" type="button" class="btn btn-wa" onclick="nextQuestion()">Next →</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="tile">
+          <div class="sub">Active Candidate</div>
+          <h3 id="badgeStuName" style="margin-top:4px;">Candidate</h3>
+          <div id="badgeStuInfo" class="mono sub" style="color:var(--amber);">Reg: 54321</div>
+          <div id="tabWarningBadge" class="status-note status-err hidden">Tab switch warning logged!</div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
+            <strong style="font-size:12px;">Question Palette</strong>
+            <div id="paletteGrid" class="palette-grid"></div>
+          </div>
+          <button type="button" class="btn btn-wa" style="width:100%;margin-top:16px;" onclick="submitExam()">Submit Mock Test</button>
+        </aside>
+      </div>
+    </main>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         STAGE 3: ANALYTICS SCORECARD & SOLUTION KEY
+    ════════════════════════════════════════════════════════════════════════ -->
+    <main id="phaseResult" class="hidden" style="margin-top:16px;">
+      <div id="viewResult" class="glass-card" style="padding:26px;">
+        <div class="between">
+          <div>
+            <span class="badge ok">VERIFIED SCORECARD</span>
+            <h2 id="resStuName" class="title" style="font-size:24px;margin-top:8px;">Candidate</h2>
+            <p id="resSubDetails" class="sub">NEET 2027</p>
+          </div>
+          <div class="row no-print">
+            <button type="button" class="btn btn-soft" onclick="window.print()">Print Scorecard</button>
+            <button type="button" class="btn btn-wa" onclick="shareResultWhatsApp()">Share WhatsApp</button>
+            <button type="button" class="btn btn-blue" onclick="retakeExam()">Retake</button>
+          </div>
+        </div>
+
+        <div class="stat-strip">
+          <div class="stat-tile"><strong id="resScore">0 / 20</strong><span>Score (+4 / -1)</span></div>
+          <div class="stat-tile"><strong id="resAccuracy">0%</strong><span>Accuracy</span></div>
+          <div class="stat-tile"><strong id="resStateRank">#1</strong><span>Est. State Rank</span></div>
+          <div class="stat-tile"><strong id="resDistRank">#1</strong><span>District Rank</span></div>
+        </div>
+
+        <div class="row" style="margin-top:12px;">
+          <span class="badge ok">Correct: <strong id="resCorrect">0</strong></span>
+          <span class="badge amber">Wrong: <strong id="resWrong">0</strong></span>
+          <span class="badge info">Skipped: <strong id="resSkipped">0</strong></span>
+        </div>
+
+        <div style="margin-top:18px;">
+          <h3 style="margin:0 0 8px;">Subject Breakdown</h3>
+          <div id="subjectBreakdown" class="bento-2" style="margin-top:0;"></div>
+        </div>
+
+        <div style="margin-top:22px;">
+          <h3 style="margin:0 0 10px;">Solution Review &amp; Bilingual Explanations</h3>
+          <div id="reviewContainer" class="bento-2" style="margin-top:0;"></div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="supro-footer">
+      <div class="footer-bottom" style="margin-top:0;padding-top:0;border-top:none;">
+        <span>AISOLOGY — The Study of Superintelligence · aisology.win/testo</span>
+        <span><a href="/" style="color:var(--brand);text-decoration:none;">Study Home →</a></span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/assets/supro-2027-shell.js?v=202710"></script>
+  <script src="/assets/testo-qbank.js?v=202710"></script>
+  <script>
+    let streakCount = parseInt(localStorage.getItem('supro_testo_streak') || '4', 10);
+    let userCoins = parseInt(localStorage.getItem('supro_testo_coins') || '250', 10);
+    let currentExam = 'NEET';
+    let currentLang = localStorage.getItem('supro_lang') || 'ta';
+    let studentData = {};
+    let questions = [];
+    let currentIdx = 0;
+    let selectedAnswers = {};
+    let markedForReview = new Set();
+    let timeLeft = 2700;
+    let timerInterval = null;
+    let tabSwitches = 0;
+
+    function updateStreakDisplay() {
+      const st = document.getElementById('streakCountText');
+      const uc = document.getElementById('userCoinsText');
+      if (st) st.textContent = `${streakCount} நாட்கள் தொடர் படிப்பு (Streak)`;
+      if (uc) uc.textContent = `${userCoins} XP`;
+    }
+
+    function handlePhoneInput(val) {
+      if (val && val.length >= 5 && document.getElementById('stuRegNo')) {
+        document.getElementById('stuRegNo').value = val.slice(-5);
+      }
+    }
+
+    function selectExamType(type) {
+      currentExam = type;
+      ['NEET', 'TNPSC', 'NEWS'].forEach((t) => {
+        document.getElementById('card_' + t)?.classList.toggle('active', t === type);
+      });
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === 'ta' ? 'en' : 'ta';
+      document.getElementById('langBtnText').textContent = currentLang === 'ta' ? 'English' : 'தமிழ்';
+      renderQuestion();
+    }
+
+    function speakSpokenWord() {
+      if (!('speechSynthesis' in window)) return window.suproToast?.('Audio playback unsupported.', true);
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance('Perseverance. With steady perseverance, rural students crack TNPSC and NEET with top ranks.');
+      u.lang = 'en-US';
+      window.speechSynthesis.speak(u);
+    }
+
+    function startCapsuleExam(track) {
+      studentData = {
+        name: 'Daily Capsule Learner',
+        phone: localStorage.getItem('supro_phone') || 'Guest',
+        regNo: '300X8',
+        district: 'Tamil Nadu',
+        exam: 'CAPSULE_' + track,
+      };
+      if (track === 'TNPSC') questions = TNPSC_QUESTIONS;
+      else if (track === 'NEET') questions = NEET_QUESTIONS;
+      else if (track === 'SCHOOL') questions = SCHOOL_QUESTIONS;
+      else if (track === 'SKILLS') questions = SKILLS_QUESTIONS;
+      else questions = NEWS_QUESTIONS;
+      initCbtSession(600);
+    }
+
+    function startFullExam(e) {
+      e.preventDefault();
+      studentData = {
+        name: document.getElementById('stuName').value,
+        phone: document.getElementById('stuPhone').value,
+        regNo: document.getElementById('stuRegNo')?.value || '12345',
+        district: document.getElementById('stuDistrict').value,
+        gender: document.getElementById('stuGender')?.value || '',
+        board: document.getElementById('stuBoard')?.value || '',
+        school: document.getElementById('stuSchool')?.value || '',
+        exam: currentExam,
+      };
+      if (currentExam === 'TNPSC') questions = TNPSC_QUESTIONS;
+      else if (currentExam === 'NEWS') questions = NEWS_QUESTIONS;
+      else questions = NEET_QUESTIONS;
+      initCbtSession(2700);
+    }
+
+    function initCbtSession(seconds) {
+      currentIdx = 0;
+      selectedAnswers = {};
+      markedForReview = new Set();
+      timeLeft = seconds;
+      tabSwitches = 0;
+
+      document.getElementById('badgeStuName').textContent = studentData.name;
+      document.getElementById('badgeStuInfo').textContent = `Reg: ${studentData.regNo} · ${studentData.district.split(' ')[0]}`;
+
+      document.getElementById('phaseRegister').classList.add('hidden');
+      document.getElementById('phaseResult').classList.add('hidden');
+      document.getElementById('phaseActive').classList.remove('hidden');
+      document.getElementById('headerControls').classList.remove('hidden');
+      document.getElementById('hubHeaderActions').classList.add('hidden');
+      document.getElementById('hubHeaderNav').classList.add('hidden');
+
+      renderPalette();
+      renderQuestion();
+      startTimer();
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        document.getElementById('timerDisplay').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          submitExam();
+        }
+      }, 1000);
+    }
+
+    function renderQuestion() {
+      const q = questions[currentIdx];
+      const isTa = currentLang === 'ta';
+      document.getElementById('questionCategoryBadge').textContent = `வினா ${currentIdx + 1} / ${questions.length} · ${(isTa ? q.subject_ta : q.subject_en).toUpperCase()}`;
+      document.getElementById('qText').textContent = isTa ? q.q_ta : q.q_en;
+      const opts = isTa ? q.opts_ta : q.opts_en;
+      const optsCont = document.getElementById('optionsContainer');
+      optsCont.innerHTML = '';
+
+      ['A', 'B', 'C', 'D'].forEach((optKey) => {
+        if (!opts[optKey]) return;
+        const isSelected = selectedAnswers[currentIdx] === optKey;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isSelected ? 'cbt-opt selected' : 'cbt-opt';
+        btn.onclick = () => selectOption(optKey);
+        const badge = document.createElement('span');
+        badge.className = 'key-badge';
+        badge.textContent = optKey;
+        const label = document.createElement('span');
+        label.textContent = opts[optKey];
+        btn.appendChild(badge);
+        btn.appendChild(label);
+        optsCont.appendChild(btn);
+      });
+
+      document.getElementById('prevBtn').disabled = currentIdx === 0;
+      document.getElementById('nextBtn').textContent = currentIdx === questions.length - 1 ? 'Submit Exam →' : 'Next →';
+      const revBtn = document.getElementById('reviewBtn');
+      if (markedForReview.has(currentIdx)) {
+        revBtn.className = 'chip-btn chip-btn-cta';
+        revBtn.textContent = 'Marked for Review ✓';
+      } else {
+        revBtn.className = 'chip-btn';
+        revBtn.textContent = 'Mark for Review';
+      }
+      renderPalette();
+    }
+
+    function selectOption(key) { selectedAnswers[currentIdx] = key; renderQuestion(); }
+    function clearResponse() { delete selectedAnswers[currentIdx]; renderQuestion(); }
+    function toggleMarkForReview() {
+      if (markedForReview.has(currentIdx)) markedForReview.delete(currentIdx);
+      else markedForReview.add(currentIdx);
+      renderQuestion();
+    }
+    function prevQuestion() { if (currentIdx > 0) { currentIdx--; renderQuestion(); } }
+    function nextQuestion() { if (currentIdx < questions.length - 1) { currentIdx++; renderQuestion(); } else submitExam(); }
+
+    function renderPalette() {
+      const pGrid = document.getElementById('paletteGrid');
+      pGrid.innerHTML = '';
+      questions.forEach((_, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = String(idx + 1);
+        let cls = 'pal-btn';
+        if (idx === currentIdx) cls += ' cur';
+        else if (markedForReview.has(idx)) cls += ' mark';
+        else if (selectedAnswers[idx] !== undefined) cls += ' ans';
+        btn.className = cls;
+        btn.onclick = () => { currentIdx = idx; renderQuestion(); };
+        pGrid.appendChild(btn);
+      });
+    }
+
+    function submitExam() {
+      if (timerInterval) clearInterval(timerInterval);
+      let correct = 0, wrong = 0, skipped = 0;
+      questions.forEach((q, idx) => {
+        const userAns = selectedAnswers[idx];
+        if (!userAns) skipped++;
+        else if (userAns === q.correct) correct++;
+        else wrong++;
+      });
+      const totalScore = Math.max(0, correct * 4 - wrong);
+      const maxMarks = questions.length * 4;
+      const accuracy = ((correct / (correct + wrong || 1)) * 100).toFixed(1);
+      const stateRank = Math.max(1, Math.round((1 - totalScore / maxMarks) * 1200) + 1);
+      const distRank = Math.max(1, Math.round(stateRank / 38) + 1);
+
+      streakCount++;
+      userCoins += 50;
+      localStorage.setItem('supro_testo_streak', String(streakCount));
+      localStorage.setItem('supro_testo_coins', String(userCoins));
+      updateStreakDisplay();
+
+      const savedPhone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').slice(-10);
+      if (savedPhone.length === 10) {
+        fetch('https://api.aisology.win/api/tuto/test/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_phone: savedPhone,
+            user_name: studentData.name || 'Student',
+            test_title: studentData.exam || 'TestO 300x8 Mock',
+            category: studentData.exam || 'General',
+            subject: 'ALL',
+            total_questions: questions.length,
+            correct_count: correct,
+            wrong_count: wrong,
+            skipped_count: skipped,
+            score: totalScore,
+            accuracy_percentage: Number(accuracy),
+          }),
+        }).catch(() => {});
+      }
+
+      document.getElementById('resStuName').textContent = studentData.name;
+      document.getElementById('resSubDetails').textContent = `${studentData.exam} · Reg: ${studentData.regNo} · ${studentData.district}`;
+      document.getElementById('resScore').textContent = `${totalScore} / ${maxMarks}`;
+      document.getElementById('resAccuracy').textContent = `${accuracy}%`;
+      document.getElementById('resStateRank').textContent = `#${stateRank}`;
+      document.getElementById('resDistRank').textContent = `#${distRank}`;
+      document.getElementById('resCorrect').textContent = String(correct);
+      document.getElementById('resWrong').textContent = String(wrong);
+      document.getElementById('resSkipped').textContent = String(skipped);
+
+      const subMap = {};
+      questions.forEach((q, idx) => {
+        const sub = q.subject_ta || 'General';
+        if (!subMap[sub]) subMap[sub] = { total: 0, correct: 0 };
+        subMap[sub].total++;
+        if (selectedAnswers[idx] === q.correct) subMap[sub].correct++;
+      });
+      document.getElementById('subjectBreakdown').innerHTML = Object.keys(subMap).map((sub) => {
+        const s = subMap[sub];
+        const pct = Math.round((s.correct / s.total) * 100);
+        return `<div class="list-row" style="cursor:default;"><div class="between"><strong>${sub}</strong><span class="ver-pill">${s.correct}/${s.total} (${pct}%)</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>`;
+      }).join('');
+
+      const revCont = document.getElementById('reviewContainer');
+      revCont.innerHTML = questions.map((q, idx) => {
+        const userAns = selectedAnswers[idx];
+        const isCor = userAns === q.correct;
+        const badge = isCor ? '<span class="badge ok">Correct (+4)</span>' : userAns ? '<span class="badge amber">Wrong (-1)</span>' : '<span class="badge info">Skipped</span>';
+        return `<div class="tile"><div class="between"><strong>Q${idx + 1} · ${q.subject_ta}</strong>${badge}</div><p style="font-size:13.5px;font-weight:700;margin:8px 0;">${q.q_ta}</p><p class="sub">Your answer: ${userAns ? userAns + ' - ' + q.opts_ta[userAns] : 'None'}</p><p class="sub" style="color:var(--brand);margin-top:4px;">Correct: ${q.correct} - ${q.opts_ta[q.correct]}</p><div class="status-note" style="margin-top:8px;">${q.exp_ta}</div></div>`;
+      }).join('');
+
+      document.getElementById('phaseActive').classList.add('hidden');
+      document.getElementById('phaseResult').classList.remove('hidden');
+      document.getElementById('headerControls').classList.add('hidden');
+      document.getElementById('hubHeaderActions').classList.remove('hidden');
+      document.getElementById('hubHeaderNav').classList.remove('hidden');
+    }
+
+    function shareResultWhatsApp() {
+      const msg = `SuprO TestO Scorecard — ${studentData.name}\nScore: ${document.getElementById('resScore').textContent}\nAccuracy: ${document.getElementById('resAccuracy').textContent}\nState Rank: ${document.getElementById('resStateRank').textContent}\nPractice free: https://aisology.win/testo`;
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function retakeExam() {
+      document.getElementById('phaseResult').classList.add('hidden');
+      document.getElementById('phaseRegister').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && !document.getElementById('phaseActive').classList.contains('hidden')) {
+        tabSwitches++;
+        const w = document.getElementById('tabWarningBadge');
+        if (w) { w.textContent = `Tab switch warning (${tabSwitches}x) logged during CBT.`; w.classList.remove('hidden'); }
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', updateStreakDisplay);
+  </script>
+</body>
+</html>

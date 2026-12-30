@@ -323,6 +323,12 @@ function generateUniqueTenClassesForDay(courseId, ambitionId = 'jr-ias', dayNumb
   const isUkg = courseId.includes('ukg');
   const isNeet = courseId.includes('neet');
   const isJee = courseId.includes('jee');
+  const isIfs = courseId.includes('ifs') || courseId.includes('forest');
+  const isUpsc = courseId.includes('upsc') || courseId.includes('ias');
+  const isMba = courseId.includes('mba') || courseId.includes('cat') || courseId.includes('tancet');
+  const isBanking = courseId.includes('bank') || courseId.includes('ibps') || courseId.includes('sbi') || courseId.includes('ssc');
+  const isSports = courseId.includes('sport') || courseId.includes('athlet') || courseId.includes('bped');
+  const isCollege = courseId.includes('college');
   const isTnpsc = courseId.includes('tnpsc') || courseId.includes('group');
 
   let gradeLabel = '5th Std';
@@ -338,6 +344,18 @@ function generateUniqueTenClassesForDay(courseId, ambitionId = 'jr-ias', dayNumb
     gradeLabel = 'NEET Medical';
   } else if (isJee) {
     gradeLabel = 'JEE Engineering';
+  } else if (isIfs) {
+    gradeLabel = 'IFS (Indian Forest Service)';
+  } else if (isUpsc) {
+    gradeLabel = 'UPSC CSE (IAS/IPS)';
+  } else if (isMba) {
+    gradeLabel = 'MBA (CAT / TANCET / XAT)';
+  } else if (isBanking) {
+    gradeLabel = 'Banking & SSC (IBPS / SBI)';
+  } else if (isSports) {
+    gradeLabel = 'Sports & Physical Education Academy';
+  } else if (isCollege) {
+    gradeLabel = 'College UG & Placement Mastery';
   } else if (isTnpsc) {
     gradeLabel = 'TNPSC Group Examination';
   }
@@ -506,6 +524,61 @@ function generateUniqueTenClassesForDay(courseId, ambitionId = 'jr-ias', dayNumb
       icon: '🧮',
       microTopic: `மீப்பெரு பொது காரணி (HCF), மீச்சிறு பொது மடங்கு (LCM), விகிதம் மற்றும் வயது கணக்குகள்.`
     };
+  } else if (isJee) {
+    const jeeMath = ['Quadratic Roots & Complex Argand Plane', 'Matrices, Determinants & Linear Systems', 'Definite Integration King Property Tricks', 'Differential Equations & Vectors 3D', 'Conic Sections: Tangents & Normals'];
+    const jeePhy = ['Rotational Moment of Inertia Theorems', 'Gauss Law Symmetry & Electric Flux', 'EMI Faraday-Lenz Law & Alternating Current', 'Wave Optics Young Double Slit Experiment', 'Semiconductors & Photoelectric Einstein Equation'];
+    const jeeChem = ['Chemical Equilibrium & Le Chatelier Shifts', 'Thermodynamics Gibbs Energy & Hess Law', 'Electrochemistry Nernst Equation', 'Aldol & Cannizzaro Carbonyl Synthesis', 'Coordination Compounds CFT Splitting'];
+    const jm = jeeMath[(safeDay - 1) % jeeMath.length];
+    const jp = jeePhy[(safeDay - 1) % jeePhy.length];
+    const jc = jeeChem[(safeDay - 1) % jeeChem.length];
+    class1 = { id: 1, type: 'academic', title: `Day ${safeDay}: JEE Mathematics — ${jm}`, subject: 'Mathematics', duration: '25 Min', xp: 35, icon: '📐', microTopic: 'Calculus & algebraic proofs with NTA Shift integer problems.' };
+    class2 = { id: 2, type: 'academic', title: `Day ${safeDay}: JEE Physics — ${jp}`, subject: 'Physics', duration: '25 Min', xp: 35, icon: '⚡', microTopic: 'Multi-concept FBD derivations and numerical verification.' };
+    class3 = { id: 3, type: 'academic', title: `Day ${safeDay}: JEE Chemistry — ${jc}`, subject: 'Chemistry', duration: '20 Min', xp: 30, icon: '🧪', microTopic: 'Physical constants, mechanisms & NCERT tabular recall.' };
+    class4 = { id: 4, type: 'academic', title: `Day ${safeDay}: NTA Integer & Numerical Timed Drill`, subject: 'Numerical Lab', duration: '20 Min', xp: 30, icon: '🎯', microTopic: 'Solve 10 single/integer-type problems without calculator.' };
+  } else if (isIfs) {
+    const forestry = ['Silviculture Systems & Regeneration Cycles', 'Agroforestry Models & Social Forestry in TN', 'Watershed Management & Soil Erosion Control', 'Forest Mensuration, Remote Sensing & GIS', 'Wildlife Sanctuaries, Tiger Reserves & CITES'];
+    const envBotany = ['Biodiversity Conservation: In-Situ & Ex-Situ', 'Plant Pathology, Ecology & Carbon Sequestration', 'Indian Forest Act 1927 & Wildlife Protection Act 1972', 'Zoology: Vertebrate Adaptations & Genetics'];
+    const f1 = forestry[(safeDay - 1) % forestry.length];
+    const f2 = envBotany[(safeDay - 1) % envBotany.length];
+    class1 = { id: 1, type: 'academic', title: `Day ${safeDay}: IFS Forestry Core — ${f1}`, subject: 'Forestry', duration: '25 Min', xp: 35, icon: '🌲', microTopic: 'UPSC IFoS Paper I & II scientific management & Indian Forest Policy.' };
+    class2 = { id: 2, type: 'academic', title: `Day ${safeDay}: IFS Environment & Botany — ${f2}`, subject: 'Environment & Botany', duration: '25 Min', xp: 35, icon: '🌿', microTopic: 'Statutory acts, ecological indicators & technical terminology.' };
+    class3 = { id: 3, type: 'academic', title: `Day ${safeDay}: UPSC Prelims GS Polity & Geography Link`, subject: 'GS Prelims', duration: '20 Min', xp: 30, icon: '🗺️', microTopic: 'Common IAS/IFoS Prelims static + current affairs integration.' };
+    class4 = { id: 4, type: 'academic', title: `Day ${safeDay}: IFS Technical Answer Writing & CSAT Drill`, subject: 'IFS Mains', duration: '20 Min', xp: 30, icon: '✍️', microTopic: 'Structured 10-mark technical diagram & CSAT passage practice.' };
+  } else if (isUpsc) {
+    const gs12 = ['Constitution Basic Structure & Federalism (Art 280)', 'Modern Indian Freedom Movement & Constitutional Reforms', 'Monsoon Dynamics, Plateaus & River Basins', 'Parliamentary Committees & Governance Transparency'];
+    const gs34 = ['RBI Monetary Policy, Fiscal Deficit & Inclusive Growth', 'Biodiversity Treaties (COP), Biosphere Reserves & Disaster Mgmt', 'Internal Security, Cyber Defense & DPDP Framework', 'GS Paper IV Ethics: Case Study & Administrative Integrity'];
+    const u1 = gs12[(safeDay - 1) % gs12.length];
+    const u2 = gs34[(safeDay - 1) % gs34.length];
+    class1 = { id: 1, type: 'academic', title: `Day ${safeDay}: UPSC GS I & II — ${u1}`, subject: 'Polity & History', duration: '25 Min', xp: 35, icon: '🏛️', microTopic: 'Laxmikanth + NCERT conceptual clarity with Supreme Court precedents.' };
+    class2 = { id: 2, type: 'academic', title: `Day ${safeDay}: UPSC GS III & IV — ${u2}`, subject: 'Economy & Ethics', duration: '25 Min', xp: 35, icon: '📊', microTopic: 'Economic Survey data points, policy pros/cons & administrative ethics.' };
+    class3 = { id: 3, type: 'academic', title: `Day ${safeDay}: PREFIT / IAS Parliament Daily Current Affairs`, subject: 'Current Affairs', duration: '20 Min', xp: 30, icon: '📰', microTopic: 'Prelim Bits factual synthesis & Mains editorial arguments.' };
+    class4 = { id: 4, type: 'academic', title: `Day ${safeDay}: CSAT Reading Comprehension & Quantitative Check`, subject: 'CSAT', duration: '20 Min', xp: 30, icon: '🧠', microTopic: 'Assumption/Inference passages and Number System shortcuts.' };
+  } else if (isMba) {
+    const quantTopics = ['Percentages, Profit-Loss & Ratio Scaling', 'Time-Speed-Distance, Races & Circular Tracks', 'Permutations, Combinations & Probability Distributions', 'Logarithms, Quadratic Inequalities & Geometry'];
+    const dilrTopics = ['CAT Mixed Matrix Arrangements & Venn Diagrams', 'Data Interpretation Growth Bar/Pie Tables', 'Logical Games, Tournaments & Scheduling Puzzles', 'VARC Critical Reasoning & Para-Jumble Accuracy'];
+    class1 = { id: 1, type: 'academic', title: `Day ${safeDay}: MBA Quant — ${quantTopics[(safeDay - 1) % quantTopics.length]}`, subject: 'Quant Aptitude', duration: '25 Min', xp: 35, icon: '📈', microTopic: 'Fast mental elimination & 99-percentile CAT/TANCET shortcuts.' };
+    class2 = { id: 2, type: 'academic', title: `Day ${safeDay}: MBA DILR — ${dilrTopics[(safeDay - 1) % dilrTopics.length]}`, subject: 'DILR & Puzzles', duration: '25 Min', xp: 35, icon: '🧩', microTopic: 'Two full 4-question caselets solved within strict 24-minute timer.' };
+    class3 = { id: 3, type: 'academic', title: `Day ${safeDay}: MBA VARC — RC Inference & Editorial Tone`, subject: 'VARC English', duration: '20 Min', xp: 30, icon: '📖', microTopic: 'Analyze 2 dense academic passages & odd-sentence-out elimination.' };
+    class4 = { id: 4, type: 'academic', title: `Day ${safeDay}: Business GK & GD-PI Case Articulation`, subject: 'GD-PI & Case', duration: '20 Min', xp: 30, icon: '💼', microTopic: 'Macro trends, corporate finance ratios & structured WAT essay.' };
+  } else if (isBanking) {
+    const bankQuants = ['Simplification, Approximation & Quadratic Comparisons', 'Missing & Wrong Number Series Pattern Drills', 'Caselet & Missing Data Interpretation Tables', 'Profit-Loss, SI/CI & Mixture Allegations'];
+    const bankReas = ['Floor, Box & Linear Dual-Row Seating Puzzles', 'Inequalities, Syllogism (Only a Few) & Blood Relations', 'Banking Awareness: RBI Monetary Instruments, Basel & NPCI', 'English Cloze Test, Para-Jumbles & Phrase Replacement'];
+    class1 = { id: 1, type: 'academic', title: `Day ${safeDay}: Banking Speed Maths — ${bankQuants[(safeDay - 1) % bankQuants.length]}`, subject: 'Quant & DI', duration: '25 Min', xp: 35, icon: '💹', microTopic: 'Target 35 questions in 20 minutes with zero calculation slips.' };
+    class2 = { id: 2, type: 'academic', title: `Day ${safeDay}: Banking Puzzles & Reasoning — ${bankReas[(safeDay - 1) % bankReas.length]}`, subject: 'Reasoning', duration: '25 Min', xp: 35, icon: '🔍', microTopic: 'Dual-possibility thread diagrams solving 5-Q puzzle sets in < 3 min.' };
+    class3 = { id: 3, type: 'academic', title: `Day ${safeDay}: RBI / Financial & Economy Current Awareness`, subject: 'Banking Awareness', duration: '20 Min', xp: 30, icon: '🏦', microTopic: 'Statutory Ratios (CRR/SLR), Fiscal Schemes & SBI/RBI updates.' };
+    class4 = { id: 4, type: 'academic', title: `Day ${safeDay}: Prelims 20-Min Sectional Speed Sprint`, subject: 'Speed Test', duration: '20 Min', xp: 30, icon: '⏱️', microTopic: 'High-accuracy sectional test simulating IBPS/SBI interface.' };
+  } else if (isSports) {
+    const spDrill = ['VO2 Max Aerobic Stamina, Core Mobility & Injury Prevention', 'Anaerobic Sprint Explosiveness, Agility Ladder & Neuromuscular Coordination', 'Sports Biomechanics: Lever Angles, Force & Velocity Curve', 'Athletic Hydration, Macro Timing & Pre-Competition Nutrition'];
+    const spAcad = ['Sports Psychology: Flow State, Breathing & Match Focus', 'Physical Education Theory: Anatomy, Skeleton & Muscle Contraction', 'Rulebook Mastery (SAI / Olympics / Athletics / Team Tactics)', 'Balanced Academic Core (Maths, English & General Awareness Bridge)'];
+    class1 = { id: 1, type: 'academic', title: `Day ${safeDay}: Field Conditioning — ${spDrill[(safeDay - 1) % spDrill.length]}`, subject: 'Athletic Training', duration: '30 Min', xp: 35, icon: '🏃', microTopic: 'Structured warm-up, heart-rate zone targets, form check & cool-down.' };
+    class2 = { id: 2, type: 'academic', title: `Day ${safeDay}: Sports Science & Theory — ${spAcad[(safeDay - 1) % spAcad.length]}`, subject: 'Sports Science', duration: '25 Min', xp: 35, icon: '🏅', microTopic: 'Biomechanics principles, energy systems (ATP-PC/Glycolytic) & exam notes.' };
+    class3 = { id: 3, type: 'academic', title: `Day ${safeDay}: Academic Bridge & Eligibility Mastery`, subject: 'Core Academics', duration: '20 Min', xp: 30, icon: '📚', microTopic: 'Focused daily degree/school studies synchronized around training hours.' };
+    class4 = { id: 4, type: 'academic', title: `Day ${safeDay}: Tactical Recovery, Yoga & Video Self-Audit`, subject: 'Recovery & Tactics', duration: '20 Min', xp: 25, icon: '🧘', microTopic: 'Stretching protocols, sleep hygiene & match strategy review.' };
+  } else if (isCollege) {
+    class1 = { id: 1, type: 'academic', title: `Day ${safeDay}: Core Degree Paper & Theoretical Foundations`, subject: 'Core Major', duration: '25 Min', xp: 35, icon: '🎓', microTopic: 'University semester unit derivation, solved examples & reference notes.' };
+    class2 = { id: 2, type: 'academic', title: `Day ${safeDay}: Quantitative Aptitude, DSA & Placement Coding`, subject: 'Placement & Skills', duration: '25 Min', xp: 35, icon: '💻', microTopic: 'Structured algorithms, SQL/Python logic & campus interview aptitude.' };
+    class3 = { id: 3, type: 'academic', title: `Day ${safeDay}: Professional Communication & Technical Presentation`, subject: 'Communication', duration: '20 Min', xp: 25, icon: '🗣️', microTopic: 'Executive summary writing, GD articulation & project viva clarity.' };
+    class4 = { id: 4, type: 'academic', title: `Day ${safeDay}: Semester Blueprint Quiz & Lab Record Recap`, subject: 'Lab & Assessment', duration: '20 Min', xp: 25, icon: '🧪', microTopic: 'Practice 2/16-mark university questions & practical viva checks.' };
   } else {
     // Standard K-12 Progressive Curriculum (5th Std, 6th Std, etc.)
     const mathChapters = [

@@ -1,0 +1,20 @@
+# AISOLOGY (aisology.win) — The Study of Superintelligence
+
+> AISOLOGY — The Study of Superintelligence. A formal, scholarly AI educational platform offering structured 300×8 daily lessons, timed +4/-1 CBT mock examinations (Samacheer Class 1–12, CBSE NCERT, TNPSC Group 1–4, NEET & JEE), multimodal AI doubt solving, subject mastery analytics, revision formula vaults, and Tamil Nadu scholarship tracking across Web and Android.
+
+- Study Home & Workspace: https://aisology.win/
+- TestO 300×8 CBT Exam Arena: https://aisology.win/testo/
+- Official Flutter Android APK (v3.3.5): https://aisology.win/download/ (Direct ARM64 APK: https://r2.aisology.win/supro-app.apk)
+- Privacy Policy (DPDP 2023): https://aisology.win/privacy/
+- Terms of Service: https://aisology.win/terms/
+- Official Support & Academic Contact: hello@aisology.win · support@aisology.win
+
+## Core Study Workspace Capabilities
+- **Study Home & Daily Goal Engine:** Tracks daily study minutes against personalized targets, consecutive study streaks, XP earned, 7-day consistency heatmaps, weakest-subject diagnostics, and next-lesson continuation.
+- **300×8 Structured Curriculum (`TeachoScreen` / Web 300×8 Planner):** Daily 300-day × 8-session study plans spanning LKG–Class 12 (TNSB Samacheer Kalvi & CBSE NCERT), ICSE / IGCSE / IB, College Engineering, TNPSC Group 1/2/2A/4 & VAO, NEET UG, JEE, NDA, and UPSC.
+- **Mock Exams & Analytics (`TestO` CBT & Cutoff Counselor):** Timed 10-minute capsules and 45-minute exams with +4/-1 marking, bilingual English and Tamil explanations, question bookmarking, and TNEA / NEET / TNPSC cutoff counseling.
+- **AI Doubt Solver & Revision Vault:** Bilingual English & Tamil multimodal doubt resolution (text, photo, PDF, voice) synced with PostgreSQL doubt threads and a saved questions/formulas revision vault.
+
+## Full Specification & Discovery
+- Detailed Index: https://aisology.win/llms-full.txt
+- XML Sitemap: https://aisology.win/sitemap.xml

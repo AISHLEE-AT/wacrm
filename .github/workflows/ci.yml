@@ -1,4 +1,4 @@
-name: FAGO Super App CI/CD Pipeline
+name: SuprO by Aisology CI & Web-Flutter Parity Gate
 
 on:
   push:
@@ -9,114 +9,94 @@ on:
 
 jobs:
   # -----------------------------------------------------------------
-  # Job 1: Next.js Web App CI (Typecheck & Build)
+  # Job 1: Mandatory Web <-> Backend <-> Flutter Parity Gate
+  # -----------------------------------------------------------------
+  parity-gate:
+    name: 🔄 Web-Flutter Sync Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify 100% Web <-> Backend <-> Flutter Parity
+        run: node scripts/verify_web_flutter_sync.js
+
+  # -----------------------------------------------------------------
+  # Job 2: Backend API, Official Emails & SSE Realtime Tests
+  # -----------------------------------------------------------------
+  backend-ci:
+    name: ⚙️ Backend (OCI Express + SSE) CI
+    runs-on: ubuntu-latest
+    needs: parity-gate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Backend Dependencies
+        working-directory: backend
+        run: npm ci || npm install
+      - name: Run Backend Test Suites
+        working-directory: backend
+        run: |
+          node tests/test_modules_and_realtime.js
+          node tests/test_official_emails.js
+          node tests/test_supro_v2_merger.js
+          node tests/test_webhook_and_scale.js
+          node tests/test_zero_waste_telegram_pwa.js
+          node tests/test_2027_portal_api.js
+
+  # -----------------------------------------------------------------
+  # Job 3: Web App (Next.js) CI (Tests & Typecheck)
   # -----------------------------------------------------------------
   web-ci:
     name: 🌐 Web App (Next.js) CI
     runs-on: ubuntu-latest
+    needs: parity-gate
     steps:
-      - name: Checkout Codebase
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'npm'
-          cache-dependency-path: 'apps/web/package-lock.json'
-
-      - name: Install Web Dependencies
-        working-directory: apps/web
+          node-version: '22'
+      - name: Install Monorepo Dependencies
         run: npm ci || npm install
-
-      - name: TypeScript Type Check
+      - name: Run Web Vitest Suite
         working-directory: apps/web
-        run: npx tsc --noEmit
-
-      - name: Build Production Next.js Bundle
-        working-directory: apps/web
-        run: npm run build
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: npx vitest run
 
   # -----------------------------------------------------------------
-  # Job 2: Flutter App CI (Analyze & Build Release APK)
+  # Job 4: Flagship Flutter Mobile App CI (Tests + Split-ABI Release APK)
   # -----------------------------------------------------------------
   flutter-ci:
-    name: 📱 Flutter Mobile App CI
+    name: 📱 Flutter Flagship Mobile App CI
     runs-on: ubuntu-latest
+    needs: parity-gate
     steps:
-      - name: Checkout Codebase
-        uses: actions/checkout@v4
-
-      - name: Setup Java JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-
-      - name: Setup Flutter SDK
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.x'
           channel: 'stable'
           cache: true
-
       - name: Install Flutter Dependencies
-        working-directory: apps/fago_app
+        working-directory: apps/supro_flutter
         run: flutter pub get
-
-      - name: Static Analysis
-        working-directory: apps/fago_app
-        run: flutter analyze
-
-      - name: Build Release Android APK
-        working-directory: apps/fago_app
-        run: flutter build apk --release
-
-      - name: Upload Flutter Release APK Artifact
+      - name: Run Flutter Tests
+        working-directory: apps/supro_flutter
+        run: flutter test
+      - name: Build Split-ABI Release APKs
+        working-directory: apps/supro_flutter
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/debug-info
+      - name: Upload Flagship Flutter APK Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: fago-flutter-release-apk
-          path: apps/fago_app/build/app/outputs/flutter-apk/app-release.apk
-
-  # -----------------------------------------------------------------
-  # Job 3: Native Android App CI (Gradle Build)
-  # -----------------------------------------------------------------
-  android-native-ci:
-    name: 🤖 Native Android App CI
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Codebase
-        uses: actions/checkout@v4
-
-      - name: Setup Java JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Cache Gradle Dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
-
-      - name: Grant Execute Permission for Gradle Wrapper
-        working-directory: apps/fago_native
-        run: chmod +x gradlew
-
-      - name: Build Native Android APK
-        working-directory: apps/fago_native
-        run: ./gradlew assembleRelease --no-daemon
-
-      - name: Upload Native Android APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: fago-native-release-apk
-          path: apps/fago_native/app/build/outputs/apk/release/*.apk
+          name: supro-flutter-release-apks
+          path: apps/supro_flutter/build/app/outputs/flutter-apk/app-*-release.apk

@@ -160,8 +160,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
-  // Await processing before acking so Vercel doesn't freeze the lambda
-  // before the database operations finish.
+  // Wait for webhook processing before returning 200 to guarantee DB consistency
   await processWebhook(body).catch((error) => {
     console.error('Error processing webhook:', error)
   })
@@ -212,7 +211,7 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
         const { data: adminProfile } = await supabaseAdmin()
           .from('profiles')
           .select('id, account_id')
-          .or('phone.eq.6381029380,phone.eq.916381029380,email.eq.aishleetechnology@gmail.com,role.eq.admin')
+          .or('phone.eq.6381029380,phone.eq.916381029380,email.eq.admin@aisology.win,email.eq.aishleetechnology@gmail.com,role.eq.admin')
           .limit(1)
           .maybeSingle()
 
@@ -948,7 +947,7 @@ async function processMessage(
     ));
 
   if (!isDriverReply && contentText && (contentText.toLowerCase() === 'book ride' || contentText.toLowerCase() === 'book cab' || contentText.toLowerCase() === 'need ride' || contentText.toLowerCase() === 'rideo')) {
-    const rideMsg = `🚕 Ready to book a ride?\n\n📍 *Option 1 (Native Map):*\nSimply tap the Attachment icon (📎) in WhatsApp, select *Location*, and send your current location as your Pickup point.\n\n🌐 *Option 2 (Web Map):*\nIf you prefer, tap this link to select your destination on a map:\nhttps://watscrm.vercel.app/book?phone=${encodeURIComponent(senderPhone)}`
+    const rideMsg = `🚕 Ready to book a ride?\n\n📍 *Option 1 (Native Map):*\nSimply tap the Attachment icon (📎) in WhatsApp, select *Location*, and send your current location as your Pickup point.\n\n🌐 *Option 2 (Web Map):*\nIf you prefer, tap this link to select your destination on a map:\nhttps://crm.aisology.win/book?phone=${encodeURIComponent(senderPhone)}`
     
     // Fire and forget
     sendTextMessage({
@@ -972,12 +971,12 @@ async function processMessage(
 
   // -- WELCOME AUTO-REPLY HOOK --
   if (isFirstInboundMessage && contentText?.trim().toLowerCase() === 'hi') {
-    const reactUrl = 'https://watscrm.vercel.app'
-    const apkUrl = 'https://watscrm.vercel.app/api/download/app'
+    const reactUrl = 'https://crm.aisology.win'
+    const apkUrl = 'https://r2.aisology.win/supro-app.apk'
     
     // Fire and forget to not block webhook response
     ;(async () => {
-      const welcomeMsg = `Welcome to SuprO! 🚀\n\n🌐 *Web App Link:*\n${reactUrl}\n\n*Guide to use the Web App:*\n1. Tap the link above to open SuprO on any browser.\n2. Log in using your phone number.\n3. Explore services directly from the menu.\n\n📱 *Android App Download:*\n${apkUrl}\n\n*Installation Guide:*\n1. Tap the Android app link above to download the APK file.\n2. Once downloaded, tap to open the file.\n3. If prompted, select "Allow from this source" in your settings to install the app.\n4. Open the app and enjoy SuprO!`
+      const welcomeMsg = `Welcome to SuprO by Aisology (aisology.win)! 🚀\n\n🌐 *Web App Link:*\n${reactUrl}\n\n*Guide to use the Web App:*\n1. Tap the link above to open SuprO on any browser.\n2. Log in using your phone number.\n3. Explore services directly from the menu.\n\n📱 *Android App Download:*\n${apkUrl}\n\n*Installation Guide:*\n1. Tap the Android app link above to download the APK file.\n2. Once downloaded, tap to open the file.\n3. If prompted, select "Allow from this source" in your settings to install the app.\n4. Open the app and enjoy SuprO by Aisology!`
       
       sendTextMessage({
         phoneNumberId,
@@ -1003,13 +1002,25 @@ async function processMessage(
   // ------------------------------------
 
   // -- APP LINK AUTO-REPLY HOOK --
-  if (contentText?.trim().toLowerCase() === 'app') {
-    const reactUrl = 'https://watscrm.vercel.app'
-    const apkUrl = 'https://watscrm.vercel.app/api/download/app'
+  const trimmedLower = contentText?.trim().toLowerCase() || ''
+  const isAppRequest =
+    trimmedLower === 'app' ||
+    trimmedLower === 'apk' ||
+    trimmedLower === 'download' ||
+    trimmedLower === 'get app' ||
+    trimmedLower === 'download app' ||
+    trimmedLower === 'supro app' ||
+    trimmedLower === 'app link' ||
+    trimmedLower === 'install' ||
+    /\b(app|apk)\b/i.test(trimmedLower)
+
+  if (isAppRequest) {
+    const reactUrl = 'https://crm.aisology.win'
+    const apkUrl = 'https://r2.aisology.win/supro-app.apk'
     
     // Fire and forget to not block webhook response
     ;(async () => {
-      const appMsg = `Here is the SuprO App! 🚀\n\n🌐 *Web App Link:*\n${reactUrl}\n\n*Guide to use the Web App:*\n1. Tap the link above to open SuprO on any browser.\n2. Log in using your phone number.\n3. Explore services directly from the menu.\n\n📱 *Android App Download:*\n${apkUrl}\n\n*Installation Guide:*\n1. Tap the Android app link above to download the APK file.\n2. Once downloaded, tap to open the file.\n3. If prompted, select "Allow from this source" in your settings to install the app.\n4. Open the app and enjoy SuprO!`
+      const appMsg = `🚀 *SuprO by Aisology (aisology.win) — Download Link* 📱\nவணக்கம்! Welcome to SuprO!\n\nHere is your direct download link for the SuprO Android App:\n\n📥 *Android App Direct Download (APK):*\n👉 ${apkUrl}\n\n🌐 *Web Portal & Online Dashboard:*\n👉 ${reactUrl}\n\n📲 *Simple 3-Step Installation:*\n1️⃣ Tap the direct APK link above to download.\n2️⃣ Tap the downloaded file in your browser to install.\n3️⃣ If prompted, enable "Allow from this source" in Settings.\n4️⃣ Open SuprO and log in with your mobile number!\n\n✨ *Explore in SuprO:*\n🚗 *RideO:* Instant taxi & auto booking\n📚 *TutO:* Free online school & competitive exam courses (SSLC, TNPSC, UPSC)\n🛒 *DealO:* Buy & sell directly in your local area\n🚜 *RentO:* Vehicle & equipment rentals\n👥 *GroupO:* Village self-help group ledgers\n\nNeed help? Call/WhatsApp our helpline at +91 6381029380!`
       
       sendTextMessage({
         phoneNumberId,
@@ -1077,7 +1088,7 @@ async function processMessage(
 
   // -- WELCOME MESSAGE HOOK --
   if (isFirstInboundMessage && contentText && /\bhi\b/i.test(contentText)) {
-    const welcomeText = `Hi there! 👋 A sweet and hearty welcome to our platform! 💖 \n\nWe're thrilled to connect with you. You can explore our services and stay up to date by visiting our web app:\n🔗 https://watscrm.vercel.app\n\nHow can we help you today? ✨`;
+    const welcomeText = `Hi there! 👋 A sweet and hearty welcome to SuprO by Aisology! 💖 \n\nWe're thrilled to connect with you. You can explore our services and stay up to date by visiting our web app:\n🔗 https://crm.aisology.win (aisology.win)\n\nHow can we help you today? ✨`;
     
     fetch(`https://graph.facebook.com/v19.0/${phoneNumberId}/messages`, {
       method: 'POST',

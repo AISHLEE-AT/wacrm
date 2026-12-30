@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/env.dart';
 import '../../teacho/screens/teacho_player_sheet.dart';
 
@@ -206,7 +207,7 @@ class _TestoScreenState extends State<TestoScreen> {
     },
     {
       'id': 'neet_ug_2026',
-      'title': 'NEET UG 2026 (NMC 50 Units Official)',
+      'title': 'NEET UG 2027 (NMC 50 Units Official)',
       'sub': 'Physics (20 Units), Chemistry (20 Units), Biology (10 Units)',
       'units': [
         {
@@ -245,7 +246,7 @@ class _TestoScreenState extends State<TestoScreen> {
     },
     {
       'id': 'tnpsc_group_1_2_4',
-      'title': 'TNPSC Group 1, 2, 4 & VAO (Govt 2026 Scheme)',
+      'title': 'TNPSC Group 1, 2, 4 & VAO (Govt 2027 Scheme)',
       'sub': 'Mandatory Tamil (100 Qs) + General Studies Units 1–10 (100 Qs)',
       'units': [
         {
@@ -358,16 +359,31 @@ class _TestoScreenState extends State<TestoScreen> {
   int currentIdx = 0;
   Map<int, String> answers = {};
   Map<int, String> qStatus = {}; // 'NOT_VISITED' | 'NOT_ANSWERED' | 'ANSWERED' | 'REVIEW'
+  final Map<int, int> _qTimesMs = {};
+  final Map<int, bool> _changedFlags = {};
+  int _qEnteredAtMs = 0;
   int timeLeft = 30 * 60;
   Timer? examTimer;
 
   // Results State
   int score = 0;
+  int _streakDays = 1;
+  int _coinBalance = 50;
 
   @override
   void initState() {
     super.initState();
+    _loadLocalStats();
     _fetchTests();
+  }
+
+  Future<void> _loadLocalStats() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _streakDays = prefs.getInt('supro_testo_streak') ?? 1;
+      _coinBalance = prefs.getInt('supro_testo_coins') ?? 50;
+    });
   }
 
   @override
@@ -388,10 +404,10 @@ class _TestoScreenState extends State<TestoScreen> {
 
       Map<String, List<dynamic>> groups = {};
 
-      for (var item in (response as List<dynamic>)) {
+      for (var item in response) {
         dynamic ai = item['additional_info'];
         if (ai is String) {
-          try { ai = jsonDecode(ai); } catch (e) {}
+          try { ai = jsonDecode(ai); } catch (_) {}
         }
 
         if (ai != null && ai['questions'] != null && (ai['questions'] as List).isNotEmpty) {
@@ -464,6 +480,9 @@ class _TestoScreenState extends State<TestoScreen> {
       questions = qs;
       currentIdx = 0;
       answers = {};
+      _qTimesMs.clear();
+      _changedFlags.clear();
+      _qEnteredAtMs = DateTime.now().millisecondsSinceEpoch;
       qStatus = initialStatus;
       timeLeft = qs.length * 60;
       viewMode = 'exam';
@@ -482,22 +501,92 @@ class _TestoScreenState extends State<TestoScreen> {
     });
   }
 
-  void _submitExam() {
+  void _recordCurrentQuestionTime() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (_qEnteredAtMs > 0) {
+      _qTimesMs[currentIdx] = (_qTimesMs[currentIdx] ?? 0) + (now - _qEnteredAtMs).clamp(200, 600000);
+    }
+    _qEnteredAtMs = now;
+  }
+
+  void _submitExam() async {
+    _recordCurrentQuestionTime();
     examTimer?.cancel();
     int calculatedScore = 0;
+    final detailedAnswers = <Map<String, dynamic>>[];
     for (int i = 0; i < questions.length; i++) {
       final q = questions[i];
       final uAns = answers[i];
-      final cAns = q['correct_answer'] ?? q['correctAnswer'] ?? q['answer'];
-      if (uAns != null && cAns != null && uAns.toString().trim().toLowerCase() == cAns.toString().trim().toLowerCase()) {
-        calculatedScore++;
-      }
+      final cAns = q['correct_answer'] ?? q['correct_option'] ?? q['correctAnswer'] ?? q['answer'];
+      final isRight = uAns != null && cAns != null && (uAns.toString().trim().toLowerCase() == cAns.toString().trim().toLowerCase() || uAns.toString().startsWith('$cAns)'));
+      if (isRight) calculatedScore++;
+      detailedAnswers.add({
+        'question_id': (q['id'] ?? q['question_uid'] ?? 'testo_q_$i').toString(),
+        'subject': (q['subject'] ?? activeTest?['subject'] ?? 'General').toString(),
+        'picked_option': uAns?.toString() ?? '',
+        'correct_option': cAns?.toString() ?? '',
+        'time_spent_ms': _qTimesMs[i] ?? 12000,
+        'changed_answer': _changedFlags[i] ?? false,
+        'question_text': (q['question'] ?? q['question_text'] ?? '').toString(),
+        'explanation': (q['explanation'] ?? q['explanation_ta'] ?? '').toString(),
+        'book_source_ref': (q['book_source_ref'] ?? '').toString(),
+      });
     }
+
+    final totalQs = questions.length;
+    final acc = totalQs > 0 ? ((calculatedScore / totalQs) * 100) : 0.0;
+    final earned = 10 + (calculatedScore * 5);
 
     setState(() {
       score = calculatedScore;
+      _streakDays += 1;
+      _coinBalance += earned;
       viewMode = 'result';
     });
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('supro_testo_streak', _streakDays);
+    await prefs.setInt('supro_testo_coins', _coinBalance);
+    final phone = prefs.getString('user_phone') ?? 'anonymous';
+    final name = prefs.getString('user_name') ?? 'Student';
+
+    unawaited(
+      http.post(
+        Uri.parse('${AppEnv.apiUrl}/api/tuto/test/submit'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'user_phone': phone,
+          'user_name': name,
+          'test_title': (activeTest?['displayTitle'] ?? activeTest?['title_name'] ?? 'TestO Mock').toString(),
+          'category': 'Student CBT',
+          'subject': 'ALL',
+          'total_questions': totalQs,
+          'correct_count': calculatedScore,
+          'wrong_count': answers.length - calculatedScore,
+          'skipped_count': totalQs - answers.length,
+          'score': calculatedScore,
+          'accuracy_percentage': double.parse(acc.toStringAsFixed(1)),
+          'time_spent_seconds': (totalQs * 60) - timeLeft,
+        }),
+      ).catchError((_) => http.Response('', 500)),
+    );
+    if (phone.length >= 10 && phone != 'anonymous') {
+      final eduBase = AppEnv.apiUrl.isNotEmpty ? AppEnv.apiUrl : 'https://api.aisology.win';
+      unawaited(
+        http.post(
+          Uri.parse('$eduBase/api/edu/test/submit-detailed'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'phone': phone,
+            'user_name': name,
+            'test_title': (activeTest?['displayTitle'] ?? activeTest?['title_name'] ?? 'TestO Mock').toString(),
+            'subject': (activeTest?['subject'] ?? 'General').toString(),
+            'complete_step': true,
+            'answers': detailedAnswers,
+          }),
+        ).catchError((_) => http.Response('', 500)),
+      );
+    }
   }
 
   String _formatTime(int secs) {
@@ -603,7 +692,7 @@ class _TestoScreenState extends State<TestoScreen> {
                   final isSelected = answers[currentIdx] == opt;
 
                   return Card(
-                    color: isSelected ? const Color(0xFF8B5CF6).withOpacity(0.2) : const Color(0xFF1E293B),
+                    color: isSelected ? const Color(0xFF8B5CF6).withValues(alpha: 0.2) : const Color(0xFF1E293B),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                       side: BorderSide(color: isSelected ? const Color(0xFF8B5CF6) : const Color(0xFF334155)),
@@ -612,6 +701,9 @@ class _TestoScreenState extends State<TestoScreen> {
                     child: ListTile(
                       onTap: () {
                         setState(() {
+                          if (answers[currentIdx] != null && answers[currentIdx] != opt) {
+                            _changedFlags[currentIdx] = true;
+                          }
                           answers[currentIdx] = opt;
                           qStatus[currentIdx] = 'ANSWERED';
                         });
@@ -658,11 +750,15 @@ class _TestoScreenState extends State<TestoScreen> {
                 if (currentIdx > 0)
                   IconButton(
                     icon: const Icon(LucideIcons.chevronLeft, color: Colors.white),
-                    onPressed: () => setState(() => currentIdx--),
+                    onPressed: () {
+                      _recordCurrentQuestionTime();
+                      setState(() => currentIdx--);
+                    },
                   ),
                 ElevatedButton(
                   onPressed: () {
                     if (currentIdx < questions.length - 1) {
+                      _recordCurrentQuestionTime();
                       setState(() => currentIdx++);
                     } else {
                       _showSubmitConfirm();
@@ -784,7 +880,7 @@ class _TestoScreenState extends State<TestoScreen> {
                 children: [
                   CircleAvatar(
                     radius: 40,
-                    backgroundColor: const Color(0xFF8B5CF6).withOpacity(0.2),
+                    backgroundColor: const Color(0xFF8B5CF6).withValues(alpha: 0.2),
                     child: Text('$accuracy%', style: const TextStyle(color: Color(0xFF8B5CF6), fontSize: 20, fontWeight: FontWeight.bold)),
                   ),
                   const SizedBox(height: 16),
@@ -827,7 +923,7 @@ class _TestoScreenState extends State<TestoScreen> {
               margin: const EdgeInsets.only(bottom: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: isCorrect ? const Color(0xFF10B981).withOpacity(0.5) : const Color(0xFFEF4444).withOpacity(0.5)),
+                side: BorderSide(color: isCorrect ? const Color(0xFF10B981).withValues(alpha: 0.5) : const Color(0xFFEF4444).withValues(alpha: 0.5)),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -842,6 +938,38 @@ class _TestoScreenState extends State<TestoScreen> {
                       const SizedBox(height: 6),
                       Text('Explanation: ${q['explanation']}', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
                     ],
+                    if ((q['book_source_ref'] ?? '').toString().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text('📖 Source: ${q['book_source_ref']}', style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w600)),
+                    ],
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final prefs = await SharedPreferences.getInstance();
+                          final phone = prefs.getString('user_phone') ?? prefs.getString('user-phone') ?? '';
+                          if (phone.length < 10) return;
+                          final eduBase = AppEnv.apiUrl.isNotEmpty ? AppEnv.apiUrl : 'https://api.aisology.win';
+                          await http.post(
+                            Uri.parse('$eduBase/api/edu/bookmarks'),
+                            headers: {'Content-Type': 'application/json'},
+                            body: jsonEncode({
+                              'phone': phone,
+                              'item_type': 'question',
+                              'item_ref_id': 'testo_q_${q['id'] ?? idx}_${qTitle.hashCode}',
+                              'subject': (q['subject'] ?? activeTest?['subject'] ?? 'General').toString(),
+                              'title': qTitle.length > 110 ? qTitle.substring(0, 110) : qTitle,
+                              'content_json': {'text': '$qTitle\nCorrect: $cAns\n${q['explanation'] ?? ''}'},
+                            }),
+                          ).catchError((_) => http.Response('', 500));
+                          messenger.showSnackBar(const SnackBar(content: Text('Saved to AISOLOGY Revision Vault!')));
+                        },
+                        icon: const Icon(LucideIcons.bookmarkPlus, size: 14, color: Color(0xFF10B981)),
+                        label: const Text('Bookmark Q', style: TextStyle(color: Color(0xFF10B981), fontSize: 11.5)),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -852,47 +980,88 @@ class _TestoScreenState extends State<TestoScreen> {
     );
   }
 
-  void startMicroTopicExam(String topicTitle, String courseName) {
+  Future<void> _startPyqOrSeriesSprint(String examFilter, String titleLabel) async {
+    try {
+      final eduBase = AppEnv.apiUrl.isNotEmpty ? AppEnv.apiUrl : 'https://api.aisology.win';
+      final res = await http
+          .get(Uri.parse('$eduBase/api/edu/pyq?exam=${Uri.encodeComponent(examFilter)}&count=5'))
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final list = (data['questions'] as List?) ?? [];
+        if (list.isNotEmpty) {
+          _startExam({
+            'title_name': titleLabel,
+            'displayTitle': titleLabel,
+            'subject': examFilter.isEmpty ? 'PYQ Sprint' : examFilter,
+            'additional_info': {'questions': list},
+          });
+          return;
+        }
+      }
+    } catch (_) {}
+    await startMicroTopicExam(titleLabel, examFilter.isEmpty ? 'AISOLOGY' : examFilter);
+  }
+
+  Future<void> startMicroTopicExam(String topicTitle, String courseName) async {
+    try {
+      final res = await http
+          .get(Uri.parse('${AppEnv.apiUrl}/api/tuto/test/generate?count=10'))
+          .timeout(const Duration(seconds: 4));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final list = (data['questions'] as List?) ?? [];
+        if (list.isNotEmpty) {
+          _startExam({
+            'title_name': '$topicTitle (10-Q CBT)',
+            'displayTitle': '$topicTitle (Live CBT)',
+            'additional_info': {'questions': list},
+          });
+          return;
+        }
+      }
+    } catch (_) {}
+
     final mockQs = [
       {
-        'question': 'Which of the following principles best describes $topicTitle?',
+        'question': 'Which statement accurately summarizes the core focus of "$topicTitle"?',
         'options': [
-          'Fundamental governing law and empirical observation',
-          'Secondary reaction principle',
-          'Arbitrary mathematical convention',
-          'Hypothetical model without experimental proof'
+          'Structured formula & concept mastery for $courseName',
+          'Non-syllabic decorative trivia only',
+          'Deprecated theory excluded from state boards',
+          'Applies exclusively without numerical verification',
         ],
-        'correct_answer': 'Fundamental governing law and empirical observation',
-        'explanation': 'In $courseName, $topicTitle provides the fundamental foundational law and core analytical mechanism.'
+        'correct_answer': 'Structured formula & concept mastery for $courseName',
+        'explanation': 'Core mastery of "$topicTitle" directly supports $courseName exam problem-solving.',
       },
       {
-        'question': 'What is the primary application of $topicTitle in examinations and real-world systems?',
+        'question': 'In Tamil Nadu competitive & board evaluations, how should "$topicTitle" questions be verified?',
         'options': [
-          'Direct problem solving and state transformation analysis',
-          'Irrelevant decorative theory',
-          'Historical background only',
-          'Discontinued experimental method'
+          'Verify units, boundary cases & negative-marking rules (+4 / -1)',
+          'Skip dimensional analysis completely',
+          'Assume all MCQ options are always numerically equal',
+          'Ignore textbook standard definitions',
         ],
-        'correct_answer': 'Direct problem solving and state transformation analysis',
-        'explanation': '$topicTitle directly governs state changes and analytical derivations.'
+        'correct_answer': 'Verify units, boundary cases & negative-marking rules (+4 / -1)',
+        'explanation': 'Careful boundary & unit checks avoid negative marking in NEET/TNPSC exams.',
       },
       {
-        'question': 'Under standard conditions, how does $topicTitle interact with core constraints?',
+        'question': 'What is the recommended daily 300×8 revision cadence after completing "$topicTitle"?',
         'options': [
-          'Follows conservation and equilibrium rules',
-          'Breaks thermodynamic limits',
-          'Cannot be evaluated quantitatively',
-          'Produces infinite output'
+          'Review formula card, solve timed MCQs & log weak topics',
+          'Wait 12 months before solving any practice problem',
+          'Memorize option letters (A/B/C/D) instead of concepts',
+          'Skip error review after completing a mock test',
         ],
-        'correct_answer': 'Follows conservation and equilibrium rules',
-        'explanation': 'Conservation and boundary conditions apply strictly.'
-      }
+        'correct_answer': 'Review formula card, solve timed MCQs & log weak topics',
+        'explanation': 'Short spaced-repetition revision turns micro-topics into exam accuracy.',
+      },
     ];
 
     _startExam({
-      'title_name': '$topicTitle (10-Q CBT)',
-      'displayTitle': '$topicTitle (Micro-Topic CBT)',
-      'additional_info': {'questions': mockQs}
+      'title_name': '$topicTitle (Practice CBT)',
+      'displayTitle': '$topicTitle (Concept Check)',
+      'additional_info': {'questions': mockQs},
     });
   }
 
@@ -917,9 +1086,9 @@ class _TestoScreenState extends State<TestoScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withOpacity(0.2),
+                color: const Color(0xFF10B981).withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
+                border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
               ),
               child: const Text('தேர்வு CBT', style: TextStyle(fontSize: 10, color: Color(0xFF6EE7B7), fontWeight: FontWeight.bold)),
             ),
@@ -930,6 +1099,112 @@ class _TestoScreenState extends State<TestoScreen> {
       ),
       body: Column(
         children: [
+          // ── Daily Habit Streak Bar ──
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1E1B4B), Color(0xFF1E293B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF6366F1).withValues(alpha: 0.3)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const Text('🔥', style: TextStyle(fontSize: 16)),
+                    const SizedBox(width: 6),
+                    Text(
+                      '$_streakDays நாட்கள் தொடர் படிப்பு (Streak)',
+                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                Text(
+                  '🪙 $_coinBalance நாணயங்கள்',
+                  style: const TextStyle(color: Color(0xFFFBBF24), fontSize: 11, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Thirukkural Daily Card ──
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F172A),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF334155)),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '📜 தினமொரு குறள் • TNPSC அதிகாரம் 40: கல்வி',
+                      style: TextStyle(color: Color(0xFFF59E0B), fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                    Text('குறள் 391', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 9)),
+                  ],
+                ),
+                SizedBox(height: 3),
+                Text(
+                  '"கற்க கசடறக் கற்பவை கற்றபின் நிற்க அதற்குத் தக."',
+                  style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  'பொருள்: பிழையில்லாமல் கற்க வேண்டும்; கற்ற கல்வியின் வழியில் உறுதியாக நிற்க வேண்டும்.',
+                  style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10),
+                ),
+              ],
+            ),
+          ),
+
+          // Scheduled Calendar Series & PYQ Quick Sprints
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(
+              children: [
+                ActionChip(
+                  backgroundColor: const Color(0xFF0E1729),
+                  side: const BorderSide(color: Color(0xFF10B981)),
+                  label: const Text('🎯 PREFIT Daily UPSC', style: TextStyle(color: Color(0xFF34D399), fontSize: 11, fontWeight: FontWeight.w700)),
+                  onPressed: () => _startPyqOrSeriesSprint('UPSC_CSE', 'PREFIT Daily UPSC'),
+                ),
+                const SizedBox(width: 8),
+                ActionChip(
+                  backgroundColor: const Color(0xFF0E1729),
+                  side: const BorderSide(color: Color(0xFF38BDF8)),
+                  label: const Text("🏛️ I'M TOP TNPSC U8/U9", style: TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w700)),
+                  onPressed: () => _startPyqOrSeriesSprint('TNPSC_G1', "I'M TOP TNPSC Unit 8 & 9"),
+                ),
+                const SizedBox(width: 8),
+                ActionChip(
+                  backgroundColor: const Color(0xFF0E1729),
+                  side: const BorderSide(color: Color(0xFFF59E0B)),
+                  label: const Text('🩺 NEET NCERT PYQ', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 11, fontWeight: FontWeight.w700)),
+                  onPressed: () => _startPyqOrSeriesSprint('NEET_UG', 'NEET NCERT PYQ Sprint'),
+                ),
+                const SizedBox(width: 8),
+                ActionChip(
+                  backgroundColor: const Color(0xFF0E1729),
+                  side: const BorderSide(color: Color(0xFFA78BFA)),
+                  label: const Text('📘 Class 10/12 Board PYQ', style: TextStyle(color: Color(0xFFA78BFA), fontSize: 11, fontWeight: FontWeight.w700)),
+                  onPressed: () => _startPyqOrSeriesSprint('CLASS_10_BOARD', 'Board Chapter Blueprint'),
+                ),
+              ],
+            ),
+          ),
+
           // Mode Switcher
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

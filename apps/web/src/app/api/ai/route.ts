@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { generateWithMetaSpark } from '@/lib/meta/spark-client';
+import { segmentWithSam3 } from '@/lib/meta/sam-client';
 
 // Resilient model fallback hierarchy
 const CANDIDATE_MODELS = [
@@ -24,11 +26,100 @@ function getApiKeys(clientApiKey?: string): string[] {
 
 export async function POST(req: NextRequest) {
   try {
-    const { prompt, type, apiKey: clientApiKey, base64Audio, base64Image, imageMimeType, grade, subject, courseContext, day } = await req.json();
+    const {
+      prompt,
+      type,
+      modelProvider,
+      apiKey: clientApiKey,
+      base64Audio,
+      base64Image,
+      imageMimeType,
+      grade,
+      subject,
+      courseContext,
+      day
+    } = await req.json();
+
+    // ─── 1. META SAM 3.1 VISUAL CONCEPT SEGMENTATION ───────────────────
+    if (type === 'sam3_segment') {
+      if (!base64Image) {
+        return NextResponse.json(
+          { error: 'base64Image is required for SAM 3.1 segmentation' },
+          { status: 400 }
+        );
+      }
+      const dataUrl = base64Image.startsWith('data:')
+        ? base64Image
+        : `data:${imageMimeType || 'image/jpeg'};base64,${base64Image}`;
+
+      const samRes = await segmentWithSam3({
+        imageUrl: dataUrl,
+        textPrompt: prompt || 'diagram, formula, table, figure, text question, button',
+        multimask: true,
+      });
+      return NextResponse.json({ result: samRes, model: 'sam-3.1' });
+    }
+
+    // ─── 2. SNAP & SOLVE (SAM 3.1 VISUAL SLICE + META SPARK REASONING) ──
+    if (type === 'snap_and_solve') {
+      let segmentData: any = null;
+      if (base64Image) {
+        try {
+          const dataUrl = base64Image.startsWith('data:')
+            ? base64Image
+            : `data:${imageMimeType || 'image/jpeg'};base64,${base64Image}`;
+          segmentData = await segmentWithSam3({
+            imageUrl: dataUrl,
+            textPrompt: 'question, mathematical formula, science diagram, chart, text box',
+            multimask: true,
+          });
+        } catch (samErr: any) {
+          console.warn('SAM 3.1 segmentation pre-step skipped:', samErr.message);
+        }
+      }
+
+      const solvePrompt = `You are the SuprO Master Tutor powered by Meta Spark.
+Task: Provide a complete, step-by-step pedagogical solution and conceptual breakdown for this student question/diagram.
+Student Question / Context: ${prompt || 'Please solve and explain the question depicted in the visual.'}
+${segmentData?.count ? `Note: SAM 3.1 isolated ${segmentData.count} key visual regions.` : ''}
+
+Format your response with:
+1. 🎯 **Core Concept & Formula / Theorem**
+2. 📝 **Step-by-Step Derivation / Solution**
+3. 🌐 **Bilingual Explanation (தமிழ் & English)**
+4. 💡 **100/100 Exam Tips & Common Traps**`;
+
+      let sparkResult = '';
+      try {
+        sparkResult = await generateWithMetaSpark({
+          prompt: solvePrompt,
+          systemPrompt: 'You are the Master Academic Specialist for SuprO (TNSB Samacheer Kalvi, CBSE NCERT, TNPSC).',
+        });
+      } catch (err: any) {
+        console.warn('Meta Spark execution error:', err.message);
+      }
+
+      if (sparkResult) {
+        return NextResponse.json({
+          result: sparkResult,
+          segments: segmentData,
+          model: 'sam-3.1 + muse-spark-1.3',
+        });
+      }
+    }
+
+    // ─── 3. DEDICATED META SPARK REASONING TUTOR ────────────────────────
+    if (type === 'meta_spark_tutor' || modelProvider === 'meta') {
+      const sparkResult = await generateWithMetaSpark({
+        prompt: prompt || 'Explain this academic concept clearly.',
+        systemPrompt: 'You are the SuprO 1-on-1 AI Personal Tutor powered by Meta Spark.',
+      });
+      return NextResponse.json({ result: sparkResult, model: 'muse-spark-1.3' });
+    }
 
     const keys = getApiKeys(clientApiKey);
-    if (keys.length === 0) {
-      return NextResponse.json({ error: 'Please provide a Gemini API Key to use this feature.' }, { status: 400 });
+    if (keys.length === 0 && !process.env.META_SPARK_API_KEY) {
+      return NextResponse.json({ error: 'Please provide an API Key to use this feature.' }, { status: 400 });
     }
 
     let systemPrompt = '';
@@ -147,6 +238,23 @@ Student Question:
           console.warn(`Gemini Model ${modelName} on key ${key.substring(0, 8)}... failed:`, err.message);
         }
       }
+    }
+
+    // ─── 4. AUTOMATIC RESILIENCE FALLBACK TO META SPARK ────────────────
+    try {
+      if (prompt) {
+        const fallbackText = await generateWithMetaSpark({
+          prompt: systemPrompt + prompt,
+        });
+        if (fallbackText) {
+          return NextResponse.json({
+            result: typeof fallbackText === 'string' ? fallbackText : JSON.stringify(fallbackText),
+            model: 'muse-spark-resilience-fallback',
+          });
+        }
+      }
+    } catch (fbErr: any) {
+      console.warn('Meta Spark resilience fallback failed:', fbErr.message);
     }
 
     throw lastError || new Error('Failed to generate AI response from all available Gemini models');

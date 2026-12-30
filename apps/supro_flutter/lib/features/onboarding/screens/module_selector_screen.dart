@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../../../core/env.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ModuleSelectorScreen extends StatefulWidget {
   const ModuleSelectorScreen({super.key});
@@ -18,23 +18,16 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen> {
   bool _isLoading = false;
 
   final List<Map<String, dynamic>> _modules = [
-    {'name': 'RideO', 'path': '/ride', 'icon': LucideIcons.car},
-    {'name': 'DriveO', 'path': '/driveo', 'icon': LucideIcons.navigation},
-    {'name': 'DealO', 'path': '/dealo', 'icon': LucideIcons.handshake},
-    {'name': 'TeachO', 'path': '/teacho', 'icon': LucideIcons.graduationCap},
-    {'name': 'RentO', 'path': '/rento', 'icon': LucideIcons.home},
-    {'name': 'AgrO', 'path': '/agro', 'icon': LucideIcons.tractor},
-    {'name': 'TourO', 'path': '/touro', 'icon': LucideIcons.map},
-    {'name': 'TestO', 'path': '/testo', 'icon': LucideIcons.clipboardCheck},
-    {'name': 'TvO', 'path': '/tvo', 'icon': LucideIcons.tv},
-    {'name': 'MoneyO', 'path': '/moneyo', 'icon': LucideIcons.wallet},
-    {'name': 'GameO', 'path': '/gameo', 'icon': LucideIcons.gamepad2},
-    {'name': 'Gaming Hub', 'path': '/gaming_hub', 'icon': LucideIcons.monitorPlay},
+    {'name': 'TutO Study (300×8)', 'path': '/teacho', 'icon': LucideIcons.graduationCap},
+    {'name': 'TestO Mock Exams', 'path': '/testo', 'icon': LucideIcons.clipboardCheck},
+    {'name': 'Admissions & Cutoffs', 'path': '/admissions', 'icon': LucideIcons.compass},
+    {'name': 'SIA AI Tutor', 'path': '/sia', 'icon': LucideIcons.sparkles},
+    {'name': 'Study Analytics', 'path': '/edu/analytics', 'icon': LucideIcons.trendingUp},
+    {'name': 'Mains Writing Eval', 'path': '/edu/mains', 'icon': LucideIcons.fileText},
   ];
 
   Future<void> _completeOnboarding() async {
     if (_selectedModule == null) return;
-    
     setState(() => _isLoading = true);
 
     try {
@@ -59,14 +52,12 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen> {
       if (mounted) {
         context.go(_selectedModule!);
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         context.go(_selectedModule ?? '/home');
       }
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -75,120 +66,85 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0F1E),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Choose Your Module',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Select the main service you want to use. You can always switch later from the home screen.',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Color(0xFF94A3B8),
-                    ),
-                  ),
-                ],
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Choose Your Focus (Ages 3–25)',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
               ),
-            ),
-            Expanded(
-              child: GridView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: 1.1,
-                ),
-                itemCount: _modules.length,
-                itemBuilder: (context, index) {
-                  final module = _modules[index];
-                  final isSelected = _selectedModule == module['path'];
-                  
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _selectedModule = module['path'] as String;
-                      });
-                    },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF111827),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isSelected ? const Color(0xFF10B981) : const Color(0xFF1E293B),
-                          width: 2,
+              const SizedBox(height: 8),
+              const Text(
+                'Pick where you want to start. You can switch anytime from Study Home.',
+                style: TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
+              ),
+              const SizedBox(height: 20),
+              Expanded(
+                child: GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: 1.25,
+                  ),
+                  itemCount: _modules.length,
+                  itemBuilder: (ctx, i) {
+                    final m = _modules[i];
+                    final selected = _selectedModule == m['path'];
+                    return InkWell(
+                      onTap: () => setState(() => _selectedModule = m['path'] as String),
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: selected ? const Color(0xFF10B981).withValues(alpha: 0.16) : const Color(0xFF0F172A),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: selected ? const Color(0xFF10B981) : const Color(0xFF1E293B),
+                            width: selected ? 1.6 : 1,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              m['icon'] as IconData,
+                              size: 28,
+                              color: selected ? const Color(0xFF10B981) : const Color(0xFF38BDF8),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              m['name'] as String,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            module['icon'] as IconData,
-                            size: 40,
-                            color: isSelected ? const Color(0xFF10B981) : const Color(0xFF94A3B8),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            module['name'] as String,
-                            style: TextStyle(
-                              color: isSelected ? Colors.white : const Color(0xFF94A3B8),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: SizedBox(
+              const SizedBox(height: 12),
+              SizedBox(
                 width: double.infinity,
-                height: 56,
                 child: ElevatedButton(
                   onPressed: _selectedModule == null || _isLoading ? null : _completeOnboarding,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF10B981),
-                    disabledBackgroundColor: const Color(0xFF1E293B),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   child: _isLoading
-                      ? const SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : Text(
-                          'Get Started',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: _selectedModule == null ? const Color(0xFF94A3B8) : Colors.white,
-                          ),
-                        ),
+                      ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Start Learning →', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

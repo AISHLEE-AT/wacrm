@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supro_flutter/features/teacho/data/curriculum365_engine.dart';
 import 'package:supro_flutter/features/teacho/data/whole_year_day_plan_engine.dart';
 import 'package:supro_flutter/features/teacho/services/tuto_oci_service.dart';
 
@@ -32,6 +31,26 @@ void main() {
   });
 
   test('TutoOciService is configured for 100% OCI backend', () {
-    expect(TutoOciService.baseUrl, 'https://mysupro.duckdns.org');
+    expect(TutoOciService.baseUrl, 'https://api.aisology.win');
+  });
+
+  test('Education OS v5 tracks generate 10 classes and festival holiday rules', () {
+    for (final cid in ['ifs-forest', 'jee-main-adv', 'upsc-cse', 'mba-cat-tancet', 'banking-ibps-sbi', 'sports-academy', 'college-ug-pro', 'college-engg-pro']) {
+      final res = generateUniqueTenClassesForDay(cid, 'jr-ias', 15);
+      expect(res.classes.length, 10, reason: 'Expected 10 daily classes for $cid');
+    }
+    final pongal = TutoOciService.getDayCalendarMetadata(15);
+    expect(pongal['isHoliday'], isTrue);
+    expect(pongal['holidayType'], 'festival');
+    expect(pongal['requiredHours'], 1);
+
+    final weekly = TutoOciService.getDayCalendarMetadata(7);
+    expect(weekly['isHoliday'], isTrue);
+    expect(weekly['holidayType'], 'weekly_review');
+    expect(weekly['requiredHours'], 1);
+
+    final regular = TutoOciService.getDayCalendarMetadata(3);
+    expect(regular['isHoliday'], isFalse);
+    expect(regular['requiredHours'], 6);
   });
 }

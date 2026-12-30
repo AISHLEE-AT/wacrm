@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { pool } = require('../db');
 const { sendWhatsAppMessage } = require('../services/whatsapp');
+const { getPhoneVariants } = require('../services/geo');
+const { publishEvent } = require('../services/realtimeHub');
 
 // 1. Register a new driver
 router.post('/drivers', async (req, res) => {
@@ -39,13 +41,25 @@ const handleDriverLocation = async (req, res) => {
         [effectiveLat, effectiveLng, status, driver_id]
       );
     } else if (phone) {
+      const variants = getPhoneVariants(phone);
       const clean = phone.replace(/\D/g, '').slice(-10);
-      result = await pool.query(
-        `UPDATE drivers 
-         SET latitude = $1, longitude = $2, current_lat = $1, current_lng = $2, status = COALESCE($3, status), last_location_update = NOW(), updated_at = NOW() 
-         WHERE phone LIKE $4 OR mobile_number LIKE $4 OR whatsapp_number LIKE $4 RETURNING *`,
-        [effectiveLat, effectiveLng, status, '%' + clean + '%']
-      );
+      if (variants.length > 0) {
+        result = await pool.query(
+          `UPDATE drivers
+           SET latitude = $1, longitude = $2, current_lat = $1, current_lng = $2, status = COALESCE($3, status), last_location_update = NOW(), updated_at = NOW()
+           WHERE phone = ANY($4::text[]) OR mobile_number = ANY($4::text[]) OR whatsapp_number = ANY($4::text[]) OR phone_number = ANY($4::text[])
+           RETURNING *`,
+          [effectiveLat, effectiveLng, status, variants]
+        );
+      }
+      if (!result || result.rows.length === 0) {
+        result = await pool.query(
+          `UPDATE drivers 
+           SET latitude = $1, longitude = $2, current_lat = $1, current_lng = $2, status = COALESCE($3, status), last_location_update = NOW(), updated_at = NOW() 
+           WHERE phone LIKE $4 OR mobile_number LIKE $4 OR whatsapp_number LIKE $4 RETURNING *`,
+          [effectiveLat, effectiveLng, status, '%' + clean + '%']
+        );
+      }
     } else {
       return res.status(400).json({ error: 'driver_id or phone required' });
     }
@@ -62,15 +76,23 @@ router.post('/drivers/location', handleDriverLocation);
 router.get('/drivers/nearby', async (req, res) => {
   const { lat, lng, radius_km = 5, vehicle_type } = req.query;
   if (!lat || !lng) return res.status(400).json({ error: 'Missing lat/lng' });
+  const latNum = parseFloat(lat);
+  const lngNum = parseFloat(lng);
+  const radiusNum = Math.max(0.5, parseFloat(radius_km) || 5);
+  const latDelta = radiusNum / 111.0;
+  const lngDelta = radiusNum / Math.max(20, 111.0 * Math.cos((latNum * Math.PI) / 180));
   try {
     const result = await pool.query(
       `SELECT id, name, phone_number, vehicle_type, status, latitude, longitude,
-       (6371 * acos(cos(radians($1)) * cos(radians(latitude)) * cos(radians(longitude) - radians($2)) + sin(radians($1)) * sin(radians(latitude)))) AS distance
+       (6371 * acos(LEAST(1.0, GREATEST(-1.0, cos(radians($1)) * cos(radians(latitude)) * cos(radians(longitude) - radians($2)) + sin(radians($1)) * sin(radians(latitude)))))) AS distance
        FROM drivers
-       WHERE status = 'online' AND ($3::text IS NULL OR vehicle_type = $3)
-       AND (6371 * acos(cos(radians($1)) * cos(radians(latitude)) * cos(radians(longitude) - radians($2)) + sin(radians($1)) * sin(radians(latitude)))) <= $4
+       WHERE status = 'online'
+       AND latitude BETWEEN ($1 - $5) AND ($1 + $5)
+       AND longitude BETWEEN ($2 - $6) AND ($2 + $6)
+       AND ($3::text IS NULL OR vehicle_type = $3)
+       AND (6371 * acos(LEAST(1.0, GREATEST(-1.0, cos(radians($1)) * cos(radians(latitude)) * cos(radians(longitude) - radians($2)) + sin(radians($1)) * sin(radians(latitude)))))) <= $4
        ORDER BY distance ASC LIMIT 20`,
-      [lat, lng, vehicle_type || null, radius_km]
+      [latNum, lngNum, vehicle_type || null, radiusNum, latDelta, lngDelta]
     );
     res.json(result.rows);
   } catch (err) {
@@ -118,7 +140,14 @@ router.post('/rides', async (req, res) => {
         distance_km || 0, finalFare, finalFare, otp, otp, rideStatus
       ]
     );
-    res.status(201).json(result.rows[0]);
+    const createdRide = result.rows[0];
+    const cleanPassPhone = String(finalPhone || '').replace(/\D/g, '').slice(-10);
+    publishEvent(
+      ['rides', 'admin', ...(cleanPassPhone ? [`phone:${cleanPassPhone}`] : [])],
+      'ride:created',
+      createdRide
+    );
+    res.status(201).json(createdRide);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -193,6 +222,20 @@ router.patch('/rides/:id/status', async (req, res) => {
         sendWhatsAppMessage(formattedPassPhone, msg).catch(e => console.warn('[PASSENGER WA NOTIF WARN]', e.message));
       }
     }
+
+    publishEvent(
+      [
+        'rides',
+        `ride:${rideId}`,
+        'admin',
+        ...(updatedRide.driver_id ? [`driver:${updatedRide.driver_id}`] : []),
+        ...(updatedRide.passenger_phone || updatedRide.customer_phone
+          ? [`phone:${String(updatedRide.passenger_phone || updatedRide.customer_phone).replace(/\D/g, '').slice(-10)}`]
+          : []),
+      ],
+      'ride:updated',
+      updatedRide
+    );
 
     res.json(updatedRide);
   } catch (err) {
@@ -271,13 +314,24 @@ router.get('/drivers/:id', async (req, res) => {
 // 10. Get Driver by Phone
 router.get('/drivers/phone/:phone', async (req, res) => {
   try {
+    const variants = getPhoneVariants(req.params.phone || '');
     const clean = (req.params.phone || '').replace(/\D/g, '').slice(-10);
-    const result = await pool.query(
-      `SELECT * FROM drivers
-       WHERE phone_number = $1 OR phone LIKE $2 OR mobile_number LIKE $2 OR whatsapp_number LIKE $2 OR phone_number LIKE $2
-       ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-      [req.params.phone, `%${clean}%`]
-    );
+    let result = variants.length > 0
+      ? await pool.query(
+          `SELECT * FROM drivers
+           WHERE phone_number = ANY($1::text[]) OR phone = ANY($1::text[]) OR mobile_number = ANY($1::text[]) OR whatsapp_number = ANY($1::text[])
+           ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
+          [variants]
+        )
+      : { rows: [] };
+    if (result.rows.length === 0 && clean) {
+      result = await pool.query(
+        `SELECT * FROM drivers
+         WHERE phone_number = $1 OR phone LIKE $2 OR mobile_number LIKE $2 OR whatsapp_number LIKE $2 OR phone_number LIKE $2
+         ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
+        [req.params.phone, `%${clean}%`]
+      );
+    }
     if (result.rows.length === 0) return res.status(404).json({ error: 'Driver not found' });
     res.json(result.rows[0]);
   } catch (err) {
@@ -327,6 +381,12 @@ router.post('/ride/driver-action', async (req, res) => {
       sendWhatsAppMessage(formattedPassPhone, alertText).catch(e => console.warn('Passenger alert error:', e.message));
     }
 
+    publishEvent(
+      ['rides', `ride:${ride_id}`, 'admin', ...(passPhone ? [`phone:${passPhone.slice(-10)}`] : [])],
+      'ride:updated',
+      { id: ride_id, status: newStatus }
+    );
+
     res.json({ success: true, status: newStatus });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -355,6 +415,12 @@ router.post('/rides/complete', async (req, res) => {
       sendWhatsAppMessage(formattedPassPhone, receipt).catch(() => {});
     }
 
+    publishEvent(
+      ['rides', `ride:${ride_id}`, 'admin', ...(passPhone ? [`phone:${passPhone.slice(-10)}`] : [])],
+      'ride:updated',
+      { id: ride_id, status: 'completed', total_fare: fare }
+    );
+
     res.json({ success: true, status: 'completed', fare });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -370,6 +436,7 @@ router.post('/rides/cancel', async (req, res) => {
       'UPDATE rides SET status = $1, cancellation_reason = $2, cancelled_by = $3, updated_at = NOW() WHERE id = $4',
       ['cancelled', reason || 'Cancelled', cancelled_by || 'user', ride_id]
     );
+    publishEvent(['rides', `ride:${ride_id}`, 'admin'], 'ride:updated', { id: ride_id, status: 'cancelled' });
     res.json({ success: true, status: 'cancelled' });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -410,40 +477,6 @@ router.post('/ride/request-driver', async (req, res) => {
 
     await sendWhatsAppMessage(formattedDrv, dispatchText);
     res.json({ success: true, message: 'Dispatch alert sent via WhatsApp' });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// 17. User Profile Update
-router.post('/profile/update', async (req, res) => {
-  const { userId, phone, full_name, upi_id, location, main_category, role, gemini_api_key, latitude, longitude, avatar_url } = req.body;
-  if (!userId && !phone) return res.status(400).json({ error: 'userId or phone required' });
-  try {
-    const cleanPhone = phone ? phone.replace(/\D/g, '').slice(-10) : null;
-    let sql = 'UPDATE profiles SET updated_at = NOW()';
-    const params = [];
-
-    if (full_name !== undefined) { params.push(full_name); sql += ', full_name = $' + params.length; }
-    if (upi_id !== undefined) { params.push(upi_id); sql += ', upi_id = $' + params.length; }
-    if (location !== undefined) { params.push(location); sql += ', location = $' + params.length; }
-    if (main_category !== undefined) { params.push(main_category); sql += ', main_category = $' + params.length; }
-    if (role !== undefined) { params.push(role); sql += ', role = $' + params.length; }
-    if (gemini_api_key !== undefined) { params.push(gemini_api_key); sql += ', gemini_api_key = $' + params.length; }
-    if (latitude !== undefined && latitude !== null) { params.push(latitude); sql += ', latitude = $' + params.length; }
-    if (longitude !== undefined && longitude !== null) { params.push(longitude); sql += ', longitude = $' + params.length; }
-    if (avatar_url !== undefined) { params.push(avatar_url); sql += ', avatar_url = $' + params.length; }
-
-    if (userId) {
-      params.push(userId);
-      sql += ' WHERE id = $' + params.length + ' RETURNING *';
-    } else {
-      params.push('%' + cleanPhone + '%');
-      sql += ' WHERE phone LIKE $' + params.length + ' OR whatsapp LIKE $' + params.length + ' RETURNING *';
-    }
-
-    const result = await pool.query(sql, params);
-    res.json({ success: true, profile: result.rows[0] || null });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

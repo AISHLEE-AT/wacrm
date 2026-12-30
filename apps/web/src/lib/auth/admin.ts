@@ -7,7 +7,21 @@ export const BOOTSTRAP_ADMIN_PHONES = [
   '6381029380',
 ]
 
+export const OFFICIAL_EMAILS = {
+  hello: 'hello@aisology.win',
+  support: 'support@aisology.win',
+  admin: 'admin@aisology.win',
+  privacy: 'privacy@aisology.win',
+  legal: 'legal@aisology.win',
+  partners: 'partners@aisology.win',
+  grievance: 'grievance@aisology.win',
+  security: 'security@aisology.win',
+  info: 'info@aisology.win',
+  noreply: 'noreply@aisology.win',
+} as const
+
 export const BOOTSTRAP_ADMIN_EMAILS = [
+  OFFICIAL_EMAILS.admin,
   'aishleetechnology@gmail.com',
 ]
 

@@ -10,30 +10,35 @@ function getAdminClient() {
 
 export async function POST(request: Request) {
   try {
-    const { userId, phone, full_name, upi_id, location, main_category, gemini_api_key, city, district, state, country, pincode, latitude, longitude, avatar_url, pushToken } = await request.json()
+    const { userId, phone, whatsapp, full_name, upi_id, location, main_category, hub_category, gemini_api_key, city, district, taluk, village, state, country, pincode, latitude, longitude, avatar_url, pushToken } = await request.json()
 
     if (!userId && !phone) {
       return NextResponse.json({ error: 'User ID or Phone number is required' }, { status: 400 })
     }
 
     const cleanPhone = phone ? phone.replace(/\D/g, '').slice(-10) : null
+    const cleanWhatsapp = whatsapp ? whatsapp.replace(/\D/g, '').slice(-10) : cleanPhone
 
-    // 0. Primary: Forward profile update to OCI Production Backend (https://mysupro.duckdns.org/api/profile/update)
+    // 0. Primary: Forward profile update to OCI Production Backend (https://api.aisology.win/api/profile/update)
     let ociUpdateResult: any = null
     try {
-      const ociRes = await fetch('https://mysupro.duckdns.org/api/profile/update', {
+      const ociRes = await fetch('https://api.aisology.win/api/profile/update', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userId,
           phone: cleanPhone || phone,
+          whatsapp: cleanWhatsapp,
           full_name,
           upi_id,
           location,
           main_category,
+          hub_category,
           gemini_api_key,
           city,
           district,
+          taluk,
+          village,
           state,
           country,
           pincode,
@@ -60,12 +65,15 @@ export async function POST(request: Request) {
     }
 
     if (full_name !== undefined) updates.full_name = full_name.trim()
+    if (cleanWhatsapp) updates.whatsapp = cleanWhatsapp
     if (upi_id !== undefined) updates.upi_id = upi_id.trim()
     if (location !== undefined) updates.location = location.trim()
     if (main_category !== undefined) updates.main_category = main_category
     if (gemini_api_key !== undefined) updates.gemini_api_key = gemini_api_key
     if (city !== undefined) updates.city = city
     if (district !== undefined) updates.district = district
+    if (taluk !== undefined) updates.taluk = taluk
+    if (village !== undefined) updates.village = village
     if (state !== undefined) updates.state = state
     if (country !== undefined) updates.country = country
     if (pincode !== undefined) updates.pincode = pincode

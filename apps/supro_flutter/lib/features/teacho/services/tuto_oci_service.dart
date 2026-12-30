@@ -311,4 +311,180 @@ class TutoOciService {
       return {'success': false, 'error': e.toString()};
     }
   }
+
+  /// Education OS v5: Official Tamil Nadu & National Festival Days across 365-Day Year
+  static const Map<int, Map<String, String>> festivalDayMap = {
+    15: {'name': 'Pongal Harvest & Culture Day', 'name_ta': 'பொங்கல் திருநாள்'},
+    26: {'name': 'Republic Day Heritage Special', 'name_ta': 'குடியரசு தினம்'},
+    45: {'name': 'National Science & Innovation Day', 'name_ta': 'தேசிய அறிவியல் தினம்'},
+    75: {'name': 'Social Justice & Women Leaders Day', 'name_ta': 'சமூக நீதி தினம்'},
+    105: {'name': 'Tamil New Year (Puthandu) Special', 'name_ta': 'தமிழ்ப் புத்தாண்டு'},
+    135: {'name': 'World Environment & Forest Day', 'name_ta': 'சுற்றுச்சூழல் தினம்'},
+    165: {'name': 'National Reading & Library Day', 'name_ta': 'வாசிப்புத் திருநாள்'},
+    195: {'name': 'Mid-Year Consolidation Holiday', 'name_ta': 'அரையாண்டு ஓய்வு நாள்'},
+    225: {'name': 'Independence Day Freedom Special', 'name_ta': 'சுதந்திர தினம்'},
+    245: {'name': 'Teachers Day Mentoring Special', 'name_ta': 'ஆசிரியர் தினம்'},
+    275: {'name': 'Gandhi Jayanthi Ethics Special', 'name_ta': 'காந்தி ஜெயந்தி'},
+    295: {'name': 'Deepavali Light & Safety Day', 'name_ta': 'தீபாவளித் திருநாள்'},
+    325: {'name': 'Constitution Day (Samvidhan Divas)', 'name_ta': 'அரசியலமைப்பு தினம்'},
+    345: {'name': 'Christmas & Global Harmony Holiday', 'name_ta': 'கிறிஸ்துமஸ் திருநாள்'},
+    365: {'name': '365-Day Graduation & Grand Mastery', 'name_ta': '365-நாள் பட்டமளிப்பு நாள்'},
+  };
+
+  static Map<String, dynamic> getDayCalendarMetadata(int dayNumber) {
+    final safeDay = dayNumber.clamp(1, 365);
+    final fest = festivalDayMap[safeDay];
+    if (fest != null) {
+      return {
+        'dayNumber': safeDay,
+        'isHoliday': true,
+        'holidayType': 'festival',
+        'festivalName': fest['name'],
+        'festivalNameTa': fest['name_ta'],
+        'requiredHours': 1,
+      };
+    }
+    if (safeDay % 7 == 0) {
+      return {
+        'dayNumber': safeDay,
+        'isHoliday': true,
+        'holidayType': 'weekly_review',
+        'festivalName': 'Weekly Holiday · Review & Rest',
+        'festivalNameTa': 'வார விடுமுறை · மீள்பார்வை',
+        'requiredHours': 1,
+      };
+    }
+    return {
+      'dayNumber': safeDay,
+      'isHoliday': false,
+      'holidayType': 'regular',
+      'festivalName': null,
+      'festivalNameTa': null,
+      'requiredHours': 6,
+    };
+  }
+
+  /// 11. Fetch 365-Day Academic Calendar & Unlocked Day from PostgreSQL
+  static Future<Map<String, dynamic>?> fetchYearCalendar({
+    required String phone,
+    String courseId = 'school-std-10',
+    int start = 1,
+    int count = 365,
+  }) async {
+    try {
+      final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+      final uri = Uri.parse(
+        '$baseUrl/api/edu/year-calendar?phone=${Uri.encodeComponent(cleanPhone)}'
+        '&course_id=${Uri.encodeComponent(courseId)}&track=${Uri.encodeComponent(courseId)}&start=$start&count=$count',
+      );
+      final res = await http.get(uri).timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200) {
+        return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// 12. Mark 365x8 Hourly Slot Done & Auto-Unlock Next Day
+  static Future<Map<String, dynamic>?> completeHourlySession({
+    required String phone,
+    required String courseId,
+    required int dayNumber,
+    required int sessionNumber,
+  }) async {
+    try {
+      final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/360/education/300x8/complete'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'phone': cleanPhone,
+          'courseId': courseId,
+          'dayNumber': dayNumber,
+          'sessionNumber': sessionNumber,
+          'scorePct': 95,
+        }),
+      ).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// 13. Explicitly Complete & Unlock Day N+1 (with optional Senior Revision Skip)
+  static Future<Map<String, dynamic>?> unlockNextDay({
+    required String phone,
+    required String courseId,
+    required int dayNumber,
+    bool forceSkip = false,
+  }) async {
+    try {
+      final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/edu/day/unlock-next'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'phone': cleanPhone,
+          'course_id': courseId,
+          'track': courseId,
+          'day_number': dayNumber,
+          'force_instructor_skip': forceSkip,
+        }),
+      ).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// 14. Fetch Class-Wise Free Telegram Alert Settings
+  static Future<Map<String, dynamic>?> fetchTelegramAlertSettings(String phone) async {
+    try {
+      final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+      if (cleanPhone.isEmpty) return null;
+      final res = await http
+          .get(Uri.parse('$baseUrl/api/edu/telegram-alerts?phone=${Uri.encodeComponent(cleanPhone)}'))
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// 15. Update or Test Class-Wise Free Telegram Alerts
+  static Future<Map<String, dynamic>?> updateTelegramAlertSettings({
+    required String phone,
+    bool? tgAlertsEnabled,
+    bool? tgHourlyAlerts,
+    bool? tgDailyAlerts,
+    bool pauseToday = false,
+    bool test = false,
+  }) async {
+    try {
+      final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+      if (cleanPhone.isEmpty) return null;
+      final body = <String, dynamic>{
+        'phone': cleanPhone,
+        if (tgAlertsEnabled != null) 'tg_alerts_enabled': tgAlertsEnabled,
+        if (tgHourlyAlerts != null) 'tg_hourly_alerts': tgHourlyAlerts,
+        if (tgDailyAlerts != null) 'tg_daily_alerts': tgDailyAlerts,
+        if (pauseToday) 'pause_today': true,
+        if (test) 'test': true,
+      };
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/api/edu/telegram-alerts'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
 }

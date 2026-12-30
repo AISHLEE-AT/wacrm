@@ -20,16 +20,20 @@ export default function LoginPage() {
 }
 
 const CATEGORIES = [
-  { key: 'Admin',      label: '👑 Admin (TutO & GroupO)', route: '/admin/tuto' },
-  { key: 'Traveller',  label: '🧳 Traveller (RideO)',     route: '/rideo' },
-  { key: 'Farmer',    label: '🚜 Farmer (RentO Agri)',   route: '/rento' },
-  { key: 'Shopper',   label: '🛍️ Shopper (DealO)',       route: '/dealo' },
-  { key: 'Driver',    label: '🚖 Driver (DriveO)',        route: '/drivo' },
-  { key: 'Student',   label: '🎓 Student (TeachO)',       route: '/teacho' },
-  { key: 'Teacher',   label: '👨‍🏫 Teacher (TeachO)',      route: '/teacho' },
-  { key: 'Financier', label: '💰 Financier (MoneyO)',    route: '/moneyo' },
-  { key: 'Tourist',   label: '🛕 Tourist (TourO)',        route: '/touro' },
+  { key: 'Admin',     label: '👑 Admin (TutO & Syllabus)',   route: '/admin/tuto' },
+  { key: 'Student',   label: '🎓 Student (Ages 3–25 · TutO)', route: '/tuto' },
+  { key: 'Parent',    label: '👨‍👩‍👧 Parent (Track Progress)',  route: '/dashboard' },
+  { key: 'Teacher',   label: '👨‍🏫 Teacher / Coach',          route: '/tuto' },
+  { key: 'Counselor', label: '🧭 Admissions Counselor',     route: '/admissions' },
 ];
+
+const EDU_ALLOWED_PREFIXES = ['/dashboard', '/tuto', '/admissions', '/sia', '/ai-assistant', '/profile', '/admin'];
+function sanitizeEduRoute(route?: string | null): string {
+  const r = String(route || '').trim();
+  if (!r || r === '/teacho') return '/tuto';
+  if (EDU_ALLOWED_PREFIXES.some((p) => r === p || r.startsWith(`${p}/`))) return r;
+  return '/tuto';
+}
 
 function LoginPageInner() {
   const router = useRouter();
@@ -43,7 +47,7 @@ function LoginPageInner() {
   const [confirmPin, setConfirmPin] = useState("");
   const [showPin, setShowPin] = useState(false);
   const [fullName, setFullName] = useState("");
-  const [category, setCategory] = useState("Traveller");
+  const [category, setCategory] = useState("Student");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isExistingUser, setIsExistingUser] = useState<boolean | null>(null);
@@ -51,7 +55,7 @@ function LoginPageInner() {
   const [isWhatsAppActive, setIsWhatsAppActive] = useState<boolean>(false);
   const [whatsAppHoursRemaining, setWhatsAppHoursRemaining] = useState<number>(0);
   const [pendingSession, setPendingSession] = useState<any>(null);
-  const [pendingRedirect, setPendingRedirect] = useState<string>('/rideo');
+  const [pendingRedirect, setPendingRedirect] = useState<string>('/tuto');
   const [is23hSyncRequired, setIs23hSyncRequired] = useState(false);
 
   // Daily Deepam Video Player states
@@ -74,20 +78,9 @@ function LoginPageInner() {
       if (session) {
         const phone = session.user?.phone || session.user?.email || '';
         const cleanPhone = phone.replace(/\D/g, '').slice(-10);
-        let isDriver = false;
         let isAdmin = false;
 
         const isBootstrapAdmin = ['6381029380'].some(num => cleanPhone.includes(num));
-
-        if (cleanPhone) {
-          const { data: driverData } = await supabase
-            .from('drivers')
-            .select('id')
-            .or(`user_id.eq.${session.user.id},phone.ilike.%${cleanPhone}%,mobile_number.ilike.%${cleanPhone}%,whatsapp_number.ilike.%${cleanPhone}%`)
-            .limit(1)
-            .maybeSingle();
-          if (driverData) isDriver = true;
-        }
 
         const { data: profileData } = await supabase
           .from('profiles')
@@ -96,20 +89,14 @@ function LoginPageInner() {
           .maybeSingle();
 
         const role = (profileData?.role || '').toLowerCase();
-        const cat = (profileData?.main_category || '').toLowerCase();
         if (role === 'admin' || isBootstrapAdmin) {
           isAdmin = true;
-        }
-        if (role.includes('driver') || cat.includes('driver')) {
-          isDriver = true;
         }
 
         if (isAdmin) {
           router.replace('/admin/tuto');
-        } else if (isDriver) {
-          router.replace('/drivo');
         } else {
-          router.replace(profileData?.default_module || '/rideo');
+          router.replace(sanitizeEduRoute(profileData?.default_module));
         }
       }
     });
@@ -281,13 +268,13 @@ function LoginPageInner() {
 
       if (data.hasPin === false || data.needs_pin_setup === true) {
         setPendingSession(data.session);
-        setPendingRedirect(data.redirectUrl || data.redirect_to || "/rideo");
+        setPendingRedirect(sanitizeEduRoute(data.redirectUrl || data.redirect_to));
         setStep("set-pin");
         setLoading(false);
         return;
       }
 
-      window.location.href = data.redirectUrl || data.redirect_to || "/rideo";
+      window.location.href = sanitizeEduRoute(data.redirectUrl || data.redirect_to);
     } catch (err: any) {
       setError(err.message || "Verification failed. Please try again.");
       setLoading(false);
@@ -316,7 +303,7 @@ function LoginPageInner() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Failed to set PIN");
 
-      window.location.href = pendingRedirect || "/rideo";
+      window.location.href = sanitizeEduRoute(pendingRedirect);
     } catch (err: any) {
       setError(err.message || "Failed to save PIN");
       setLoading(false);
@@ -372,7 +359,7 @@ function LoginPageInner() {
         } catch (_) {}
       }
 
-      const targetUrl = data.redirectUrl || data.redirect_to || "/rideo";
+      const targetUrl = sanitizeEduRoute(data.redirectUrl || data.redirect_to);
       window.location.href = targetUrl;
     } catch (err: any) {
       setError(err.message || "PIN login failed");
@@ -418,8 +405,8 @@ function LoginPageInner() {
                 <h1 className="text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-green-300 to-amber-300 drop-shadow-[0_0_20px_rgba(52,211,153,0.5)] leading-tight">
                   SuprO
                 </h1>
-                <p className="text-amber-400/90 text-[10px] font-bold tracking-[0.3em] uppercase mt-0.5">
-                  ✦ for Local Needs ✦
+                <p className="text-amber-400/90 text-[10px] font-bold tracking-[0.22em] uppercase mt-0.5">
+                  ✦ by Aisology • aisology.win ✦
                 </p>
               </div>
             </div>
@@ -712,8 +699,8 @@ function LoginPageInner() {
               />
             ) : (
               <div className="pt-4 border-t border-emerald-500/10 text-center">
-                <p className="text-amber-400 font-bold text-[10px] tracking-widest uppercase">✦ SUPRO DEEPAM ENGINE ✦</p>
-                <p className="text-gray-500 text-xs mt-0.5">Authentication verified by SuprO Engine</p>
+                <p className="text-amber-400 font-bold text-[10px] tracking-widest uppercase">✦ SUPRO BY AISOLOGY • AISOLOGY.WIN ✦</p>
+                <p className="text-gray-500 text-xs mt-0.5">Authentication verified by SuprO • Aisology</p>
                 <p className="text-gray-600 text-xs mt-1">வாழ்க • வளர்க • வெல்க 🌿</p>
               </div>
             )}

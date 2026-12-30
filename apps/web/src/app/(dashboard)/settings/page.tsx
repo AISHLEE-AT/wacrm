@@ -1,15 +1,9 @@
-// @ts-nocheck
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-/**
- * Legacy /settings route — redirects to the unified /profile page.
- * Preserves the ?tab= query param so old deep links still work
- * (the unified profile page maps legacy tab names to their new IDs).
- */
-export default function SettingsRedirect() {
+function SettingsRedirectInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -26,5 +20,23 @@ export default function SettingsRedirect() {
         <p className="text-sm text-muted-foreground">Redirecting to Profile...</p>
       </div>
     </div>
+  );
+}
+
+/**
+ * Legacy /settings route — redirects to the unified /profile page.
+ * Preserves the ?tab= query param so old deep links still work.
+ */
+export default function SettingsRedirect() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-[60vh] items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        </div>
+      }
+    >
+      <SettingsRedirectInner />
+    </Suspense>
   );
 }

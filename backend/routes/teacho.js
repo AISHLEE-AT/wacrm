@@ -5,22 +5,74 @@ const { pool } = require('../db');
 const { generateUniqueTenClassesForDay } = require('../curriculum365');
 const { sendWhatsAppMessage } = require('../services/whatsapp');
 
-// In-memory Course Catalog Cache (60s TTL)
+// In-memory Course Catalog Cache (60s fresh, stale-while-revalidate, single-flight coalescing)
 let cachedCourses = null;
 let cachedCoursesTime = 0;
+let coursesInflightPromise = null;
+const COURSES_TTL_MS = 60000;
+
+// Bounded LRU + TTL cache for read-heavy TutO endpoints
+class LRUTtlCache {
+  constructor(maxEntries = 500, ttlMs = 300000) {
+    this.maxEntries = maxEntries;
+    this.ttlMs = ttlMs;
+    this.map = new Map();
+  }
+  get(key) {
+    const entry = this.map.get(key);
+    if (!entry) return null;
+    if (Date.now() - entry.ts > this.ttlMs) {
+      this.map.delete(key);
+      return null;
+    }
+    this.map.delete(key);
+    this.map.set(key, entry);
+    return entry.value;
+  }
+  set(key, value) {
+    if (this.map.has(key)) this.map.delete(key);
+    else if (this.map.size >= this.maxEntries) {
+      const oldestKey = this.map.keys().next().value;
+      if (oldestKey !== undefined) this.map.delete(oldestKey);
+    }
+    this.map.set(key, { value, ts: Date.now() });
+  }
+}
+
+const tutoReadCache = new LRUTtlCache(500, 300000);
+
+function refreshCoursesCache() {
+  if (!coursesInflightPromise) {
+    coursesInflightPromise = pool
+      .query(`SELECT * FROM tuto_courses ORDER BY title ASC`)
+      .then((result) => {
+        cachedCourses = result.rows;
+        cachedCoursesTime = Date.now();
+        return cachedCourses;
+      })
+      .finally(() => {
+        coursesInflightPromise = null;
+      });
+  }
+  return coursesInflightPromise;
+}
 
 // 1. Tuto Courses Catalog
 router.get('/courses', async (req, res) => {
   try {
     const now = Date.now();
-    if (cachedCourses && (now - cachedCoursesTime < 60000)) {
+    res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
+    if (cachedCourses) {
+      if (now - cachedCoursesTime >= COURSES_TTL_MS) {
+        // Serve stale immediately and refresh asynchronously
+        refreshCoursesCache().catch((e) => console.warn('[COURSES SWR WARN]', e.message));
+      }
       return res.json(cachedCourses);
     }
-    const result = await pool.query(`SELECT * FROM tuto_courses ORDER BY title ASC`);
-    cachedCourses = result.rows;
-    cachedCoursesTime = now;
-    res.json(result.rows);
+    const rows = await refreshCoursesCache();
+    return res.json(rows);
   } catch (err) {
+    if (cachedCourses) return res.json(cachedCourses);
     res.status(500).json({ error: err.message });
   }
 });
@@ -29,6 +81,11 @@ router.get('/courses', async (req, res) => {
 router.get('/courses/:courseId/days', async (req, res) => {
   const { courseId } = req.params;
   try {
+    res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
+    const cacheKey = `days:${courseId}`;
+    const cached = tutoReadCache.get(cacheKey);
+    if (cached) return res.json(cached);
+
     let sql = `
       SELECT day_number, week_number, day_of_week, title, subject, subject_code,
              chapter_title, topic_title, topic_tamil_title, estimated_minutes, xp_reward, task_count, admin_released
@@ -50,6 +107,7 @@ router.get('/courses/:courseId/days', async (req, res) => {
       }
     }
 
+    tutoReadCache.set(cacheKey, result.rows);
     res.json(result.rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -60,6 +118,11 @@ router.get('/courses/:courseId/days', async (req, res) => {
 router.get('/courses/:courseId/days/:dayNumber', async (req, res) => {
   const { courseId, dayNumber } = req.params;
   try {
+    res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
+    const cacheKey = `day:${courseId}:${dayNumber}`;
+    const cached = tutoReadCache.get(cacheKey);
+    if (cached) return res.json(cached);
+
     let sql = `SELECT * FROM tuto_day_plans WHERE course_id = $1 AND day_number = $2 LIMIT 1`;
     let result = await pool.query(sql, [courseId, parseInt(dayNumber, 10)]);
 
@@ -78,6 +141,7 @@ router.get('/courses/:courseId/days/:dayNumber', async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Day plan not found' });
     }
+    tutoReadCache.set(cacheKey, result.rows[0]);
     res.json(result.rows[0]);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -88,6 +152,10 @@ router.get('/courses/:courseId/days/:dayNumber', async (req, res) => {
 router.get('/content', async (req, res) => {
   const { topicKey, courseId, dayNumber, taskNumber } = req.query;
   try {
+    res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
+    const cacheKey = `content:${topicKey || ''}:${courseId || ''}:${dayNumber || ''}:${taskNumber || '1'}`;
+    const cached = tutoReadCache.get(cacheKey);
+    if (cached) return res.json(cached);
     let result;
     if (topicKey) {
       result = await pool.query(`SELECT * FROM tuto_micro_topic_contents WHERE topic_key = $1 LIMIT 1`, [topicKey]);
@@ -127,7 +195,7 @@ router.get('/content', async (req, res) => {
         );
         if (dpRes.rows.length > 0) {
           const dp = dpRes.rows[0];
-          return res.json({
+          const dayPlanResponse = {
             success: true,
             content: {
               topicTitle: dp.topic_tamil_title || dp.topic_title || dp.title,
@@ -162,7 +230,9 @@ router.get('/content', async (req, res) => {
               courseId: dp.course_id
             },
             _meta: { source: 'tuto_day_plans', dayNumber: dp.day_number }
-          });
+          };
+          tutoReadCache.set(cacheKey, dayPlanResponse);
+          return res.json(dayPlanResponse);
         }
       }
     }
@@ -188,11 +258,13 @@ router.get('/content', async (req, res) => {
       videoMeta: row.video_meta
     };
 
-    res.json({
+    const responsePayload = {
       success: true,
       content: payload,
       _meta: { source: 'oci-postgresql', topicKey: row.topic_key }
-    });
+    };
+    tutoReadCache.set(cacheKey, responsePayload);
+    res.json(responsePayload);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -358,9 +430,38 @@ router.post('/submissions', async (req, res) => {
   }
 });
 
-// 8. Generate Mock Test
+// 8. Generate Mock Test / Daily Hub
 router.get('/test/generate', async (req, res) => {
-  const { category = 'ALL', subject = 'ALL', count = 20, difficulty = 'ALL', courseId } = req.query;
+  const { category = 'ALL', subject = 'ALL', count = 20, difficulty = 'ALL', courseId, type } = req.query;
+
+  // ── Daily Hub Metadata & Capsules Endpoint ──
+  if (type === 'daily_hub') {
+    return res.json({
+      success: true,
+      date: new Date().toISOString().split('T')[0],
+      streak_default: 5,
+      coins_default: 250,
+      thirukkural: {
+        kural_no: 391,
+        adhikaram: 'கல்வி (Education)',
+        kural: 'கற்க கசடறக் கற்பவை கற்றபின்\nநிற்க அதற்குத் தக.',
+        porul: 'பிழையில்லாமல் கற்க வேண்டிய நூல்களைக் கற்க வேண்டும்; கற்ற பிறகு, கற்ற கல்வியின் வழியில் உறுதியாக நிற்க வேண்டும்.',
+        english: 'So learn that you may full and faultless reading gain, then in virtue of that learning steadfastly remain.',
+        exam_context: 'TNPSC Group 4 & Group 2 பொதுத்தமிழ் பகுதியில் அதிகாரக் குறிப்பு மற்றும் சொற்பொருள் வினாக்களில் கேட்கப்படுகிறது.'
+      },
+      spoken_english: {
+        word: 'Perseverance',
+        phonetic: '/ˌpɜː.sɪˈvɪə.rəns/',
+        tamil_meaning: 'விடாமுயற்சி',
+        example_sentence: 'With steady perseverance, rural students can crack TNPSC and NEET with top ranks.'
+      },
+      upcoming_exams: [
+        { name: 'TNPSC Group 4 2026', countdown_days: 74, posts: '7,300+ காலிப்பணியிடங்கள்' },
+        { name: 'TNUSRB Police Constable', countdown_days: 92, posts: '4,500+ இடங்கள்' },
+        { name: 'NTA NEET UG 2026', countdown_days: 165, posts: 'MBBS/BDS நுழைவுத் தேர்வு' }
+      ]
+    });
+  }
   try {
     let whereClauses = [];
     const params = [];
@@ -402,25 +503,61 @@ router.get('/test/generate', async (req, res) => {
 
     const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
     const targetCount = Math.min(Math.max(parseInt(count, 10) || 20, 5), 100);
+    const selectCols = `
+      id, question_uid, sequence_number, subject, subject_code, domain,
+      topic, subtopic, microtopic, difficulty, exam_category, question_format,
+      question_text, question_text_ta, options, options_ta, correct_option,
+      explanation, explanation_ta, formula_or_law
+    `;
 
-    params.push(targetCount);
-    const result = await pool.query(`
-      SELECT id, question_uid, sequence_number, subject, subject_code, domain,
-             topic, subtopic, microtopic, difficulty, exam_category, question_format,
-             question_text, question_text_ta, options, options_ta, correct_option,
-             explanation, explanation_ta, formula_or_law
+    // Fast indexed random window sampling using sequence_number instead of full-table ORDER BY RANDOM()
+    const boundsRes = await pool.query(
+      `SELECT COALESCE(MIN(sequence_number), 1) AS min_seq, COALESCE(MAX(sequence_number), 30500) AS max_seq FROM edu_question_bank`
+    );
+    const minSeq = Number(boundsRes.rows[0]?.min_seq || 1);
+    const maxSeq = Number(boundsRes.rows[0]?.max_seq || 30500);
+    const span = Math.max(1, maxSeq - minSeq);
+    const pivotSeq = minSeq + Math.floor(Math.random() * span);
+    const fetchLimit = Math.min(200, targetCount * 2);
+
+    const upperParams = [...params, pivotSeq, fetchLimit];
+    const upperSql = `
+      SELECT ${selectCols}
       FROM edu_question_bank
-      ${whereSql}
-      ORDER BY RANDOM()
-      LIMIT $${params.length}
-    `, params);
+      ${whereSql ? `${whereSql} AND` : 'WHERE'} sequence_number >= $${params.length + 1}
+      ORDER BY sequence_number ASC
+      LIMIT $${params.length + 2}
+    `;
+    const upperRes = await pool.query(upperSql, upperParams);
+    let rows = upperRes.rows;
+
+    if (rows.length < targetCount) {
+      const need = fetchLimit - rows.length;
+      const lowerParams = [...params, pivotSeq, need];
+      const lowerSql = `
+        SELECT ${selectCols}
+        FROM edu_question_bank
+        ${whereSql ? `${whereSql} AND` : 'WHERE'} sequence_number < $${params.length + 1}
+        ORDER BY sequence_number ASC
+        LIMIT $${params.length + 2}
+      `;
+      const lowerRes = await pool.query(lowerSql, lowerParams);
+      rows = rows.concat(lowerRes.rows);
+    }
+
+    // Fisher-Yates shuffle of sampled window before slicing targetCount
+    for (let i = rows.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rows[i], rows[j]] = [rows[j], rows[i]];
+    }
+    const finalRows = rows.slice(0, targetCount);
 
     res.json({
       success: true,
       category: cat || 'ALL',
       subject,
-      count: result.rows.length,
-      questions: result.rows
+      count: finalRows.length,
+      questions: finalRows
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -448,6 +585,15 @@ router.post('/test/submit', async (req, res) => {
       parseInt(total_questions, 10), parseInt(correct_count, 10), parseInt(wrong_count, 10), parseInt(skipped_count, 10),
       parseFloat(score), parseFloat(accuracy_percentage), parseInt(time_spent_seconds, 10), JSON.stringify(answers_summary)
     ]);
+    if (user_phone && user_phone !== 'anonymous') {
+      const { recordSubjectMastery, logStudyActivity } = require('../services/educationDashboardService');
+      const corNum = parseInt(correct_count, 10) || 0;
+      const totNum = parseInt(total_questions, 10) || 10;
+      await Promise.all([
+        recordSubjectMastery({ phone: user_phone, trackKey: category || 'class_10', subject: subject || 'General', totalQuestions: totNum, correctCount: corNum }).catch(() => {}),
+        logStudyActivity({ phone: user_phone, minutes: Math.max(3, Math.round((parseInt(time_spent_seconds, 10) || 120) / 60)), tests: 1, xp: Math.max(15, corNum * 15) }).catch(() => {}),
+      ]);
+    }
     res.json({ success: true, result: result.rows[0] });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -961,7 +1107,8 @@ router.post('/submissions/review-and-alert', async (req, res) => {
 
     let whatsappSent = false;
     if (sub.student_phone && sub.student_phone.length >= 10) {
-      const waText = `🎓 *TutO LMS — Teacher Evaluation Alert* 🌟\n\nDear *${sub.student_name}*,\n\nYour Academic Guide (*${teacherName}*) has reviewed your *Day ${sub.day_number} Mission*!\n\n💬 *Teacher Feedback:* ${teacherRemarks || 'Outstanding work today!'}\n⭐ *Rating:* ${'⭐'.repeat(sub.teacher_rating || 5)}\n⚡ *Bonus Awarded:* +${teacherBonusXp} XP!\n\nKeep up the stellar consistency! Open your TutO Cockpit to view your new score: https://watscrm.vercel.app/tuto`;
+      const webAppUrl = (process.env.SUPRO_WEB_APP_URL || 'https://crm.aisology.win').replace(/\/+$/, '');
+      const waText = `🎓 *TutO LMS (SuprO by Aisology) — Teacher Evaluation Alert* 🌟\n\nDear *${sub.student_name}*,\n\nYour Academic Guide (*${teacherName}*) has reviewed your *Day ${sub.day_number} Mission*!\n\n💬 *Teacher Feedback:* ${teacherRemarks || 'Outstanding work today!'}\n⭐ *Rating:* ${'⭐'.repeat(sub.teacher_rating || 5)}\n⚡ *Bonus Awarded:* +${teacherBonusXp} XP!\n\nKeep up the stellar consistency! Open your TutO Cockpit to view your new score: ${webAppUrl}/tuto`;
       sendWhatsAppMessage(sub.student_phone, waText).catch(() => {});
     }
 

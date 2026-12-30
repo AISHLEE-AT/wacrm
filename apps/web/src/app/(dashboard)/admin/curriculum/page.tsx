@@ -1,4 +1,5 @@
 'use client';
+import { toast } from 'sonner';
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
@@ -108,7 +109,7 @@ export default function AdminCurriculumManagementPage() {
       }
       setSaveSuccessMsg(`✅ Successfully persisted "${editTitle}" into Supabase database.`);
     } catch (err: any) {
-      alert('Failed to save to database: ' + err.message);
+      toast('Failed to save to database: ' + err.message);
     } finally {
       setIsSaving(false);
     }
@@ -129,7 +130,7 @@ export default function AdminCurriculumManagementPage() {
 
   const saveBulkNodesToDb = async () => {
     const selectedNodes = bulkGeneratedNodes.filter(n => n.selected);
-    if (!selectedNodes.length) return alert('No nodes selected to save.');
+    if (!selectedNodes.length) return toast('No nodes selected to save.');
     setIsSaving(true);
     try {
       const records = selectedNodes.map(node => ({
@@ -144,11 +145,11 @@ export default function AdminCurriculumManagementPage() {
       if (supabase) {
         await supabase.from('unified_master_data').upsert(records, { onConflict: 'id' });
       }
-      alert(`Successfully saved ${records.length} nano-nodes to the database!`);
+      toast(`Successfully saved ${records.length} nano-nodes to the database!`);
       setBulkGeneratedNodes([]);
       setRawSyllabus('');
     } catch (e: any) {
-      alert('Error: ' + e.message);
+      toast('Error: ' + e.message);
     } finally {
       setIsSaving(false);
     }
@@ -159,7 +160,7 @@ export default function AdminCurriculumManagementPage() {
   };
 
   const saveDayPlanToDb = async () => {
-    if (!dayPlanItems.length) return alert('Day plan is empty.');
+    if (!dayPlanItems.length) return toast('Day plan is empty.');
     setIsSaving(true);
     try {
       if (supabase) {
@@ -172,17 +173,17 @@ export default function AdminCurriculumManagementPage() {
         }));
         await supabase.from('unified_master_data').upsert(records, { onConflict: 'id' });
       }
-      alert(`Day Plan saved! Assigned ${dayPlanItems.length} nodes to Day ${targetDay}.`);
+      toast(`Day Plan saved! Assigned ${dayPlanItems.length} nodes to Day ${targetDay}.`);
       setDayPlanItems([]);
     } catch (e: any) {
-      alert('Error: ' + e.message);
+      toast('Error: ' + e.message);
     } finally {
       setIsSaving(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-6">
+    <div className="min-h-screen bg-[#060A14] text-slate-100 p-6">
       {/* Header */}
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
         <div>
@@ -210,7 +211,7 @@ export default function AdminCurriculumManagementPage() {
               <select
                 value={selectedCourseId}
                 onChange={(e) => setSelectedCourseId(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="w-full bg-[#060A14] border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
               >
                 {ALL_COURSES.map((c) => (
                   <option key={c.id} value={c.id}>{c.title}</option>
@@ -219,7 +220,7 @@ export default function AdminCurriculumManagementPage() {
             </div>
           </div>
           
-          <div className="flex bg-slate-950 rounded-xl p-1 border border-slate-800 w-full md:w-auto">
+          <div className="flex bg-[#060A14] rounded-xl p-1 border border-slate-800 w-full md:w-auto">
             <button
               onClick={() => setActiveTab('explorer')}
               className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2 ${activeTab === 'explorer' ? 'bg-emerald-600 text-slate-950' : 'text-slate-400 hover:text-white'}`}
@@ -252,13 +253,13 @@ export default function AdminCurriculumManagementPage() {
                   placeholder="Filter existing topics..."
                   value={searchFilter}
                   onChange={(e) => setSearchFilter(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[#060A14] border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
               <div className="flex-1 overflow-y-auto max-h-[600px] space-y-3 pr-1">
                 {syllabusUnits.map((unit, uIdx) => (
-                  <div key={unit.id || uIdx} className="bg-slate-950/80 border border-slate-800/80 rounded-xl p-3">
+                  <div key={unit.id || uIdx} className="bg-[#060A14]/80 border border-slate-800/80 rounded-xl p-3">
                     <h4 className="text-xs font-bold text-white mb-2">{unit.title}</h4>
                     {unit.chapters?.map((chap, cIdx) => (
                       <div key={cIdx} className="ml-2 pl-2 border-l border-slate-800 my-2 space-y-1.5">
@@ -300,10 +301,10 @@ export default function AdminCurriculumManagementPage() {
                     </button>
                   </div>
                   {saveSuccessMsg && <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500 text-emerald-300 text-xs">{saveSuccessMsg}</div>}
-                  <div><label className="text-xs text-slate-400 block mb-1">Title</label><input type="text" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /></div>
-                  <div><label className="text-xs text-slate-400 block mb-1">Axiom/Formula</label><input type="text" value={editAxiom} onChange={(e) => setEditAxiom(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /></div>
-                  <div><label className="text-xs text-slate-400 block mb-1">Overview</label><textarea rows={4} value={editOverview} onChange={(e) => setEditOverview(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white" /></div>
-                  <div><label className="text-xs text-slate-400 block mb-1">Tamil Explanation</label><textarea rows={3} value={editTamil} onChange={(e) => setEditTamil(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white" /></div>
+                  <div><label className="text-xs text-slate-400 block mb-1">Title</label><input type="text" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="w-full bg-[#060A14] border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /></div>
+                  <div><label className="text-xs text-slate-400 block mb-1">Axiom/Formula</label><input type="text" value={editAxiom} onChange={(e) => setEditAxiom(e.target.value)} className="w-full bg-[#060A14] border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" /></div>
+                  <div><label className="text-xs text-slate-400 block mb-1">Overview</label><textarea rows={4} value={editOverview} onChange={(e) => setEditOverview(e.target.value)} className="w-full bg-[#060A14] border border-slate-800 rounded-xl p-3 text-xs text-white" /></div>
+                  <div><label className="text-xs text-slate-400 block mb-1">Tamil Explanation</label><textarea rows={3} value={editTamil} onChange={(e) => setEditTamil(e.target.value)} className="w-full bg-[#060A14] border border-slate-800 rounded-xl p-3 text-xs text-white" /></div>
                   <button onClick={handleSaveToDb} disabled={isSaving} className="w-full py-3 rounded-xl bg-emerald-600 text-slate-950 font-bold text-xs"><Save className="w-4 h-4 inline mr-2" /> Save to Supabase</button>
                 </>
               ) : (
@@ -327,7 +328,7 @@ export default function AdminCurriculumManagementPage() {
                 placeholder="e.g. Indus Valley Civilization, Vedic Age, Mauryan Empire, Gupta Empire..."
                 value={rawSyllabus}
                 onChange={(e) => setRawSyllabus(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-white font-mono mb-4 focus:border-sky-500 focus:outline-none"
+                className="w-full bg-[#060A14] border border-slate-800 rounded-xl p-4 text-xs text-white font-mono mb-4 focus:border-sky-500 focus:outline-none"
               />
               <button
                 onClick={processBulkSyllabus}
@@ -341,7 +342,7 @@ export default function AdminCurriculumManagementPage() {
               <h3 className="text-lg font-bold text-white mb-2">2. Review & Save to Database</h3>
               <p className="text-xs text-slate-400 mb-4">Review the decomposed nodes. Uncheck any invalid entries before saving.</p>
               
-              <div className="h-[360px] overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl p-4 mb-4 space-y-2">
+              <div className="h-[360px] overflow-y-auto bg-[#060A14] border border-slate-800 rounded-xl p-4 mb-4 space-y-2">
                 {bulkGeneratedNodes.length === 0 ? (
                   <p className="text-xs text-slate-600 text-center mt-10">No nodes generated yet.</p>
                 ) : (
@@ -388,7 +389,7 @@ export default function AdminCurriculumManagementPage() {
                 {syllabusUnits.flatMap(u => u.chapters || []).flatMap(c => c.subtopics || []).flatMap(s => s.microTopics || []).slice(0, 50).map((micro: any, idx) => {
                   const mTitle = micro.title || micro.topicTitle || `Topic ${idx}`;
                   return (
-                    <div key={idx} className="flex items-center justify-between bg-slate-950 p-3 rounded-lg border border-slate-800">
+                    <div key={idx} className="flex items-center justify-between bg-[#060A14] p-3 rounded-lg border border-slate-800">
                       <span className="text-xs text-slate-300 font-medium truncate flex-1">{mTitle}</span>
                       <button 
                         onClick={() => addNodeToDayPlan({ id: `n_${idx}`, title: mTitle })}
@@ -411,13 +412,13 @@ export default function AdminCurriculumManagementPage() {
                     type="number" 
                     value={targetDay}
                     onChange={(e) => setTargetDay(parseInt(e.target.value) || 1)}
-                    className="w-16 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-white text-center"
+                    className="w-16 bg-[#060A14] border border-slate-800 rounded px-2 py-1 text-xs text-white text-center"
                     min={1}
                   />
                 </div>
               </div>
               
-              <div className="flex-1 overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl p-4 mb-4 space-y-3 min-h-[350px]">
+              <div className="flex-1 overflow-y-auto bg-[#060A14] border border-slate-800 rounded-xl p-4 mb-4 space-y-3 min-h-[350px]">
                 {dayPlanItems.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-full text-slate-500 space-y-2">
                     <CalendarDays className="w-10 h-10 opacity-50" />

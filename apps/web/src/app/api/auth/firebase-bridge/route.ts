@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import jwt from 'jsonwebtoken'
 
-const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || 'AIzaSyB0UIfxvTHXmaiKCg2C5L1Vw8KCFwkVUKs';
+const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '';
 
 /**
  * Firebase → Supabase Auth Bridge
@@ -24,6 +24,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: 'Missing firebaseToken' },
         { status: 400 }
+      )
+    }
+
+    if (!FIREBASE_API_KEY) {
+      return NextResponse.json(
+        { error: 'Firebase verification is not configured on this server.' },
+        { status: 503 }
       )
     }
 
@@ -118,7 +125,7 @@ export async function POST(request: Request) {
     // ── 3b. Sync profile to profiles table (same as verify-otp) ─────
     const phoneDigitsClean = phoneDigits.replace(/^91/, '').slice(-10)
     const adminPhones = ['6381029380']
-    const adminEmails = ['aishleetechnology@gmail.com']
+    const adminEmails = ['admin@aisology.win', 'aishleetechnology@gmail.com']
     const isAdmin = adminPhones.includes(phoneDigitsClean) || adminEmails.includes(user.email || '')
 
     // Look up existing profile by phone/whatsapp or user.id

@@ -13,7 +13,7 @@ export async function GET(
 
     // 1. Fetch directly from OCI backend
     try {
-      const ociRes = await fetch(`https://mysupro.duckdns.org/api/conversations/${conversationId}`, { cache: 'no-store' });
+      const ociRes = await fetch(`https://api.aisology.win/api/conversations/${conversationId}`, { cache: 'no-store' });
       if (ociRes.ok) {
         const json = await ociRes.json();
         return NextResponse.json(json);

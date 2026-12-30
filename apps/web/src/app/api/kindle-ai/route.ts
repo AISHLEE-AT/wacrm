@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { createClient } from '@supabase/supabase-js';
-import fs from 'fs';
-import path from 'path';
 import { resolveMasterSequentialSyllabus } from '@/data/curriculum/masterCurriculumRegistry';
 
 // ── Supabase LMS client (server-side) ──────────────────────────
@@ -295,28 +293,21 @@ export async function POST(req: NextRequest) {
           taskNumber: safeTask || adminContent.taskNumber || 1,
         };
 
-        // Save section-specific key
-        await lms.from('kindle_content_cache').upsert({
-          topic_key: primaryKey,
-          topic_title: cleanTopic,
-          course_title: cleanCourse,
-          kindle_json: payloadToSave,
-          generated_at: new Date().toISOString(),
-          model_used: 'admin-studio',
-        }, { onConflict: 'topic_key' });
-
-        // If this is task 1, also update day root key
-        if (safeTask === 1 && cleanCourseId && safeDay) {
-          const rootKey = `${cleanCourseId}_day_${safeDay}`;
-          await lms.from('kindle_content_cache').upsert({
-            topic_key: rootKey,
-            topic_title: cleanTopic,
-            course_title: cleanCourse,
-            kindle_json: payloadToSave,
-            generated_at: new Date().toISOString(),
-            model_used: 'admin-studio',
-          }, { onConflict: 'topic_key' });
-        }
+        // Persist admin lesson override to OCI backend when configured
+        await fetch('https://api.aisology.win/api/tuto/ai/generate-topic', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            courseId: cleanCourseId,
+            dayNumber: safeDay,
+            taskNumber: safeTask,
+            topicKey: primaryKey,
+            topicTitle: cleanTopic,
+            courseTitle: cleanCourse,
+            content: payloadToSave,
+          }),
+          signal: AbortSignal.timeout(4000),
+        }).catch(() => {});
 
         return NextResponse.json({
           success: true,
@@ -328,62 +319,49 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // ── Step 1: Check Supabase cache (unless forceRefresh) ─────
+    // ── Step 1: Check Cloudflare R2 Edge CDN & OCI PostgreSQL (no dead kindle_content_cache 404s) ──
     if (!forceRefresh) {
       try {
-        const candidateKeys = [
-          primaryKey,
-          cleanCourseId && safeDay && safeTask > 1 ? `${cleanCourseId}_day_${safeDay}_task_${safeTask}` : null,
-          cleanCourseId && safeDay && safeTask === 1 ? `${cleanCourseId}_day_${safeDay}_task_1` : null,
-          cleanCourseId && safeDay ? `${cleanCourseId}_day_${safeDay}` : null,
-        ].filter(Boolean) as string[];
-
-        for (const cKey of candidateKeys) {
-          const { data: cached } = await lms
-            .from('kindle_content_cache')
-            .select('kindle_json, model_used')
-            .eq('topic_key', cKey)
-            .maybeSingle();
-
-          if (cached?.kindle_json) {
-            const normalized = normalizeLessonItem(cached.kindle_json, cKey);
-            if (normalized && (normalized.overview || normalized.studyNotes?.length || normalized.coreConcepts?.length)) {
-              const elapsed = Date.now() - startTime;
-              return NextResponse.json({
-                ...normalized,
-                _meta: {
-                  source: 'cache',
-                  isVerifiedInDb: true,
-                  isAdminVerified: Boolean(normalized.is_admin_verified || cached.model_used === 'admin-studio'),
-                  latencyMs: elapsed,
-                  cacheKey: cKey
-                }
-              });
-            }
-          }
-        }
-
-        // Check local bundle fallback files
-        const localCandidates = [
-          path.join(process.cwd(), 'src/data/generated_catalog', `${primaryKey}.json`),
-          cleanCourseId && safeDay && safeTask > 1 ? path.join(process.cwd(), 'src/data/generated_catalog', `${cleanCourseId}_day_${safeDay}_task_${safeTask}.json`) : null,
-          cleanCourseId && safeDay ? path.join(process.cwd(), 'src/data/generated_catalog', `${cleanCourseId}_day_${safeDay}_task_1.json`) : null,
-          cleanCourseId && safeDay ? path.join(process.cwd(), 'src/data/generated_catalog', `${cleanCourseId}_day_${safeDay}.json`) : null,
-        ].filter(Boolean) as string[];
-
-        for (const fpath of localCandidates) {
-          if (fs.existsSync(fpath)) {
+        if (cleanCourseId && safeDay) {
+          const r2Base = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL || 'https://r2.aisology.win').replace(/\/+$/, '');
+          const r2Candidates = [
+            `${r2Base}/course_json/batch_curriculum/${cleanCourseId}/${cleanCourseId}_day_${safeDay}_task_${safeTask}.json`,
+            `${r2Base}/course_json/batch_curriculum/${cleanCourseId}/${cleanCourseId}_day_${safeDay}.json`,
+          ];
+          for (const r2Url of r2Candidates) {
             try {
-              const parsed = JSON.parse(fs.readFileSync(fpath, 'utf8'));
-              const normalized = normalizeLessonItem(parsed, primaryKey);
-              if (normalized && (normalized.overview || normalized.coreConcepts?.length)) {
+              const r2Res = await fetch(r2Url, { signal: AbortSignal.timeout(3000) });
+              if (r2Res.ok) {
+                const r2Json = await r2Res.json();
+                const normalized = normalizeLessonItem(r2Json?.content || r2Json, primaryKey);
+                if (normalized && (normalized.overview || normalized.studyNotes?.length || normalized.coreConcepts?.length)) {
+                  return NextResponse.json({
+                    ...normalized,
+                    _meta: { source: 'r2-edge-cdn', isVerifiedInDb: true, latencyMs: Date.now() - startTime, cacheKey: primaryKey }
+                  });
+                }
+              }
+            } catch (_) {}
+          }
+
+          try {
+            const ociRes = await fetch(
+              `https://api.aisology.win/api/tuto/content?courseId=${encodeURIComponent(cleanCourseId)}&dayNumber=${safeDay}&taskNumber=${safeTask}&topicKey=${encodeURIComponent(primaryKey)}`,
+              { signal: AbortSignal.timeout(4000) }
+            );
+            if (ociRes.ok) {
+              const ociJson = await ociRes.json();
+              const normalized = normalizeLessonItem(ociJson?.content || ociJson, primaryKey);
+              if (normalized && (normalized.overview || normalized.studyNotes?.length || normalized.coreConcepts?.length)) {
                 return NextResponse.json({
                   ...normalized,
-                  _meta: { source: 'local-bundle', isVerifiedInDb: true, cacheKey: primaryKey, latencyMs: Date.now() - startTime }
+                  _meta: { source: 'oci-postgresql', isVerifiedInDb: true, latencyMs: Date.now() - startTime, cacheKey: primaryKey }
+                }, {
+                  headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' }
                 });
               }
-            } catch (e) {}
-          }
+            }
+          } catch (_) {}
         }
       } catch (cacheErr) {
         console.warn('Cache lookup failed, proceeding:', cacheErr);
@@ -450,21 +428,7 @@ export async function POST(req: NextRequest) {
     normalized.dayNumber = safeDay;
     normalized.taskNumber = safeTask;
 
-    // Asynchronously cache in Supabase
-    (async () => {
-      try {
-        await lms.from('kindle_content_cache').upsert({
-          topic_key: primaryKey,
-          topic_title: cleanTopic,
-          course_title: cleanCourse,
-          kindle_json: normalized,
-          generated_at: new Date().toISOString(),
-          model_used: modelUsed,
-        }, { onConflict: 'topic_key' });
-      } catch (saveErr) {
-        console.warn('Async Supabase caching error:', saveErr);
-      }
-    })();
+    // Note: kindle_content_cache PostgREST table deprecated in favor of R2 + OCI PostgreSQL
 
     return NextResponse.json({
       ...normalized,

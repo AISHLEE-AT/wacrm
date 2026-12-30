@@ -51,7 +51,7 @@ export async function POST(request: Request) {
         (!body.message_type || body.message_type === 'text') &&
         (body.content_text || body.text);
       if (isTextForOci) {
-        const ociRes = await fetch('https://mysupro.duckdns.org/api/whatsapp/send', {
+        const ociRes = await fetch('https://api.aisology.win/api/whatsapp/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),

@@ -92,7 +92,7 @@ export const TutOTopicExplainerWebModal: React.FC<TutOTopicExplainerModalProps> 
       const cId = course?.id || 'school-std-10';
       const topic = `${course?.title || 'Academic'} Day ${currentDay} Core Concepts`;
 
-      const res = await fetch('https://mysupro.duckdns.org/api/tuto/ai/generate-topic', {
+      const res = await fetch('https://api.aisology.win/api/tuto/ai/generate-topic', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -135,12 +135,10 @@ export const TutOTopicExplainerWebModal: React.FC<TutOTopicExplainerModalProps> 
       setQuizAnswers({});
 
       try {
-        const ociBase = 'https://mysupro.duckdns.org';
+        const ociBase = 'https://api.aisology.win';
         const cId = course?.id || 'school-std-10';
 
-        const res = await fetch(`${ociBase}/api/tuto/content?courseId=${encodeURIComponent(cId)}&dayNumber=${currentDay}`, {
-          cache: 'no-store'
-        });
+        const res = await fetch(`${ociBase}/api/tuto/content?courseId=${encodeURIComponent(cId)}&dayNumber=${currentDay}`);
 
         if (!res.ok) throw new Error(`Day ${currentDay} content not available yet.`);
         const data = await res.json();

@@ -45,7 +45,7 @@ function loadEnv() {
 }
 loadEnv();
 
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '7653223353:AAGeFlegMrxK0fN_O1vDiI_XI-4BW5mXJFc';
+const TELEGRAM_BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || '-1002413529391';
 const TELEGRAM_GROUP_LINK = process.env.TELEGRAM_GROUP_LINK || 'https://t.me/aishleetechnology';
 

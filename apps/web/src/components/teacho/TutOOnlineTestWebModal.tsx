@@ -130,7 +130,7 @@ export const TutOOnlineTestWebModal: React.FC<TutOOnlineTestModalProps> = ({
     setApiError(null);
     try {
       const isBrowser = typeof window !== 'undefined';
-      const ociBase = isBrowser ? '' : 'https://mysupro.duckdns.org';
+      const ociBase = isBrowser ? '' : 'https://api.aisology.win';
       const params = new URLSearchParams();
       params.set('category', selectedCategory);
       params.set('subject', selectedSubject);
@@ -224,7 +224,7 @@ export const TutOOnlineTestWebModal: React.FC<TutOOnlineTestModalProps> = ({
     // Post to OCI test submission endpoint in background
     try {
       const isBrowser = typeof window !== 'undefined';
-      const ociBase = isBrowser ? '' : 'https://mysupro.duckdns.org';
+      const ociBase = isBrowser ? '' : 'https://api.aisology.win';
       await fetch(`${ociBase}/api/tuto/test/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

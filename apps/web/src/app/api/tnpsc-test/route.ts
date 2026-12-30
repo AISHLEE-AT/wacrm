@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
 
     // ── 1. Check OCI Pre-generated Cache (tuto_ai_content_cache) ─────────────
     try {
-      const cacheRes = await fetch('https://mysupro.duckdns.org/api/tuto/ai/generate-topic', {
+      const cacheRes = await fetch('https://api.aisology.win/api/tuto/ai/generate-topic', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -199,7 +199,7 @@ RULES:
     // ── 3. Fallback to OCI Question Bank if still under count ──────────────────
     if (collectedQuestions.length < Math.min(count, 4)) {
       try {
-        const qbankRes = await fetch(`https://mysupro.duckdns.org/api/tuto/test/generate?category=TNPSC&count=${count}&courseId=tnpsc-group2`, {
+        const qbankRes = await fetch(`https://api.aisology.win/api/tuto/test/generate?category=TNPSC&count=${count}&courseId=tnpsc-group2`, {
           cache: 'no-store',
           signal: AbortSignal.timeout(6000),
         });

@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     // 2. Check OCI backend cache (authoritative tuto_ai_content_cache)
     try {
       const apiKeys = getApiKeys();
-      const ociRes = await fetch('https://mysupro.duckdns.org/api/tuto/ai/generate-topic', {
+      const ociRes = await fetch('https://api.aisology.win/api/tuto/ai/generate-topic', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -274,7 +274,7 @@ IMPORTANT RULES:
 
     // Also try to cache on OCI backend
     try {
-      await fetch('https://mysupro.duckdns.org/api/tuto/ai/generate-topic', {
+      await fetch('https://api.aisology.win/api/tuto/ai/generate-topic', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

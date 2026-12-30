@@ -40,7 +40,7 @@ export async function PUT(request: NextRequest) {
 
     // 2. Dual-sync to OCI backend in background
     try {
-      const ociBase = process.env.NEXT_PUBLIC_OCI_BACKEND_URL || 'https://mysupro.duckdns.org';
+      const ociBase = process.env.NEXT_PUBLIC_OCI_BACKEND_URL || 'https://api.aisology.win';
       fetch(`${ociBase}/api/drivers/location`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

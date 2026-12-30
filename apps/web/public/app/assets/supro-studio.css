@@ -1,0 +1,272 @@
+/* ============================================================================
+ * SuprO by Aisology (aisology.win) — 2027 Studio & App-Shell Module CSS
+ * 100% self-hosted deterministic styles (ZERO external CSS runtime dependencies)
+ * ============================================================================ */
+
+img { max-width: 100%; height: auto; }
+
+/* Non-blocking floating toast replacing raw browser alert() dialogs */
+.supro-toast {
+  position: fixed; bottom: 22px; right: 22px; z-index: 120;
+  max-width: 420px; padding: 12px 16px; border-radius: 14px;
+  background: var(--card-elevated); color: var(--ink);
+  border: 1px solid var(--border-emerald, rgba(16, 185, 129, 0.4));
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48); font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; gap: 10px; animation: suproSlideUp 0.18s ease-out;
+}
+.supro-toast.err { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+html[data-theme="light"] .supro-toast.err { color: #b91c1c; }
+@keyframes suproSlideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Fix 4-card omnichannel band wrapping cleanly on medium viewports */
+@media (min-width: 640px) and (max-width: 1080px) {
+  .bento-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1081px) {
+  .bento-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ── Split-Pane Studio App Shell (Used in /sia/ and #appView Workspace) ─────── */
+.studio-shell {
+  display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 16px; margin-top: 16px;
+  align-items: start;
+}
+.studio-rail {
+  position: sticky; top: 82px;
+  background: var(--card); backdrop-filter: blur(18px);
+  border: 1px solid var(--line); border-radius: 22px; padding: 14px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px;
+}
+.studio-rail-section {
+  font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--subtle); padding: 6px 8px 2px;
+}
+.rail-btn {
+  width: 100%; border: 1px solid transparent; background: transparent; color: var(--muted);
+  padding: 10px 12px; border-radius: 13px; text-align: left; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700;
+  transition: all 0.14s ease;
+}
+.rail-btn:hover { background: var(--soft); color: var(--ink); }
+.rail-btn.active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(56, 189, 248, 0.08));
+  border-color: rgba(16, 185, 129, 0.38); color: var(--brand);
+}
+.rail-btn small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+
+.studio-main { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+
+@media (max-width: 920px) {
+  .studio-shell { grid-template-columns: 1fr; }
+  .studio-rail { position: static; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding: 10px; }
+  .studio-rail-section { display: none; }
+  .rail-btn { width: auto; white-space: nowrap; flex-shrink: 0; padding: 8px 12px; }
+}
+
+/* ── SIA Chat & Workspace ───────────────────────────────────────────────────── */
+.sia-chat-wrap {
+  display: flex; flex-direction: column; height: 480px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+  overflow: hidden; box-shadow: var(--shadow);
+}
+.sia-chat-head {
+  padding: 13px 16px; border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.sia-chat-feed {
+  flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.sia-msg { max-width: 84%; padding: 12px 15px; border-radius: 16px; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; }
+.sia-msg.user { align-self: flex-end; background: #0284c7; color: #ffffff; border-bottom-right-radius: 4px; }
+.sia-msg.bot { align-self: flex-start; background: var(--card-solid); border: 1px solid var(--line); color: var(--ink); border-bottom-left-radius: 4px; }
+.sia-chat-foot { padding: 12px 14px; border-top: 1px solid var(--line); background: var(--soft); }
+
+/* ── TestO 300x8 CBT Runner & Scoreboard ────────────────────────────────────── */
+.cbt-grid { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .cbt-grid { grid-template-columns: 1fr; } }
+
+.cbt-opt {
+  width: 100%; text-align: left; padding: 13px 15px; border-radius: 15px; margin-top: 9px;
+  border: 1.5px solid var(--line); background: var(--card-solid); color: var(--ink);
+  font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: flex-start; gap: 11px;
+  transition: all 0.14s ease;
+}
+.cbt-opt:hover { border-color: var(--blue); }
+.cbt-opt.selected { border-color: var(--amber); background: rgba(245, 158, 11, 0.16); box-shadow: 0 6px 20px rgba(245, 158, 11, 0.14); }
+.cbt-opt .key-badge {
+  width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; border: 1px solid var(--line); color: var(--muted); flex-shrink: 0;
+}
+.cbt-opt.selected .key-badge { background: var(--amber); color: #060a14; border-color: var(--amber); }
+
+.palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 10px; }
+.pal-btn {
+  height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft);
+  color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.pal-btn.cur { background: var(--amber); color: #060a14; border-color: var(--amber); }
+.pal-btn.ans { background: var(--brand); color: #ffffff; border-color: var(--brand); }
+.pal-btn.mark { background: var(--purple); color: #ffffff; border-color: var(--purple); }
+
+.exam-track-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 560px) { .exam-track-grid { grid-template-columns: 1fr; } }
+.exam-track-card {
+  padding: 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--soft);
+  text-align: center; cursor: pointer; color: var(--ink); transition: all 0.14s ease;
+}
+.exam-track-card.active {
+  border-color: var(--amber); background: rgba(245, 158, 11, 0.14);
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.15);
+}
+
+.progress-track { width: 100%; height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden; margin-top: 6px; }
+.progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f59e0b, #10b981); }
+
+@media print {
+  body { background: #ffffff !important; color: #0f172a !important; }
+  .supro-nav, .supro-footer, .no-print, button { display: none !important; }
+  .tile, .glass-card { background: #ffffff !important; color: #0f172a !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+}
+
+/* ── Unified Auth + 4-Digit PIN + Role Button Onboarding Flow ─────────────── */
+.auth-panel-card {
+  margin-top: 14px; padding: 14px; border-radius: 16px;
+  background: var(--soft); border: 1px solid var(--line);
+}
+.auth-panel-card.highlight {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(56, 189, 248, 0.05));
+}
+.role-grid {
+  display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 12px;
+}
+.role-option-btn {
+  width: 100%; text-align: left; padding: 12px 14px; border-radius: 15px;
+  border: 1.5px solid var(--line); background: var(--card-solid); color: var(--ink);
+  cursor: pointer; transition: all 0.14s ease; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.role-option-btn:hover { border-color: var(--brand); }
+.role-option-btn.active {
+  border-color: var(--brand); background: rgba(16, 185, 129, 0.14);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.14);
+}
+.chip-select-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+.choice-chip {
+  border: 1px solid var(--line); background: var(--card-solid); color: var(--muted);
+  padding: 7px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.13s ease;
+}
+.choice-chip:hover { color: var(--ink); border-color: var(--blue); }
+.choice-chip.active {
+  background: rgba(16, 185, 129, 0.18); color: var(--brand);
+  border-color: rgba(16, 185, 129, 0.55); font-weight: 700;
+}
+.next-steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; }
+
+/* ── Education OS v3 Tactile Button-Tile Sidebar & Clean Dashboard ─────────── */
+.edu-tile-rail {
+  width: 100%;
+  padding: 12px;
+  gap: 6px;
+}
+.rail-profile-mini {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 10px 12px; margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.rail-profile-mini img {
+  width: 38px; height: 38px; border-radius: 12px; object-fit: cover;
+  border: 1.5px solid var(--border-emerald, rgba(16, 185, 129, 0.45));
+  background: var(--card-solid); flex-shrink: 0;
+}
+.rail-profile-mini .meta { min-width: 0; flex: 1; }
+.rail-profile-mini .meta strong {
+  display: block; font-size: 13px; font-weight: 800; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rail-profile-mini .meta small {
+  display: block; font-size: 11px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.tile-nav-btn {
+  width: 100%; border: 1px solid var(--line); background: var(--card-solid); color: var(--muted);
+  padding: 9px 11px; border-radius: 14px; text-align: left; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700;
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+.tile-nav-btn:hover {
+  border-color: rgba(16, 185, 129, 0.45); color: var(--ink); transform: translateX(2px);
+}
+.tile-nav-btn.active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(56, 189, 248, 0.10));
+  border-color: rgba(16, 185, 129, 0.65); color: var(--brand);
+  box-shadow: 0 8px 22px rgba(16, 185, 129, 0.15);
+}
+.tile-nav-ico {
+  width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(148, 163, 184, 0.12); font-size: 16px;
+}
+.tile-nav-btn.active .tile-nav-ico {
+  background: rgba(16, 185, 129, 0.22);
+}
+.tile-nav-copy { min-width: 0; flex: 1; }
+.tile-nav-copy span { display: block; line-height: 1.2; }
+.tile-nav-copy small {
+  display: block; font-size: 10.5px; font-weight: 500; color: var(--subtle);
+  margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.edu-hero-grid {
+  display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px;
+}
+@media (max-width: 780px) { .edu-hero-grid { grid-template-columns: 1fr; } }
+
+.goal-stat-row {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px;
+}
+.goal-stat-pill {
+  padding: 10px 12px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line);
+}
+.goal-stat-pill small { display: block; font-size: 10.5px; color: var(--subtle); font-weight: 700; text-transform: uppercase; }
+.goal-stat-pill strong { display: block; font-size: 17px; font-weight: 900; margin-top: 2px; color: var(--ink); }
+
+.heatmap-7d {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 10px;
+}
+.heat-cell {
+  padding: 8px 4px; border-radius: 11px; text-align: center; border: 1px solid var(--line);
+  background: var(--soft); font-size: 11px;
+}
+.heat-cell.done-1 { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.35); }
+.heat-cell.done-2 { background: rgba(16, 185, 129, 0.28); border-color: rgba(16, 185, 129, 0.65); color: var(--ink); }
+.heat-cell strong { display: block; font-size: 12px; margin-top: 2px; }
+
+.mastery-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 12px;
+}
+.mastery-card {
+  padding: 13px 14px; border-radius: 16px; background: var(--card-solid);
+  border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px;
+}
+.mastery-track {
+  width: 100%; height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden;
+}
+.mastery-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #38bdf8);
+  transition: width 0.25s ease;
+}
+
+.inline-cbt-shell {
+  padding: 16px; border-radius: 18px; background: var(--card-solid); border: 1px solid var(--line);
+}
+
+@media (max-width: 920px) {
+  .edu-tile-rail .rail-profile-mini { display: none; }
+  .edu-tile-rail { padding: 8px 10px; gap: 8px; }
+  .tile-nav-btn { width: auto; flex-shrink: 0; padding: 8px 11px; }
+  .tile-nav-copy small { display: none; }
+}
+

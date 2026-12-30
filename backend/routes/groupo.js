@@ -94,4 +94,93 @@ router.patch('/members/:id', async (req, res) => {
   }
 });
 
+// 5. Create New Group (SHG / FPO / SportsClub / BusinessGroup)
+router.post('/groups', async (req, res) => {
+  const b = req.body || {};
+  const leaderPhone = String(b.leader_phone || '').replace(/\D/g, '').slice(-10);
+  const leaderName = String(b.leader_name || 'Group Leader').trim();
+  const name = String(b.name || '').trim();
+  const category = String(b.category || 'WomenSHG').trim();
+  const village = String(b.village || '').trim();
+  const district = String(b.district || 'Tamil Nadu').trim();
+  const pincode = String(b.pincode || '').replace(/\D/g, '').slice(0, 6);
+  const monthlySavings = Math.max(0, Number(b.monthly_savings_per_member || 500));
+
+  if (!leaderPhone || !name || !village) {
+    return res.status(400).json({ error: 'leader_phone, group name, and village are required' });
+  }
+
+  const labelMap = {
+    WomenSHG: 'மகளிர் சுயஉதவி குழு (Mathi SHG)',
+    FarmerFPO: 'உழவர் உற்பத்தியாளர் குழு (FPO)',
+    SportsClub: 'இளைஞர் & விளையாட்டு குழு',
+    BusinessGroup: 'சிறு வணிகர்கள் சங்கம்',
+  };
+
+  try {
+    const grpRes = await pool.query(
+      `INSERT INTO groupo_groups
+         (leader_phone, leader_name, name, category, category_label, tagline, village, district, pincode, monthly_savings_per_member, total_savings_pool)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)
+       RETURNING *`,
+      [
+        leaderPhone,
+        leaderName,
+        name,
+        category,
+        b.category_label || labelMap[category] || category,
+        b.tagline || `${village}, ${district}`,
+        village,
+        district,
+        pincode || null,
+        monthlySavings,
+      ]
+    );
+    const created = grpRes.rows[0];
+    await pool.query(
+      `INSERT INTO groupo_members (group_id, phone, name, role, current_month_paid, savings_amount, total_savings_accumulated)
+       VALUES ($1, $2, $3, 'President', true, $4, $4)
+       ON CONFLICT (group_id, phone) DO NOTHING`,
+      [created.id, leaderPhone, leaderName, monthlySavings]
+    );
+    res.status(201).json(created);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 6. Add Member or Record Contribution to a Group
+router.post('/groups/:groupId/members', async (req, res) => {
+  const b = req.body || {};
+  const phone = String(b.phone || '').replace(/\D/g, '').slice(-10);
+  const name = String(b.name || '').trim();
+  const savingsAmount = Math.max(0, Number(b.savings_amount || 0));
+  if (!phone || !name) {
+    return res.status(400).json({ error: 'Valid phone and member name are required' });
+  }
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO groupo_members (group_id, phone, name, role, current_month_paid, savings_amount, total_savings_accumulated)
+       VALUES ($1, $2, $3, $4, $5, $6, $6)
+       ON CONFLICT (group_id, phone) DO UPDATE SET
+         name = COALESCE(NULLIF(EXCLUDED.name, ''), groupo_members.name),
+         current_month_paid = EXCLUDED.current_month_paid,
+         savings_amount = EXCLUDED.savings_amount,
+         total_savings_accumulated = groupo_members.total_savings_accumulated + EXCLUDED.savings_amount,
+         updated_at = NOW()
+       RETURNING *`,
+      [req.params.groupId, phone, name, b.role || 'Member', b.current_month_paid !== false, savingsAmount]
+    );
+    if (savingsAmount > 0) {
+      await pool.query(
+        `UPDATE groupo_groups SET total_savings_pool = COALESCE(total_savings_pool, 0) + $1 WHERE id = $2`,
+        [savingsAmount, req.params.groupId]
+      ).catch(() => {});
+    }
+    res.status(201).json(rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

@@ -157,25 +157,27 @@ async function persistContent(
     // Quota exceeded or private browsing
   }
 
-  // 3. Supabase cloud persistence (with 1 retry)
-  const upsertData = {
-    topic_key: keys.daySpecificKey,
-    topic_title: meta.topicTitle,
-    course_title: meta.courseTitle,
-    kindle_json: content,
-    generated_at: new Date().toISOString(),
-    model_used: meta.modelUsed,
-  };
+  // 3. Optional legacy cloud persistence (only when NEXT_PUBLIC_ENABLE_KINDLE_CACHE=true)
+  if (process.env.NEXT_PUBLIC_ENABLE_KINDLE_CACHE === 'true') {
+    const upsertData = {
+      topic_key: keys.daySpecificKey,
+      topic_title: meta.topicTitle,
+      course_title: meta.courseTitle,
+      kindle_json: content,
+      generated_at: new Date().toISOString(),
+      model_used: meta.modelUsed,
+    };
 
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const { error } = await aishleeSupabase
-        .from('kindle_content_cache')
-        .upsert(upsertData, { onConflict: 'topic_key' });
-      if (!error) break;
-      if (attempt === 0) console.warn('[TeachO Persist] Supabase upsert retry after:', error.message);
-    } catch (e) {
-      if (attempt === 0) console.warn('[TeachO Persist] Supabase upsert error, retrying:', e);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const { error } = await aishleeSupabase
+          .from('kindle_content_cache')
+          .upsert(upsertData, { onConflict: 'topic_key' });
+        if (!error) break;
+        if (attempt === 0) console.warn('[TeachO Persist] Supabase upsert retry after:', error.message);
+      } catch (e) {
+        if (attempt === 0) console.warn('[TeachO Persist] Supabase upsert error, retrying:', e);
+      }
     }
   }
 
@@ -1885,10 +1887,59 @@ export async function getCoursePlayerContent(
     }
   }
 
-  // 1.9. Ultra-Fast OCI PostgreSQL Micro-Topic Fetch (3,439+ Micro-Topics on OCI)
+  // 1.5. Check Local localStorage Cache before any network request
+  try {
+    if (typeof window !== 'undefined') {
+      const localCached = localStorage.getItem(cacheKey);
+      if (localCached) {
+        const parsed = JSON.parse(localCached);
+        if (parsed && isAuthenticContentMatch(parsed, topicTitle, subject, courseTitle)) {
+          const normalized = normalizeCoursePlayerPayload(parsed, topicTitle, subject, courseTitle, dayNumber, courseId, resolvedTaskNum);
+          inMemoryContentCache.set(daySpecificKey, normalized);
+          inMemoryContentCache.set(cacheKey, normalized);
+          return normalized;
+        }
+      }
+    }
+  } catch (e) {}
+
+  // 1.7. Fast Direct Edge R2 CDN Fetch (r2.aisology.win)
+  if (courseId) {
+    const r2Base = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL || 'https://r2.aisology.win').replace(/\/+$/, '');
+    const r2Candidates = [
+      `${r2Base}/course_json/batch_curriculum/${courseId}/${courseId}_day_${dayNumber}_task_${resolvedTaskNum}.json`,
+      `${r2Base}/course_json/batch_curriculum/${courseId}/${courseId}_day_${dayNumber}.json`,
+    ];
+    for (const r2Url of r2Candidates) {
+      try {
+        const r2Res = await fetch(r2Url);
+        if (r2Res.ok) {
+          const r2Json = await r2Res.json();
+          const contentObj = r2Json?.content || r2Json;
+          if (contentObj && (contentObj.notes || contentObj.overview || contentObj.coreConcepts || contentObj.mcqs || contentObj.studyNotes)) {
+            const normalized = normalizeCoursePlayerPayload(
+              contentObj,
+              topicTitle,
+              subject,
+              courseTitle,
+              dayNumber,
+              courseId,
+              resolvedTaskNum
+            );
+            inMemoryContentCache.set(daySpecificKey, normalized);
+            if (directTaskKey) inMemoryContentCache.set(directTaskKey, normalized);
+            try { if (typeof window !== 'undefined') localStorage.setItem(cacheKey, JSON.stringify(normalized)); } catch (_) {}
+            return normalized;
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  // 1.9. Ultra-Fast OCI PostgreSQL Micro-Topic Fetch (3,439+ Micro-Topics on api.aisology.win)
   try {
     const isBrowser = typeof window !== 'undefined';
-    const ociBase = isBrowser ? '' : 'https://mysupro.duckdns.org';
+    const ociBase = isBrowser ? '' : 'https://api.aisology.win';
     const params = new URLSearchParams();
     if (courseId) params.set('courseId', courseId);
     if (dayNumber) params.set('dayNumber', String(dayNumber));
@@ -1896,7 +1947,7 @@ export async function getCoursePlayerContent(
     if (directTaskKey) params.set('topicKey', directTaskKey);
 
     const ociUrl = `${ociBase}/api/tuto/content?${params.toString()}`;
-    const ociRes = await fetch(ociUrl, { cache: 'no-store' });
+    const ociRes = await fetch(ociUrl);
     if (ociRes.ok) {
       const ociJson = await ociRes.json();
       const contentObj = ociJson?.content || ociJson;
@@ -1912,6 +1963,7 @@ export async function getCoursePlayerContent(
         );
         inMemoryContentCache.set(daySpecificKey, normalized);
         if (directTaskKey) inMemoryContentCache.set(directTaskKey, normalized);
+        try { if (typeof window !== 'undefined') localStorage.setItem(cacheKey, JSON.stringify(normalized)); } catch (_) {}
         return normalized;
       }
     }
@@ -1919,53 +1971,7 @@ export async function getCoursePlayerContent(
     // Non-blocking fallback to secondary sources
   }
 
-  // 2. Check Unified Master Data (o_course_micro_topic_content) in Supabase
-  try {
-    const { data: umdRows, error: umdErr } = await aishleeSupabase
-      .from('unified_master_data')
-      .select('additional_info, title_name, category')
-      .eq('item_type', 'o_course_micro_topic_content')
-      .or(`category.eq.${courseId || 'unknown'},title_name.ilike.%${courseId || 'none'}%,title_name.ilike.%${topicTitle.slice(0, 20)}%`)
-      .limit(15);
-
-    if (!umdErr && umdRows && umdRows.length > 0) {
-      for (const row of umdRows) {
-        let rawPayload: any = null;
-        try {
-          rawPayload = typeof row.additional_info === 'string' ? JSON.parse(row.additional_info) : row.additional_info;
-        } catch (e) {}
-
-        const contentObj = rawPayload?.content || rawPayload;
-        if (contentObj) {
-          const matchKey = contentObj.topicKey || rawPayload?.topicKey || '';
-          const matchDay = contentObj.dayNumber || rawPayload?.dayNumber;
-          
-          if (
-            (directTaskKey && matchKey === directTaskKey) ||
-            (directIdKey && matchKey === directIdKey) ||
-            (matchDay === dayNumber && (matchKey.includes(`task_${resolvedTaskNum}`) || !directTaskKey))
-          ) {
-            const normalized = normalizeCoursePlayerPayload(
-              contentObj,
-              topicTitle,
-              subject,
-              courseTitle,
-              dayNumber,
-              courseId,
-              resolvedTaskNum
-            );
-            inMemoryContentCache.set(daySpecificKey, normalized);
-            if (directTaskKey) inMemoryContentCache.set(directTaskKey, normalized);
-            return normalized;
-          }
-        }
-      }
-    }
-  } catch (umdError) {
-    // Non-blocking fallback
-  }
-
-  // 2.5. Check Local / API Kindle Micro-Topic Endpoint (/api/kindle-ai)
+  // 2. Check Local / API Kindle Micro-Topic Endpoint (/api/kindle-ai)
   if (typeof window !== 'undefined' && courseId) {
     try {
       const apiUrl = `/api/kindle-ai?courseId=${encodeURIComponent(courseId)}&dayNumber=${dayNumber}&taskNumber=${resolvedTaskNum}&topicTitle=${encodeURIComponent(topicTitle)}&board=${encodeURIComponent(courseTitle)}`;
@@ -1991,62 +1997,6 @@ export async function getCoursePlayerContent(
       // Non-blocking fallback
     }
   }
-
-  // 3. Check Supabase LMS Database (kindle_content_cache legacy table)
-  try {
-    const candidateKeys = [
-      directTaskKey,
-      directIdKey,
-      cacheKey,
-      `${courseId}_day_${dayNumber}_task_${resolvedTaskNum}`,
-      daySpecificKey
-    ].filter(Boolean) as string[];
-
-    for (const key of candidateKeys) {
-      const { data, error } = await aishleeSupabase
-        .from('kindle_content_cache')
-        .select('kindle_json')
-        .eq('topic_key', key)
-        .limit(1);
-
-      if (!error && data && data.length > 0 && data[0].kindle_json) {
-        if (isAuthenticContentMatch(data[0].kindle_json, topicTitle, subject, courseTitle)) {
-          const normalized = normalizeCoursePlayerPayload(
-            data[0].kindle_json,
-            topicTitle,
-            subject,
-            courseTitle,
-            dayNumber,
-            courseId,
-            resolvedTaskNum
-          );
-          inMemoryContentCache.set(key, normalized);
-          if (directTaskKey) inMemoryContentCache.set(directTaskKey, normalized);
-          inMemoryContentCache.set(daySpecificKey, normalized);
-          inMemoryContentCache.set(cacheKey, normalized);
-          return normalized;
-        }
-      }
-    }
-  } catch (e) {
-    // Non-blocking fallback
-  }
-
-  // 4. Check Local localStorage Cache
-  try {
-    if (typeof window !== 'undefined') {
-      const localCached = localStorage.getItem(cacheKey);
-      if (localCached) {
-        const parsed = JSON.parse(localCached);
-        if (parsed && isAuthenticContentMatch(parsed, topicTitle, subject, courseTitle)) {
-          const normalized = normalizeCoursePlayerPayload(parsed, topicTitle, subject, courseTitle, dayNumber, courseId, resolvedTaskNum);
-          inMemoryContentCache.set(daySpecificKey, normalized);
-          inMemoryContentCache.set(cacheKey, normalized);
-          return normalized;
-        }
-      }
-    }
-  } catch (e) {}
 
   // 5. If AI generation is requested on-demand, generate high-quality custom lesson content
   if (allowAiGeneration) {
