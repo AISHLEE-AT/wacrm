@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'aisology_3d_brand.dart';
+import 'app_lang_provider.dart';
 
-class MainLayout extends StatefulWidget {
+class MainLayout extends ConsumerStatefulWidget {
   final Widget child;
   const MainLayout({super.key, required this.child});
 
   @override
-  State<MainLayout> createState() => _MainLayoutState();
+  ConsumerState<MainLayout> createState() => _MainLayoutState();
 }
 
-class _MainLayoutState extends State<MainLayout> {
+class _MainLayoutState extends ConsumerState<MainLayout> {
   @override
   void initState() {
     super.initState();
@@ -74,6 +76,7 @@ class _MainLayoutState extends State<MainLayout> {
   Widget build(BuildContext context) {
     final int currentIndex = _calculateSelectedIndex(context);
     final String location = GoRouterState.of(context).matchedLocation;
+    final bool isTa = ref.watch(appLangProvider) == 'ta';
 
     String? moduleLabel;
     IconData? moduleIcon;
@@ -136,7 +139,7 @@ class _MainLayoutState extends State<MainLayout> {
                             ),
                           ),
                           Text(
-                            'The Study of Super-Intelligence · aisology.win',
+                            'The Study of Super-Intelligence',
                             style: TextStyle(
                               fontSize: 8.5,
                               fontWeight: FontWeight.w700,
@@ -174,14 +177,40 @@ class _MainLayoutState extends State<MainLayout> {
                   ),
                   Row(
                     children: [
+                      InkWell(
+                        onTap: () => ref.read(appLangProvider.notifier).toggle(),
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: isTa
+                                ? const Color(0x2E10B981)
+                                : const Color(0xFF1E293B),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isTa
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFF334155),
+                            ),
+                          ),
+                          child: Text(
+                            isTa ? 'தமிழ் ✓' : 'தமிழ் / EN',
+                            style: TextStyle(
+                              color: isTa ? const Color(0xFF34D399) : Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
                       IconButton(
                         icon: const Icon(LucideIcons.sparkles, color: Color(0xFF10B981), size: 19),
-                        tooltip: 'SIA AI Tutor',
+                        tooltip: isTa ? 'SIA AI உதவியாளர்' : 'SIA AI Tutor',
                         onPressed: () => context.go('/sia'),
                       ),
                       IconButton(
                         icon: const Icon(LucideIcons.user, color: Color(0xFFCBD5E1), size: 19),
-                        tooltip: 'Profile & Mode',
+                        tooltip: isTa ? 'சுயவிவரம்' : 'Profile & Mode',
                         onPressed: () => context.go('/profile'),
                       ),
                     ],
@@ -210,11 +239,11 @@ class _MainLayoutState extends State<MainLayout> {
               selectedFontSize: 11,
               unselectedFontSize: 11,
               onTap: (idx) => _onItemTapped(idx, context),
-              items: const [
-                BottomNavigationBarItem(icon: Icon(LucideIcons.house), label: 'Home'),
-                BottomNavigationBarItem(icon: Icon(LucideIcons.graduationCap), label: 'Study'),
-                BottomNavigationBarItem(icon: Icon(LucideIcons.sparkles), label: 'SIA AI'),
-                BottomNavigationBarItem(icon: Icon(LucideIcons.compass), label: 'Admissions'),
+              items: [
+                BottomNavigationBarItem(icon: const Icon(LucideIcons.house), label: isTa ? 'முகப்பு' : 'Home'),
+                BottomNavigationBarItem(icon: const Icon(LucideIcons.graduationCap), label: isTa ? 'படிப்பு' : 'Study'),
+                BottomNavigationBarItem(icon: const Icon(LucideIcons.sparkles), label: isTa ? 'AI உதவி' : 'SIA AI'),
+                BottomNavigationBarItem(icon: const Icon(LucideIcons.compass), label: isTa ? 'சேர்க்கை' : 'Admissions'),
               ],
             ),
           ),

@@ -375,16 +375,15 @@ async function handleTelegramUpdate(update) {
         await updateTelegramAlertSettings({
           phone: linked.phone,
           tg_alerts_enabled: true,
-          tg_hourly_alerts: true,
-          tg_daily_alerts: true,
+          tg_hourly_alerts: false,
+          tg_daily_alerts: false,
         }).catch(() => {});
       }
       await sendTelegramMessage(
         chatId,
-        `✅ *AISOLOGY Class-Wise Alerts Activated!*\n` +
+        `✅ *AISOLOGY Telegram Helper Connected!*\n` +
           `📱 Linked Mobile: *+91 ${linked?.phone || linkArgMatch[1]}*\n` +
-          `⏰ You will now receive ₹0 hourly slot nudges & nightly catch-up checklists tuned to your Class/Exam 365-Day Plan.\n\n` +
-          `Try \`/today\` anytime to check today's unlocked hours!`,
+          `🤖 Ask any subject doubt, cutoff question, or tap below to open AISOLOGY in full screen.`,
         { reply_markup: buildStudentMiniAppKeyboard(webAppUrl) }
       );
       return { action: 'tg_linked_alerts', phone: linked?.phone || null };

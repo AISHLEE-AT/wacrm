@@ -102,7 +102,10 @@
     }
   }
 
-  let portalLang = localStorage.getItem('supro_lang') || 'en';
+  window.getSuproLang = function () {
+    return localStorage.getItem('supro_lang') === 'ta' ? 'ta' : 'en';
+  };
+  let portalLang = window.getSuproLang();
   let guestPollTimer = null;
   let guestOmniAttach = null;
   let liveQuizState = null;
@@ -138,31 +141,46 @@
   };
 
   window.shellToggleLang = function () {
-    if (typeof window.toggleLang === 'function') {
-      window.toggleLang();
-      portalLang = localStorage.getItem('supro_lang') || portalLang;
-    } else {
-      portalLang = portalLang === 'ta' ? 'en' : 'ta';
-      localStorage.setItem('supro_lang', portalLang);
+    portalLang = window.getSuproLang() === 'ta' ? 'en' : 'ta';
+    localStorage.setItem('supro_lang', portalLang);
+    if (typeof window.syncSuproOsLang === 'function') {
+      window.syncSuproOsLang(portalLang);
     }
     applyPortalLanguageCopy();
+    try {
+      window.dispatchEvent(new CustomEvent('supro:langchange', { detail: { lang: portalLang } }));
+    } catch (_) {}
   };
 
   function applyPortalLanguageCopy() {
+    portalLang = window.getSuproLang();
+    document.documentElement.setAttribute('lang', portalLang === 'ta' ? 'ta' : 'en');
+    document.documentElement.setAttribute('data-lang', portalLang);
     document.querySelectorAll('[data-ta][data-en]').forEach((el) => {
-      el.textContent = portalLang === 'ta' ? el.getAttribute('data-ta') : el.getAttribute('data-en');
+      const txt = portalLang === 'ta' ? el.getAttribute('data-ta') : el.getAttribute('data-en');
+      if (txt !== null) el.textContent = txt;
+    });
+    document.querySelectorAll('[data-ta-placeholder][data-en-placeholder]').forEach((el) => {
+      const ph = portalLang === 'ta'
+        ? el.getAttribute('data-ta-placeholder')
+        : el.getAttribute('data-en-placeholder');
+      if (ph !== null) el.placeholder = ph;
     });
     const guestInput = document.getElementById('guestOmniInput');
-    if (guestInput) {
+    if (guestInput && !guestInput.hasAttribute('data-ta-placeholder')) {
       guestInput.placeholder =
         portalLang === 'ta'
-          ? 'தமிழ் / English: பட்டா, பயிர் நோய், TNPSC, டிராக்டர்...'
-          : 'Ask in English / Tamil: TNPSC, crop cure, tractor, pincode...';
+          ? 'தமிழ் / English: கணிதம், அறிவியல், NEET, கல்லூரி சேர்க்கை...'
+          : 'Ask in English / Tamil: Maths, Science, NEET, College Admissions...';
     }
     document.querySelectorAll('[data-supro-lang-btn]').forEach((b) => {
-      b.textContent = portalLang === 'ta' ? 'EN / தமிழ்' : 'தமிழ் / EN';
+      b.textContent = portalLang === 'ta' ? 'தமிழ் ✓ · EN' : 'தமிழ் / EN';
+      b.classList.toggle('is-lang-ta', portalLang === 'ta');
+      b.setAttribute('aria-pressed', portalLang === 'ta' ? 'true' : 'false');
     });
   }
+  window.applyPortalLanguageCopy = applyPortalLanguageCopy;
+  if (document.readyState !== 'loading') applyPortalLanguageCopy();
 
   // ── Slide-Over Auth, 4-Digit PIN & Role Onboarding Engine ───────────────────
   let cachedOnbSchema = null;
@@ -1031,7 +1049,7 @@
 
   // ── Command-K Spotlight Launcher ───────────────────────────────────────────
   const CMD_ROUTES = [
-    { title: 'AISOLOGY Home & Study Feed', desc: 'Ages 3–25 Education, Coaching & Admissions Workspace', href: '/' },
+    { title: 'AISOLOGY Home & Study Feed', desc: 'Education, Coaching & Admissions Workspace', href: '/' },
     { title: 'TestO 300×8 CBT Exam Arena', desc: 'Live NEET, JEE, TNPSC & Samacheer Mock Tests', href: '/testo' },
     { title: 'AI Tutor & Admissions Desk', desc: 'Bilingual Doubt Solver, Cutoff Guidance & Scholarships', href: '/sia' },
     { title: 'Download Native Android APK (v3.3.5)', desc: 'AISOLOGY Flutter Android App', href: '/download' },
@@ -1265,9 +1283,9 @@
   const PILLAR_DATA = {
     student: {
       badge: 'AISOLOGY · THE STUDY OF SUPER-INTELLIGENCE',
-      title: 'The Study of Super-Intelligence · aisology.win · Aishlee Technology',
+      title: 'The Study of Super-Intelligence · LKG–12, College & Admissions',
       desc: 'Structured 300×8 daily study plans, timed CBT mocks, photo/voice AI doubt solving, and TNEA/NEET college admissions counseling in English and Tamil.',
-      bullets: ['Timed NEET, JEE, TNPSC G1–G4 & 10th/12th Board CBT Mocks (+4/-1)', 'Ages 3–25 Curriculum: LKG–Class 12, College UG/Engg & Skills', 'College Admissions Cutoff Evaluator + Scholarship Alerts'],
+      bullets: ['Timed NEET, JEE, TNPSC G1–G4 & 10th/12th Board CBT Mocks (+4/-1)', 'Unified Curriculum: LKG–Class 12, College UG/Engg & Skills', 'College Admissions Cutoff Evaluator + Scholarship Alerts'],
       primaryText: 'Launch TestO 300×8 Arena',
       primaryAction: () => (window.location.href = '/testo'),
       secondaryHref: 'https://t.me/Aishleetech_bot',

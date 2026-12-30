@@ -161,6 +161,17 @@ async function runClassWiseTelegramStudyAlertsTick({
   const effHour = forceHour !== null && forceHour !== undefined ? Number(forceHour) : ist.hour;
   const { sendTelegramMessage } = require('./telegramBotService');
 
+  if (!dryRun && !forceDailySummary && (forceHour === null || forceHour === undefined) && process.env.ENABLE_TG_HOURLY_STUDY_ALERTS !== 'true') {
+    return {
+      skipped: true,
+      reason: 'hourly_alerts_paused_pending_course_schedule',
+      ist_hour: effHour,
+      date_iso: ist.dateIso,
+      sent_count: 0,
+      results: [],
+    };
+  }
+
   if (!forceDailySummary && (effHour < 6 || effHour > 22) && forceHour === null) {
     return { skipped: true, reason: 'quiet_hours', ist_hour: effHour, date_iso: ist.dateIso, sent_count: 0, results: [] };
   }

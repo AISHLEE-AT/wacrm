@@ -1717,7 +1717,7 @@ async function handleWhatsAppAssistant({
     const tgBot = (process.env.TELEGRAM_BOT_USERNAME || 'Aishleetech_bot').replace(/^@/, '');
     const webAppUrl = (process.env.SUPRO_WEB_APP_URL || 'https://aisology.win').replace(/\/+$/, '');
     const msg =
-      `🌐 *AISOLOGY (Ages 3–25) — Web App & Android APK*\n\n` +
+      `🌐 *AISOLOGY — Web App & Android APK*\n\n` +
       `🚀 *Web App (PWA):* ${webAppUrl}/\n` +
       `📱 *Android APK (v3.3.5):* https://r2.aisology.win/supro-app.apk\n` +
       `📥 *Download Page:* ${webAppUrl}/download\n` +

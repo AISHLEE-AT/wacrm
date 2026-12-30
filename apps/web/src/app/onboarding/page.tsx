@@ -298,7 +298,7 @@ export default function OnboardingPage() {
             <img src="https://cdn.aisology.win/logo.png" alt="AISOLOGY Logo" className="w-8 h-8 rounded-lg border border-emerald-500/40 object-cover" />
             <div className="flex flex-col">
               <span className="uppercase">AISOLOGY · Step {step} of 3</span>
-              <span className="text-[10px] text-slate-400 font-medium">The Study of Super-Intelligence · aisology.win</span>
+              <span className="text-[10px] text-slate-400 font-medium">The Study of Super-Intelligence</span>
             </div>
           </div>
           <div className="flex gap-1.5">
@@ -313,7 +313,7 @@ export default function OnboardingPage() {
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
                 <h1 className="text-2xl font-extrabold tracking-tight">
-                  {isRegisteredUser ? 'Switch Your AISOLOGY Role' : 'Choose Your Learning Focus (Ages 3–25)'}
+                  {isRegisteredUser ? 'Switch Your AISOLOGY Role' : 'Choose Your Learning Focus'}
                 </h1>
                 <p className="text-xs text-slate-400 mt-1">
                   {isRegisteredUser
@@ -585,8 +585,9 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        <div className="pt-3 border-t border-slate-800 text-center text-[11px] text-slate-400">
-          AISOLOGY — <span className="text-emerald-400 font-semibold">The Study of Super-Intelligence</span> · aisology.win · Aishlee Technology
+        <div className="rounded-2xl border border-emerald-500/35 bg-gradient-to-r from-emerald-500/15 via-sky-500/15 to-purple-500/15 px-4 py-3 text-center text-xs flex flex-col items-center gap-0.5">
+          <span className="font-extrabold bg-gradient-to-r from-emerald-400 via-sky-400 to-purple-400 bg-clip-text text-transparent">AISOLOGY — The Study of Super-Intelligence</span>
+          <span className="font-bold text-amber-400 text-[11px]">Powered by Aishlee Technology</span>
         </div>
       </div>
     </div>

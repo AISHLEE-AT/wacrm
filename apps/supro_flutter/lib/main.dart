@@ -25,7 +25,7 @@ class SuproApp extends ConsumerWidget {
     final goRouter = ref.watch(routerProvider);
 
     return MaterialApp.router(
-      title: 'AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology',
+      title: 'AISOLOGY — The Study of Super-Intelligence',
       theme: AppTheme.darkTheme,
       routerConfig: goRouter,
       debugShowCheckedModeBanner: false,

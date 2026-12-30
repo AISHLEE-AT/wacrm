@@ -48,7 +48,7 @@ class _SiaScreenState extends State<SiaScreen> {
       'prompt': 'Give me today’s focused 8-slot study routine for Class 10 / 12 & Competitive Exams with high-yield revision.',
     },
     {
-      'label': '💰 Scholarships (Ages 3–25)',
+      'label': '💰 Scholarships',
       'prompt': 'List top Tamil Nadu & Central Government scholarships available for School (Class 1–12), UG, PG & Research students.',
     },
     {
@@ -194,7 +194,7 @@ class _SiaScreenState extends State<SiaScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('AISOLOGY · SIA AI Tutor', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-            Text('The Study of Super-Intelligence · aisology.win', style: TextStyle(fontSize: 10.5, color: Color(0xFF34D399))),
+            Text('The Study of Super-Intelligence', style: TextStyle(fontSize: 10.5, color: Color(0xFF34D399))),
           ],
         ),
         actions: [

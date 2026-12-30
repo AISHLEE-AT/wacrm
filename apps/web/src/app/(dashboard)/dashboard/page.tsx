@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   GraduationCap,
   Award,
-  Compass,
   Bot,
   Pencil,
   RefreshCw,
@@ -17,9 +16,11 @@ import {
   Send,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
+import { useAppLang } from '@/lib/use-app-lang';
 
 export default function EducationDashboardPage() {
   const { user, profile } = useAuth();
+  const { isTa } = useAppLang();
   const [hubInfo, setHubInfo] = useState<any>(null);
 
   const resolvePhone = useCallback(() => {
@@ -57,8 +58,29 @@ export default function EducationDashboardPage() {
       : prof.district && prof.pincode
         ? `${prof.district} (${prof.pincode})`
         : prof.location || 'Tamil Nadu, India';
-  const roleLabel =
-    hubInfo?.effective_role_id || prof.main_category || prof.category || 'Learner (Ages 3–25)';
+  const rawRole = String(
+    hubInfo?.effective_role_id || prof.main_category || prof.category || 'Learner'
+  );
+  const roleKey = rawRole.toLowerCase();
+  const roleLabel = isTa
+    ? roleKey.includes('parent')
+      ? 'பெற்றோர் / பாதுகாவலர்'
+      : roleKey.includes('educator') || roleKey.includes('teacher')
+        ? 'ஆசிரியர் / பயிற்சியாளர்'
+        : roleKey.includes('counselor')
+          ? 'சேர்க்கை ஆலோசகர்'
+          : roleKey.includes('admin')
+            ? 'நிர்வாகி'
+            : 'மாணவர்'
+    : roleKey.includes('parent')
+      ? 'Parent / Guardian'
+      : roleKey.includes('educator') || roleKey.includes('teacher')
+        ? 'Educator / Coach'
+        : roleKey.includes('counselor')
+          ? 'Admission Counselor'
+          : roleKey.includes('admin')
+            ? 'Admin'
+            : 'Learner';
   const isAdmin =
     String(prof.role || '').toLowerCase() === 'admin' || phone.endsWith('6381029380');
 
@@ -114,14 +136,14 @@ export default function EducationDashboardPage() {
             className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition"
           >
             <Pencil className="w-3.5 h-3.5" />
-            <span>Edit Profile &amp; Photo</span>
+            <span>{isTa ? 'சுயவிவரம் & புகைப்படம்' : 'Edit Profile & Photo'}</span>
           </Link>
           <Link
             href="/onboarding"
             className="px-4 py-2.5 rounded-xl bg-muted hover:bg-muted/80 border border-border text-foreground font-bold text-xs flex items-center gap-1.5 transition"
           >
             <RefreshCw className="w-3.5 h-3.5 text-sky-400" />
-            <span>Switch Mode</span>
+            <span>{isTa ? 'நிலை மாற்று' : 'Switch Mode'}</span>
           </Link>
           {isAdmin ? (
             <Link
@@ -129,7 +151,7 @@ export default function EducationDashboardPage() {
               className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center gap-1.5 transition"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin</span>
+              <span>{isTa ? 'நிர்வாகம்' : 'Admin'}</span>
             </Link>
           ) : null}
         </div>
@@ -143,7 +165,7 @@ export default function EducationDashboardPage() {
             className="px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center gap-1.5 transition"
           >
             <MessageCircle className="w-3.5 h-3.5" />
-            <span>WhatsApp Helper</span>
+            <span>{isTa ? 'வாட்ஸ்அப் உதவி' : 'WhatsApp Helper'}</span>
           </a>
           <a
             href={
@@ -156,55 +178,59 @@ export default function EducationDashboardPage() {
             className="px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 font-bold text-xs flex items-center gap-1.5 transition"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>Telegram Helper</span>
+            <span>{isTa ? 'டெலிகிராம் உதவி' : 'Telegram Helper'}</span>
           </a>
         </div>
       </div>
 
       {/* 3. Bottom Branding App Sections */}
-      <div className="space-y-2.5 pt-2">
-        <p className="text-[10.5px] font-extrabold uppercase tracking-widest text-center text-muted-foreground">
-          AISOLOGY App Sections · Ages 3–25
+      <div className="space-y-3 pt-2">
+        <p className="text-[11px] font-black uppercase tracking-widest text-center bg-gradient-to-r from-emerald-400 via-sky-400 to-purple-400 bg-clip-text text-transparent">
+          {isTa
+            ? 'AISOLOGY — கற்று, பயிற்சி செய்து உயர்ந்திட'
+            : 'Explore AISOLOGY · Study, Practice & Grow'}
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Link
             href="/tuto"
-            className="p-3.5 rounded-2xl bg-card border border-border hover:border-emerald-500/50 transition flex items-center gap-3"
+            className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-emerald-500/5 to-card border border-emerald-500/45 hover:border-emerald-400 transition flex items-center gap-3.5 shadow-sm"
           >
-            <GraduationCap className="w-5 h-5 text-emerald-400 shrink-0" />
+            <GraduationCap className="w-6 h-6 text-emerald-400 shrink-0" />
             <div className="min-w-0">
-              <p className="font-bold text-xs text-foreground truncate">TutO 300×8</p>
-              <p className="text-[10.5px] text-muted-foreground truncate">LKG–12 &amp; College</p>
+              <p className="font-bold text-sm text-emerald-300 truncate">
+                {isTa ? 'TutO ஸ்மார்ட் பாடங்கள்' : 'TutO Smart Courses'}
+              </p>
+              <p className="text-xs text-slate-300 truncate">
+                {isTa ? 'பள்ளி, கல்லூரி & நுழைவுத் தேர்வுப் பயிற்சி' : 'LKG–12, College & Entrance Prep'}
+              </p>
             </div>
           </Link>
           <Link
             href="/testo"
-            className="p-3.5 rounded-2xl bg-card border border-border hover:border-sky-500/50 transition flex items-center gap-3"
+            className="p-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-sky-500/5 to-card border border-sky-500/45 hover:border-sky-400 transition flex items-center gap-3.5 shadow-sm"
           >
-            <Award className="w-5 h-5 text-sky-400 shrink-0" />
+            <Award className="w-6 h-6 text-sky-400 shrink-0" />
             <div className="min-w-0">
-              <p className="font-bold text-xs text-foreground truncate">TestO Mocks</p>
-              <p className="text-[10.5px] text-muted-foreground truncate">NEET, JEE, TNPSC</p>
+              <p className="font-bold text-sm text-sky-300 truncate">
+                {isTa ? 'TestO தேர்வு ஆய்வகம்' : 'TestO Exam Lab'}
+              </p>
+              <p className="text-xs text-slate-300 truncate">
+                {isTa ? 'NEET, JEE, TNPSC & பொதுத் தேர்வு' : 'Mock Tests: NEET, JEE, TNPSC & Boards'}
+              </p>
             </div>
           </Link>
           <Link
             href="/sia"
-            className="p-3.5 rounded-2xl bg-card border border-border hover:border-indigo-500/50 transition flex items-center gap-3"
+            className="p-4 rounded-2xl bg-gradient-to-br from-purple-500/20 via-purple-500/5 to-card border border-purple-500/45 hover:border-purple-400 transition flex items-center gap-3.5 shadow-sm"
           >
-            <Bot className="w-5 h-5 text-indigo-400 shrink-0" />
+            <Bot className="w-6 h-6 text-purple-400 shrink-0" />
             <div className="min-w-0">
-              <p className="font-bold text-xs text-foreground truncate">SIA AI Tutor</p>
-              <p className="text-[10.5px] text-muted-foreground truncate">Doubts &amp; Advisor</p>
-            </div>
-          </Link>
-          <Link
-            href="/admissions"
-            className="p-3.5 rounded-2xl bg-card border border-border hover:border-amber-500/50 transition flex items-center gap-3"
-          >
-            <Compass className="w-5 h-5 text-amber-400 shrink-0" />
-            <div className="min-w-0">
-              <p className="font-bold text-xs text-foreground truncate">Admissions</p>
-              <p className="text-[10.5px] text-muted-foreground truncate">Cutoffs &amp; Aid</p>
+              <p className="font-bold text-sm text-purple-300 truncate">
+                {isTa ? 'SIA AI ஆசிரியர்' : 'SIA AI Tutor'}
+              </p>
+              <p className="text-xs text-slate-300 truncate">
+                {isTa ? 'உடனடி சந்தேகங்கள் & புகைப்படத் தீர்வு' : 'Instant Doubts & Snap-to-Solve'}
+              </p>
             </div>
           </Link>
         </div>

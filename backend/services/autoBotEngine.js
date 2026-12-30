@@ -906,7 +906,9 @@ function startAutoBotScheduler(intervalMs = parseInt(process.env.WA_SCHEDULER_IN
     process12HourSessionPulsesTick().catch(() => {});
     executeDailyBatchForUserBase({ triggerSource: 'cron_tick', maxPerRun: dailyMaxPerRun, includeAdminDigest: true }).catch(() => {});
     maybeGenerateDailyEduFeedTick().catch(() => {});
-    require('./telegramStudyAlertEngine').runClassWiseTelegramStudyAlertsTick().catch(() => {});
+    if (process.env.ENABLE_TG_HOURLY_STUDY_ALERTS === 'true') {
+      require('./telegramStudyAlertEngine').runClassWiseTelegramStudyAlertsTick().catch(() => {});
+    }
   }, intervalMs);
   if (typeof _schedulerHandle.unref === 'function') {
     _schedulerHandle.unref();

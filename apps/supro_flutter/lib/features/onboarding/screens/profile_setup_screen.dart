@@ -30,18 +30,18 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     {
       'id': 'student',
       'hub_key': 'student',
-      'title_en': 'Student / Youth (Ages 3–25)',
-      'title_ta': 'மாணவர் & தேர்வு பயிற்சி (LKG–25)',
+      'title_en': 'Student / Learner',
+      'title_ta': 'மாணவர் & தேர்வு பயிற்சி',
       'subtitle_en': 'LKG–12 boards, NEET/JEE, TNPSC/UPSC, College & Daily 300×8 lessons',
       'chip_groups': [
         {
           'key': 'exam_goal',
           'label_en': 'Primary Learning Goal',
           'options': [
-            {'id': 'lkg_8_foundation', 'label_en': 'Early & School (Ages 3–13)'},
+            {'id': 'lkg_8_foundation', 'label_en': 'Primary & Middle School (LKG–8)'},
             {'id': 'board_9_12', 'label_en': 'High School (Class 9–12)'},
             {'id': 'neet_jee', 'label_en': 'NEET / JEE / Entrance'},
-            {'id': 'college_admissions', 'label_en': 'College & TNPSC / UPSC (18–25)'},
+            {'id': 'college_admissions', 'label_en': 'College & TNPSC / UPSC'},
           ],
         },
         {
@@ -57,11 +57,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         'key': 'academic_class',
         'label_en': 'Current Stage / Class',
         'options': [
-          {'id': 'class_lkg_5', 'label': 'Early & Primary (Ages 3–10 · LKG–5th)'},
+          {'id': 'class_lkg_5', 'label': 'Early & Primary (LKG – 5th)'},
           {'id': 'class_6_9', 'label': 'Middle School (6th – 9th)'},
           {'id': 'class_10', 'label': '10th Standard (SSLC / CBSE)'},
           {'id': 'class_11_12', 'label': '11th / 12th Higher Secondary'},
-          {'id': 'college_grad', 'label': 'College / Graduate / Youth (18–25)'},
+          {'id': 'college_grad', 'label': 'College / Graduate / Competitive'},
         ],
       },
     },
@@ -70,7 +70,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       'hub_key': 'parent',
       'title_en': 'Parent / Guardian Tracker',
       'title_ta': 'பெற்றோர் வழிகாட்டி & சேர்க்கை',
-      'subtitle_en': 'Track child study progress (Ages 3–25), school & college admissions',
+      'subtitle_en': 'Track child study progress, school & college admissions',
       'chip_groups': [
         {
           'key': 'parent_focus',

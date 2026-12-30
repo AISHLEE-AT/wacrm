@@ -39,8 +39,8 @@
   <script>
     (function(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){document.documentElement.classList.add('is-tg-mini');tg.ready();tg.expand();if(typeof tg.requestFullscreen==='function'&&!tg.isFullscreen){tg.requestFullscreen();}if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#060A14');if(tg.setBackgroundColor)tg.setBackgroundColor('#060A14');}}catch(_){}})();
   </script>
-  <link rel="stylesheet" href="/assets/supro-2027.css?v=202727" />
-  <link rel="stylesheet" href="/assets/supro-studio.css?v=202727" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202730" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202730" />
 </head>
 <body>
   <div class="shell">
@@ -49,21 +49,21 @@
         <div class="logo-box"><img src="https://cdn.aisology.win/logo.png" alt="AISOLOGY Logo" /></div>
         <div>
           <h1>AISOLOGY · AI Tutor</h1>
-          <small>The Study of Super-Intelligence · aisology.win · Aishlee Technology</small>
+          <small>The Study of Super-Intelligence</small>
         </div>
       </a>
 
       <nav class="nav-links" aria-label="Primary Navigation">
-        <a class="nav-link" href="/">Study Home</a>
-        <a class="nav-link active" href="/sia">AI Tutor &amp; Admissions</a>
-        <a class="nav-link" href="/testo">TestO 300×8</a>
-        <a class="nav-link" href="/download">Android APK</a>
+        <a class="nav-link" href="/" data-en="Study Home" data-ta="படிப்பு முகப்பு">Study Home</a>
+        <a class="nav-link active" href="/sia" data-en="AI Tutor &amp; Admissions" data-ta="AI ஆசிரியர் &amp; சேர்க்கை">AI Tutor &amp; Admissions</a>
+        <a class="nav-link" href="/testo" data-en="TestO 300×8" data-ta="TestO 300×8 தேர்வுகள்">TestO 300×8</a>
+        <a class="nav-link" href="/download" data-en="Android APK" data-ta="Android செயலி">Android APK</a>
       </nav>
 
       <div class="top-actions">
         <button type="button" class="chip-btn" onclick="shellToggleLang()" data-supro-lang-btn>தமிழ் / EN</button>
         <button type="button" class="chip-btn" onclick="shellToggleTheme()" data-supro-theme-btn><span data-theme-label>Daylight</span></button>
-        <a class="chip-btn chip-btn-cta" href="/?unlock=1">Login</a>
+        <a class="chip-btn chip-btn-cta" href="/?unlock=1" data-en="Login" data-ta="உள்நுழைக">Login</a>
       </div>
     </header>
 
@@ -71,14 +71,14 @@
       <div class="sia-chat-wrap">
         <div class="sia-chat-head">
           <div>
-            <h2 style="margin:0;font-size:16px;font-weight:800;">AISOLOGY AI Tutor &amp; College Admissions Advisor</h2>
-            <p class="sub" style="margin:0;">Ask LKG–Class 12 subjects, NEET/JEE/TNPSC/UPSC preparation, college cutoffs, or scholarship guidance.</p>
+            <h2 style="margin:0;font-size:16px;font-weight:800;" data-en="AISOLOGY AI Tutor &amp; College Admissions Advisor" data-ta="AISOLOGY AI ஆசிரியர் &amp; கல்லூரி சேர்க்கை வழிகாட்டி">AISOLOGY AI Tutor &amp; College Admissions Advisor</h2>
+            <p class="sub" style="margin:0;" data-en="Ask LKG–Class 12 subjects, NEET/JEE/TNPSC/UPSC preparation, college cutoffs, or scholarship guidance." data-ta="பள்ளிப் பாடங்கள், NEET/JEE/TNPSC/UPSC பயிற்சி, கல்லூரி கட்ஆஃப் மற்றும் உதவித்தொகை குறித்து கேளுங்கள்.">Ask LKG–Class 12 subjects, NEET/JEE/TNPSC/UPSC preparation, college cutoffs, or scholarship guidance.</p>
           </div>
           <div class="row" style="gap:6px;flex-wrap:wrap;">
-            <button type="button" class="chip-btn" onclick="sendUserMessage('10th &amp; 12th Maths / Science முக்கிய வினாக்கள் &amp; விளக்கம் தருக')">School Tutor</button>
-            <button type="button" class="chip-btn" onclick="sendUserMessage('TNEA Engineering cutoff calculation &amp; top TN colleges counselling guide')">TNEA Admissions</button>
-            <button type="button" class="chip-btn" onclick="sendUserMessage('NEET UG counselling rounds, AIQ &amp; Tamil Nadu state quota seats')">NEET Counselling</button>
-            <button type="button" class="chip-btn" onclick="sendUserMessage('Pudhumai Penn, Tamil Pudhalvan &amp; First Graduate scholarships eligibility')">Scholarships</button>
+            <button type="button" class="chip-btn" onclick="sendUserMessage('10th &amp; 12th Maths / Science முக்கிய வினாக்கள் &amp; விளக்கம் தருக')" data-en="School Tutor" data-ta="பள்ளிப் பாடம்">School Tutor</button>
+            <button type="button" class="chip-btn" onclick="sendUserMessage('TNEA Engineering cutoff calculation &amp; top TN colleges counselling guide')" data-en="TNEA Admissions" data-ta="TNEA சேர்க்கை">TNEA Admissions</button>
+            <button type="button" class="chip-btn" onclick="sendUserMessage('NEET UG counselling rounds, AIQ &amp; Tamil Nadu state quota seats')" data-en="NEET Counselling" data-ta="NEET கலந்தாய்வு">NEET Counselling</button>
+            <button type="button" class="chip-btn" onclick="sendUserMessage('Pudhumai Penn, Tamil Pudhalvan &amp; First Graduate scholarships eligibility')" data-en="Scholarships" data-ta="உதவித்தொகை">Scholarships</button>
           </div>
         </div>
 
@@ -89,8 +89,8 @@
         <div class="sia-chat-foot">
           <div class="omnibox-row">
             <button type="button" class="omni-icon-btn" onclick="startSiaVoice()" title="Voice Input (Tamil / English)">🎙️</button>
-            <input id="chat-input" type="text" placeholder="Ask study doubt, exam plan, or college admission question..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendUserMessage();}" />
-            <button type="button" class="btn btn-wa" onclick="sendUserMessage()">Ask AI →</button>
+            <input id="chat-input" type="text" placeholder="Ask study doubt, exam plan, or college admission question..." data-en-placeholder="Ask study doubt, exam plan, or college admission question..." data-ta-placeholder="பாட சந்தேகம், தேர்வுத் திட்டம் அல்லது கல்லூரி சேர்க்கை குறித்து கேளுங்கள்..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendUserMessage();}" />
+            <button type="button" class="btn btn-wa" onclick="sendUserMessage()" data-en="Ask AI →" data-ta="AI-ஐக் கேள் →">Ask AI →</button>
           </div>
         </div>
       </div>
@@ -98,13 +98,14 @@
 
     <footer class="supro-footer">
       <div class="footer-bottom">
-        <span>© 2027 AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology · support@aisology.win</span>
-        <span><a href="/">Study Home</a> · <a href="/testo">TestO 300×8</a> · <a href="/privacy">Privacy</a></span>
+        <span class="footer-brand-line">AISOLOGY — The Study of Super-Intelligence</span>
+        <span class="footer-powered-line">Powered by Aishlee Technology</span>
+        <span><a href="/">Study Home</a> · <a href="/testo">TestO 300×8</a> · <a href="/privacy">Privacy</a> · <a href="mailto:support@aisology.win">Support</a></span>
       </div>
     </footer>
   </div>
 
-  <script src="/assets/supro-2027-shell.js?v=202727"></script>
+  <script src="/assets/supro-2027-shell.js?v=202730"></script>
   <script>
     const SIA_API = 'https://api.aisology.win';
 

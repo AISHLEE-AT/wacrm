@@ -8,9 +8,9 @@ class AppEnv {
   static const String domainShort = 'aisology.win';
   static const String tagline = 'The Study of Super-Intelligence';
   static const String brandFooterText =
-      'AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology';
+      'AISOLOGY — The Study of Super-Intelligence · Powered by Aishlee Technology';
   static const String brandDescription =
-      'AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win). Ages 3–25 LKG–12 & college 365×8 lessons, timed CBT mock exams, bilingual AI doubt solving & admissions.';
+      'AISOLOGY — The Study of Super-Intelligence by Aishlee Technology. LKG–12 & college 365×8 lessons, timed CBT mock exams, bilingual AI doubt solving & admissions.';
 
   // ─── Synchronized Release Version (Matches packages/shared/parity-manifest.json) ───
   static const String appVersion = '3.3.5';

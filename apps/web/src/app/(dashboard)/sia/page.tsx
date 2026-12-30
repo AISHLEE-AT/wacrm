@@ -27,7 +27,7 @@ const STUDY_PROMPTS = [
   { label: 'TNEA Engineering Cutoff', prompt: 'TNEA Engineering cutoff calculation and top TN college counselling guide' },
   { label: 'NEET Medical Counselling', prompt: 'NEET UG Tamil Nadu state quota and AIQ admission counselling steps' },
   { label: 'TNPSC / UPSC Coaching', prompt: 'TNPSC Group 2 & 4 daily preparation strategy and booklist' },
-  { label: 'Scholarships (Age 3–25)', prompt: 'Pudhumai Penn, Tamil Pudhalvan & First Graduate scholarship eligibility' },
+  { label: 'Scholarships', prompt: 'Pudhumai Penn, Tamil Pudhalvan & First Graduate scholarship eligibility' },
 ];
 
 export default function SiaEducationTutorPage() {
@@ -114,7 +114,7 @@ export default function SiaEducationTutorPage() {
           <div>
             <h1 className="text-xl font-black text-foreground">AI Tutor &amp; Admissions Counselor</h1>
             <p className="text-xs text-muted-foreground">
-              Doubt solving, study roadmaps &amp; college admissions guidance for ages 3–25 (English &amp; தமிழ்)
+              Doubt solving, study roadmaps &amp; college admissions guidance (English &amp; தமிழ்)
             </p>
           </div>
         </div>

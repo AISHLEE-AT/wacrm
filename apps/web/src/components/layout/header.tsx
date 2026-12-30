@@ -18,10 +18,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ModeToggle } from "@/components/layout/mode-toggle";
 import { useState } from "react";
+import { useAppLang } from "@/lib/use-app-lang";
 import { AppLauncherModal } from "./app-launcher-modal";
 
 const MODULE_TITLES: Record<string, { name: string; sub: string; icon: string }> = {
-  "/dashboard": { name: "Study Home", sub: "Ages 3–25 OS", icon: "🎯" },
+  "/dashboard": { name: "Study Home", sub: "AISOLOGY Workspace", icon: "🎯" },
   "/tuto": { name: "TutO 300×8", sub: "Courses & Plans", icon: "🎓" },
   "/admissions": { name: "Admissions Desk", sub: "Cutoffs & Scholarships", icon: "🧭" },
   "/sia": { name: "AI Tutor", sub: "Doubts & Counselling", icon: "🤖" },
@@ -34,6 +35,7 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { profile, signOut } = useAuth();
+  const { isTa, toggleLang } = useAppLang();
   const [isLauncherOpen, setIsLauncherOpen] = useState(false);
 
   const currentMod =
@@ -52,7 +54,7 @@ export function Header() {
             <div className="flex flex-col">
               <span className="text-sm font-black tracking-tight text-foreground leading-none">AISOLOGY</span>
               <span className="text-[10px] text-emerald-400 font-semibold mt-0.5 truncate max-w-[190px] sm:max-w-none">
-                The Study of Super-Intelligence · <span className="text-muted-foreground hidden md:inline">aisology.win · Aishlee Technology</span>
+                The Study of Super-Intelligence
               </span>
             </div>
           </Link>
@@ -70,11 +72,24 @@ export function Header() {
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
+            onClick={toggleLang}
+            aria-pressed={isTa}
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition ${
+              isTa
+                ? "bg-emerald-500/20 border-emerald-500/60 text-emerald-300"
+                : "bg-muted/70 border-border text-foreground hover:bg-muted"
+            }`}
+          >
+            {isTa ? "தமிழ் ✓ · EN" : "தமிழ் / EN"}
+          </button>
+
+          <button
             onClick={() => setIsLauncherOpen(true)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-primary/10 border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground text-xs font-bold transition"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Menu</span>
+            <span className="hidden sm:inline">{isTa ? "பட்டியல்" : "Menu"}</span>
           </button>
 
           <ModeToggle />

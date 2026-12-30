@@ -66,7 +66,7 @@ const ONBOARDING_SCHEMA = {
       default_module: '/tuto',
       title_en: 'AISOLOGY — The Study of Super-Intelligence',
       title_ta: 'மாணவர் & போட்டித் தேர்வு (Samacheer · NEET · TNPSC)',
-      subtitle_en: 'Aishlee Technology (aisology.win): Ages 3–25 LKG–Class 12, NEET/JEE/TNPSC Mocks, 365×8 Tutor & Admissions Consultancy',
+      subtitle_en: 'Aishlee Technology: LKG–Class 12, NEET/JEE/TNPSC Mocks, 365×8 Tutor & Admissions Consultancy',
       chip_groups: [
         {
           key: 'exam_goal',
@@ -114,7 +114,7 @@ const ONBOARDING_SCHEMA = {
       main_category: 'Parent',
       default_module: '/dashboard',
       title_en: 'Parent / Guardian • Child Progress & Admissions',
-      title_ta: 'பெற்றோர் வழிகாட்டி & சேர்க்கை (வயது 3–25)',
+      title_ta: 'பெற்றோர் வழிகாட்டி & சேர்க்கை',
       subtitle_en: 'Monitor child daily study streak, test accuracy & school/college admissions',
       chip_groups: [
         {
@@ -133,9 +133,9 @@ const ONBOARDING_SCHEMA = {
           label_en: 'Child Age Group',
           label_ta: 'மாணவர் வயது பிரிவு',
           options: [
-            { id: 'early_3_10', label_en: 'Ages 3–10 (LKG–5th)', label_ta: 'வயது 3–10' },
-            { id: 'teen_11_17', label_en: 'Ages 11–17 (6th–12th)', label_ta: 'வயது 11–17' },
-            { id: 'youth_18_25', label_en: 'Ages 18–25 (College/Exams)', label_ta: 'வயது 18–25' },
+            { id: 'early_3_10', label_en: 'Primary Foundation (LKG–5th)', label_ta: 'தொடக்கக் கல்வி (LKG–5)' },
+            { id: 'teen_11_17', label_en: 'Middle & High School (6th–12th)', label_ta: 'உயர்நிலை (6–12)' },
+            { id: 'youth_18_25', label_en: 'College & Competitive Exams', label_ta: 'கல்லூரி / போட்டித் தேர்வு' },
           ],
         },
       ],
@@ -175,7 +175,7 @@ const ONBOARDING_SCHEMA = {
       hub_key: 'counselor',
       main_category: 'Counselor',
       default_module: '/admissions',
-      title_en: 'Admissions & Career Counselor (Ages 3–25)',
+      title_en: 'Admissions & Career Counselor',
       title_ta: 'கல்வி & கல்லூரி சேர்க்கை ஆலோசகர்',
       subtitle_en: 'School/college admission guidance, TNEA/NEET/JoSAA cutoffs & scholarships',
       chip_groups: [
@@ -213,7 +213,7 @@ function buildNextStepsForRole(roleId, selections = {}, geo = null) {
         id: 'parent_overview',
         title_en: 'View Child Daily Learning Overview',
         title_ta: 'மாணவர் தினசரி படிப்பு நிலவரம்',
-        desc_en: `Synced for ${pinLabel} (${selections.child_stage || 'Ages 3–25'})`,
+        desc_en: `Synced for ${pinLabel} (${selections.child_stage || 'Education & Admissions'})`,
         web_hub: 'parent',
         web_url: '/dashboard',
         flutter_route: '/home',

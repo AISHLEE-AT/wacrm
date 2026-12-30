@@ -47,7 +47,7 @@ const USER_CATEGORIES: EduCategory[] = [
   {
     key: 'Student',
     roleId: 'student',
-    label: 'Student / Youth (Ages 3–25)',
+    label: 'Student / Learner',
     badge: '🎓 TutO & Exams',
     desc: 'LKG–Class 12, College, NEET/JEE, TNPSC/UPSC & Daily 300×8 lessons',
     path: '/tuto',
@@ -58,7 +58,7 @@ const USER_CATEGORIES: EduCategory[] = [
     roleId: 'parent',
     label: 'Parent / Guardian',
     badge: '👨‍👩‍👧 Family Learning',
-    desc: 'Track child daily attendance, test scores & age 3–25 admissions',
+    desc: 'Track child daily attendance, test scores & admissions',
     path: '/dashboard',
     specialField: { key: 'child_stage', label: 'Child Stage / Class', placeholder: 'e.g. LKG, Class 5, Class 12' },
   },
@@ -638,7 +638,7 @@ function ProfilePageInner() {
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
                 <h2 className="text-sm font-black uppercase tracking-wider text-white">
-                  Instant Mode Switch (Ages 3–25 Education &amp; Counseling)
+                  Instant Mode Switch (Education &amp; Admissions Counseling)
                 </h2>
                 <p className="text-xs text-slate-400">
                   Switch role directly without repeating onboarding — your verified phone, name &amp; city stay intact.
@@ -686,7 +686,7 @@ function ProfilePageInner() {
                 AISOLOGY OFFICIAL PASS
               </span>
               <h3 className="text-xl font-black text-white mt-0.5">{fullName || 'AISOLOGY Learner'}</h3>
-              <p className="text-xs text-slate-400">{currentCat.badge} · Ages 3–25 Learning &amp; Admissions</p>
+              <p className="text-xs text-slate-400">{currentCat.badge} · Learning &amp; Admissions</p>
             </div>
             <Award className="w-9 h-9 text-amber-400" />
           </div>

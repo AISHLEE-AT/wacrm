@@ -106,9 +106,13 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       {/* Full-Width Workspace Canvas with bottom padding for Floating Dock */}
       <main className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 pb-28 md:pb-32 overflow-y-auto flex flex-col">
         <div className="flex-1">{children}</div>
-        <footer className="mt-8 pt-3 border-t border-border/50 text-center text-[11px] text-muted-foreground">
-          © 2027 <strong className="text-foreground">AISOLOGY</strong> — The Study of Super-Intelligence ·{' '}
-          <a href="https://aisology.win" className="text-emerald-400 hover:underline">aisology.win</a> · Aishlee Technology
+        <footer className="mt-8 rounded-2xl border border-emerald-500/35 bg-gradient-to-r from-emerald-500/15 via-sky-500/15 to-purple-500/15 px-4 py-3.5 text-center text-xs flex flex-col items-center justify-center gap-1 shadow-sm">
+          <span className="font-extrabold tracking-wide bg-gradient-to-r from-emerald-400 via-sky-400 to-purple-400 bg-clip-text text-transparent">
+            AISOLOGY — The Study of Super-Intelligence
+          </span>
+          <span className="font-bold text-amber-400 text-[11px]">
+            Powered by Aishlee Technology
+          </span>
         </footer>
       </main>
 

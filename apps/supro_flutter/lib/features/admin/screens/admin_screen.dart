@@ -62,7 +62,7 @@ class _AdminScreenState extends State<AdminScreen> {
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5, color: Colors.white),
             ),
             Text(
-              'The Study of Super-Intelligence · aisology.win',
+              'The Study of Super-Intelligence',
               style: TextStyle(fontSize: 10.5, color: Color(0xFF34D399)),
             ),
           ],

@@ -562,19 +562,39 @@ html[data-theme="light"] .btn-blue { color: #fff; }
 }
 .subtab-btn.active { background: var(--card-solid); color: var(--brand); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16); }
 
-/* ── Grounded Official Footer ──────────────────────────────────────────────── */
+/* ── Grounded Official Footer (Centered & Colorful Across All Pages) ───────── */
 .supro-footer {
-  margin-top: 36px; border-radius: 24px; border: 1px solid var(--line);
-  background: var(--card); padding: 24px 20px; font-size: 12.5px; color: var(--muted);
+  margin-top: 28px; border-radius: 22px;
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(56, 189, 248, 0.14) 50%, rgba(168, 85, 247, 0.14) 100%);
+  box-shadow: 0 10px 28px rgba(16, 185, 129, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 18px 20px; font-size: 12.5px; color: var(--ink);
+  text-align: center;
 }
-.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; text-align: left; }
 .footer-grid h4 { margin: 0 0 8px; font-size: 13px; color: var(--ink); font-weight: 700; }
 .footer-links { display: flex; flex-direction: column; gap: 6px; }
 .footer-links a { color: var(--muted); text-decoration: none; font-size: 12.5px; }
 .footer-links a:hover { color: var(--brand); }
 .footer-bottom {
-  margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line);
-  display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px;
+  margin: 0; padding: 0; border-top: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 6px; font-size: 12.5px;
+}
+.footer-brand-line {
+  font-size: 13px; font-weight: 800; letter-spacing: 0.02em;
+  background: linear-gradient(90deg, #34d399, #38bdf8, #c084fc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.footer-powered-line {
+  font-size: 12px; font-weight: 700; color: var(--amber);
+}
+.footer-bottom a { color: var(--brand); text-decoration: none; font-weight: 700; }
+.footer-bottom a:hover { text-decoration: underline; }
+.chip-btn.is-lang-ta {
+  border-color: rgba(16, 185, 129, 0.65);
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
 }
 
 @media (max-width: 960px) {

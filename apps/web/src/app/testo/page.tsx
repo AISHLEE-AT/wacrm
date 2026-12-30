@@ -26,7 +26,7 @@ export default function TestOPage() {
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <h1 className="text-sm font-bold tracking-tight text-white">
-              AISOLOGY TestO <span className="text-xs font-normal text-emerald-400 ml-1">The Study of Super-Intelligence · aisology.win · Aishlee Technology</span>
+              AISOLOGY TestO <span className="text-xs font-normal text-emerald-400 ml-1">The Study of Super-Intelligence</span>
             </h1>
           </div>
         </div>
@@ -58,11 +58,15 @@ export default function TestOPage() {
           <iframe
             src="/testo/index.html"
             title="TestO Daily Learning & Skill Development Hub"
-            className="w-full h-[calc(100vh-3.5rem)] border-0"
+            className="w-full h-[calc(100vh-5.5rem)] border-0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           />
         )}
       </main>
+      <footer className="border-t border-emerald-500/35 bg-gradient-to-r from-emerald-950/60 via-sky-950/50 to-purple-950/60 py-2.5 px-4 text-center text-[11px] flex flex-col items-center justify-center gap-0.5">
+        <span className="font-extrabold bg-gradient-to-r from-emerald-400 via-sky-400 to-purple-400 bg-clip-text text-transparent">AISOLOGY — The Study of Super-Intelligence</span>
+        <span className="font-bold text-amber-400">Powered by Aishlee Technology</span>
+      </footer>
     </div>
   );
 }

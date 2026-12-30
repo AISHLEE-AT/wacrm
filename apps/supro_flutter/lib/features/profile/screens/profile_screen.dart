@@ -72,11 +72,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
   String _categoryState = 'Student';
   bool _isLoading = true;
 
-  // Focused Ages 3–25 Education & Admissions Categories matching Webapp
+  // Focused Education & Admissions Categories matching Webapp
   final List<Map<String, dynamic>> _userCategories = [
     {
       'key': 'Student',
-      'label': 'Student / Youth (Ages 3–25)',
+      'label': 'Student / Learner',
       'badge': '🎓 TutO & Exams',
       'desc': 'LKG–12, College, NEET/JEE, TNPSC & Daily 300×8 Lessons',
       'path': '/teacho',
@@ -86,7 +86,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
       'key': 'Parent',
       'label': 'Parent / Guardian',
       'badge': '👨‍👩‍👧 Family Study',
-      'desc': 'Track child daily attendance, tests & age 3–25 admissions',
+      'desc': 'Track child daily attendance, tests & admissions',
       'path': '/home',
       'color': const Color(0xFF10B981),
     },
@@ -394,7 +394,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('AISOLOGY Profile & Settings', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16.5)),
-            Text('The Study of Super-Intelligence · aisology.win · Aishlee Technology', style: TextStyle(color: Color(0xFF34D399), fontSize: 10)),
+            Text('The Study of Super-Intelligence', style: TextStyle(color: Color(0xFF34D399), fontSize: 10)),
           ],
         ),
         actions: [

@@ -74,7 +74,7 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Choose Your Focus (Ages 3–25)',
+                'Choose Your Focus',
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
               ),
               const SizedBox(height: 8),

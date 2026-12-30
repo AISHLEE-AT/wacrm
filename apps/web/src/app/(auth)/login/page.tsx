@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 import { Smartphone, Lock, ShieldCheck, Loader2, Sparkles, MessageCircle, KeyRound, UserCheck, Eye, EyeOff } from "lucide-react";
 import DailyDeepamWebPlayer from "@/components/DailyDeepamWebPlayer";
+import { useAppLang } from "@/lib/use-app-lang";
 
 export default function LoginPage() {
   return (
@@ -21,7 +22,7 @@ export default function LoginPage() {
 
 const CATEGORIES = [
   { key: 'Admin',     label: '👑 Admin (TutO & Syllabus)',   route: '/admin/tuto' },
-  { key: 'Student',   label: '🎓 Student (Ages 3–25 · TutO)', route: '/tuto' },
+  { key: 'Student',   label: '🎓 Student / Learner (TutO)', route: '/tuto' },
   { key: 'Parent',    label: '👨‍👩‍👧 Parent (Track Progress)',  route: '/dashboard' },
   { key: 'Teacher',   label: '👨‍🏫 Teacher / Coach',          route: '/tuto' },
   { key: 'Counselor', label: '🧭 Admissions Counselor',     route: '/admissions' },
@@ -36,6 +37,7 @@ function sanitizeEduRoute(route?: string | null): string {
 }
 
 function LoginPageInner() {
+  const { isTa, toggleLang } = useAppLang();
   const router = useRouter();
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get("invite");
@@ -388,6 +390,20 @@ function LoginPageInner() {
             </div>
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
 
+            <div className="flex justify-end relative z-20 mb-2">
+              <button
+                type="button"
+                onClick={toggleLang}
+                aria-pressed={isTa}
+                className={`px-3 py-1 rounded-xl border text-xs font-bold transition ${
+                  isTa
+                    ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-300'
+                    : 'bg-[#111c35] border-emerald-500/30 text-slate-200 hover:border-emerald-400'
+                }`}
+              >
+                {isTa ? 'தமிழ் ✓ · EN' : 'தமிழ் / EN'}
+              </button>
+            </div>
             {/* Deepam Logo with golden glow ring */}
             <div className="flex flex-col items-center gap-3 mb-4 relative z-10">
               <div className="relative">
@@ -408,14 +424,13 @@ function LoginPageInner() {
                 <p className="text-emerald-300/95 text-[11px] font-bold tracking-wider mt-1">
                   The Study of Super-Intelligence
                 </p>
-                <p className="text-amber-400/90 text-[10px] font-bold tracking-[0.18em] uppercase mt-0.5">
-                  ✦ aisology.win · Aishlee Technology ✦
-                </p>
               </div>
             </div>
 
             <p className="text-gray-400 text-sm relative z-10">
-              {step === 'set-pin' ? '🔐 Set Your 4-Digit Secret PIN' : '🔒 Secure Authentication via WhatsApp'}
+              {step === 'set-pin'
+                ? isTa ? '🔐 உங்கள் 4-இலக்க PIN-ஐ அமைக்கவும்' : '🔐 Set Your 4-Digit Secret PIN'
+                : isTa ? '🔒 வாட்ஸ்அப் வழியாக பாதுகாப்பான உள்நுழைவு' : '🔒 Secure Authentication via WhatsApp'}
             </p>
           </div>
 
@@ -701,10 +716,10 @@ function LoginPageInner() {
                 onVideoEnded={handleDailyVideoEnded}
               />
             ) : (
-              <div className="pt-4 border-t border-emerald-500/10 text-center">
-                <p className="text-emerald-400 font-bold text-[10.5px] tracking-wider uppercase">AISOLOGY · The Study of Super-Intelligence</p>
-                <p className="text-gray-400 text-[11px] mt-0.5">aisology.win · Aishlee Technology</p>
-                <p className="text-gray-600 text-xs mt-1">வாழ்க • வளர்க • வெல்க 🌿</p>
+              <div className="mt-2 rounded-2xl border border-emerald-500/35 bg-gradient-to-r from-emerald-500/15 via-sky-500/15 to-purple-500/15 px-3 py-3 text-center flex flex-col items-center">
+                <p className="bg-gradient-to-r from-emerald-400 via-sky-400 to-purple-400 bg-clip-text text-transparent font-extrabold text-[11px] tracking-wider uppercase">AISOLOGY — The Study of Super-Intelligence</p>
+                <p className="text-amber-400 font-bold text-[11px] mt-0.5">Powered by Aishlee Technology</p>
+                <p className="text-gray-400 text-xs mt-1">வாழ்க • வளர்க • வெல்க 🌿</p>
               </div>
             )}
           </div>

@@ -5,7 +5,7 @@ const STATE = {
   hub: localStorage.getItem('supro_role_hub') || 'student',
   forcedHub: '',
   sessionProfile: null,
-  lang: localStorage.getItem('supro_lang') || 'ta',
+  lang: localStorage.getItem('supro_lang') === 'ta' ? 'ta' : 'en',
   theme: localStorage.getItem('supro_theme') || 'dark',
   data: null,
   quickPromptsList: [],
@@ -40,12 +40,33 @@ function toggleTheme() {
   if (window.updateThemeButtons) window.updateThemeButtons();
 }
 
-function toggleLang() {
-  STATE.lang = STATE.lang === 'ta' ? 'en' : 'ta';
+function syncSuproOsLang(nextLang) {
+  STATE.lang = nextLang === 'ta' ? 'ta' : 'en';
   localStorage.setItem('supro_lang', STATE.lang);
-  const b = document.getElementById('btnLang');
-  if (b) b.textContent = STATE.lang === 'ta' ? '🇮🇳 தமிழ் Mode' : '🌐 English Mode';
-  renderQuickPrompts();
+  refreshDashboardLanguageLabels();
+  if (typeof renderQuickPrompts === 'function') renderQuickPrompts();
+}
+
+function toggleLang() {
+  if (typeof window.shellToggleLang === 'function') {
+    window.shellToggleLang();
+    return;
+  }
+  syncSuproOsLang(STATE.lang === 'ta' ? 'en' : 'ta');
+  if (typeof window.applyPortalLanguageCopy === 'function') window.applyPortalLanguageCopy();
+}
+
+function refreshDashboardLanguageLabels() {
+  const curMode = String(window._activeModeId || STATE.hub || 'student').toLowerCase();
+  const isTa = STATE.lang === 'ta';
+  const modeLabelMap = isTa
+    ? { student: 'மாணவர்', parent: 'பெற்றோர் / பாதுகாவலர்', educator: 'ஆசிரியர் / பயிற்சியாளர்', counselor: 'சேர்க்கை ஆலோசகர்' }
+    : { student: 'Learner', parent: 'Parent / Guardian', educator: 'Educator / Tutor', counselor: 'Admission Counselor' };
+  const roleTitle = modeLabelMap[curMode] || (isTa ? 'மாணவர்' : 'Learner');
+  const pb = document.getElementById('profileActiveModeBadge');
+  if (pb) pb.textContent = isTa ? `தற்போதைய நிலை: ${roleTitle}` : `Active Role: ${roleTitle}`;
+  const dpm = document.getElementById('dashProfileMode');
+  if (dpm) dpm.textContent = `${roleTitle} · The Study of Super-Intelligence`;
 }
 
 function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
@@ -344,7 +365,7 @@ function renderProfileState(h) {
       : 'https://t.me/Aishleetech_bot';
   }
   if (document.getElementById('railUserGeo')) {
-    document.getElementById('railUserGeo').textContent = hasPin ? `📍 ${geo.district || ''} (${geo.pincode})` : 'The Study of Super-Intelligence · Aishlee Technology';
+    document.getElementById('railUserGeo').textContent = hasPin ? `📍 ${geo.district || ''} (${geo.pincode})` : 'The Study of Super-Intelligence';
   }
   if (document.getElementById('uPhoneBadge')) {
     document.getElementById('uPhoneBadge').textContent = activePhone ? `👤 @${activePhone}` : '✈️ Telegram Student';
@@ -374,11 +395,8 @@ function renderProfileState(h) {
 
   const curMode = String(h.effective_role_id || h.active_hub || STATE.hub || 'student').toLowerCase();
   window._activeModeId = curMode;
-  const modeLabelMap = { student: 'Learner (Age 3–25)', parent: 'Parent / Guardian', educator: 'Educator / Tutor', counselor: 'Admission Counselor' };
-  const pb = document.getElementById('profileActiveModeBadge');
-  if (pb) pb.textContent = `Active Role: ${modeLabelMap[curMode] || 'Learner (Age 3–25)'}`;
-  const dpm = document.getElementById('dashProfileMode');
-  if (dpm) dpm.textContent = `${modeLabelMap[curMode] || 'Learner (Age 3–25)'} · The Study of Super-Intelligence`;
+  refreshDashboardLanguageLabels();
+  if (typeof window.applyPortalLanguageCopy === 'function') window.applyPortalLanguageCopy();
 }
 
 window.applyModeSwitchResult = function (res) {
@@ -1582,6 +1600,8 @@ window.pauseTelegramAlertsTodayUi = pauseTelegramAlertsTodayUi;
 
 window.toggleTheme = toggleTheme;
 window.toggleLang = toggleLang;
+window.syncSuproOsLang = syncSuproOsLang;
+window.refreshDashboardLanguageLabels = refreshDashboardLanguageLabels;
 window.toggleSetup = toggleSetup;
 window.openModal = openModal;
 window.closeModal = closeModal;

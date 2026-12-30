@@ -22,14 +22,18 @@
   <meta name="twitter:title" content="TestO 300×8 Exam Arena | AISOLOGY — The Study of Super-Intelligence" />
   <meta name="twitter:description" content="Timed bilingual CBT mock exams by Aishlee Technology (aisology.win) for Samacheer, TNPSC, NEET &amp; JEE." />
   <meta name="twitter:image" content="https://cdn.aisology.win/logo.png" />
-  <title>TestO 300×8 Exam Arena | AISOLOGY — The Study of Super-Intelligence · aisology.win</title>
+  <title>TestO 300×8 Exam Arena | AISOLOGY — The Study of Super-Intelligence</title>
   <link rel="icon" href="https://cdn.aisology.win/favicon.ico" />
   <link rel="icon" type="image/png" href="https://cdn.aisology.win/icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/supro-2027.css?v=202724" />
-  <link rel="stylesheet" href="/assets/supro-studio.css?v=202724" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    (function(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){document.documentElement.classList.add('is-tg-mini');tg.ready();tg.expand();if(typeof tg.requestFullscreen==='function'&&!tg.isFullscreen){tg.requestFullscreen();}if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#060A14');if(tg.setBackgroundColor)tg.setBackgroundColor('#060A14');}}catch(_){}})();
+  </script>
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202730" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202730" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -50,7 +54,7 @@
         <div class="logo-box"><img src="https://cdn.aisology.win/logo.png" alt="AISOLOGY Logo" /></div>
         <div>
           <h1>AISOLOGY</h1>
-          <small>The Study of Super-Intelligence · aisology.win · Aishlee Technology</small>
+          <small>The Study of Super-Intelligence</small>
         </div>
       </a>
 
@@ -61,15 +65,16 @@
         <span class="badge amber mono" style="font-size:14px;padding:6px 12px;">
           Time: <strong id="timerDisplay">45:00</strong>
         </span>
-        <button type="button" class="chip-btn" onclick="toggleLang()">
-          <span id="langBtnText">English</span>
+        <button type="button" class="chip-btn" onclick="toggleLang()" data-supro-lang-btn>
+          <span id="langBtnText">தமிழ் / EN</span>
         </button>
         <button type="button" class="btn btn-dark" style="background:var(--danger);color:#fff;padding:8px 14px;" onclick="submitExam()">Finish Exam</button>
       </div>
 
       <!-- Default Clean Header Actions (Study Home Only) -->
       <div id="hubHeaderActions" class="top-actions">
-        <a class="chip-btn" href="/">← Study Home</a>
+        <button type="button" class="chip-btn" onclick="toggleLang()" data-supro-lang-btn>தமிழ் / EN</button>
+        <a class="chip-btn" href="/" data-en="← Study Home" data-ta="← படிப்பு முகப்பு">← Study Home</a>
       </div>
     </header>
 
@@ -95,10 +100,10 @@
       <section style="margin-top:18px;">
         <div class="section-head" style="margin-top:0;">
           <div>
-            <h2>1-Tap 10-Minute Daily Capsules</h2>
-            <p>Jump straight into timed bilingual practice — zero long form required.</p>
+            <h2 data-en="1-Tap 10-Minute Daily Capsules" data-ta="1-தட்டல் 10-நிமிட தினசரி பயிற்சி">1-Tap 10-Minute Daily Capsules</h2>
+            <p data-en="Jump straight into timed bilingual practice — zero long form required." data-ta="நேரக் கணக்குடன் தமிழ் மற்றும் ஆங்கில மாதிரித் தேர்வை உடனே தொடங்குங்கள்.">Jump straight into timed bilingual practice — zero long form required.</p>
           </div>
-          <span class="badge info">10 Mins · Bilingual +4 / -1</span>
+          <span class="badge info" data-en="10 Mins · Bilingual +4 / -1" data-ta="10 நிமிடம் · தமிழ் / EN (+4 / -1)">10 Mins · Bilingual +4 / -1</span>
         </div>
 
         <div class="bento-grid-4">
@@ -303,20 +308,21 @@
     </main>
 
     <footer class="supro-footer">
-      <div class="footer-bottom" style="margin-top:0;padding-top:0;border-top:none;">
-        <span>© 2027 AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology</span>
-        <span><a href="/" style="color:var(--brand);text-decoration:none;">Study Home →</a></span>
+      <div class="footer-bottom">
+        <span class="footer-brand-line">AISOLOGY — The Study of Super-Intelligence</span>
+        <span class="footer-powered-line">Powered by Aishlee Technology</span>
+        <span><a href="/">Study Home →</a></span>
       </div>
     </footer>
   </div>
 
-  <script src="/assets/supro-2027-shell.js?v=202727"></script>
-  <script src="/assets/testo-qbank.js?v=202727"></script>
+  <script src="/assets/supro-2027-shell.js?v=202730"></script>
+  <script src="/assets/testo-qbank.js?v=202730"></script>
   <script>
     let streakCount = parseInt(localStorage.getItem('supro_testo_streak') || '4', 10);
     let userCoins = parseInt(localStorage.getItem('supro_testo_coins') || '250', 10);
     let currentExam = 'NEET';
-    let currentLang = localStorage.getItem('supro_lang') || 'ta';
+    let currentLang = localStorage.getItem('supro_lang') === 'ta' ? 'ta' : 'en';
     let studentData = {};
     let questions = [];
     let currentIdx = 0;
@@ -347,9 +353,24 @@
     }
 
     function toggleLang() {
-      currentLang = currentLang === 'ta' ? 'en' : 'ta';
-      document.getElementById('langBtnText').textContent = currentLang === 'ta' ? 'English' : 'தமிழ்';
-      renderQuestion();
+      currentLang = (localStorage.getItem('supro_lang') || currentLang) === 'ta' ? 'en' : 'ta';
+      localStorage.setItem('supro_lang', currentLang);
+      const lb = document.getElementById('langBtnText');
+      if (lb) lb.textContent = currentLang === 'ta' ? 'தமிழ் ✓ · EN' : 'தமிழ் / EN';
+      if (typeof window.applyPortalLanguageCopy === 'function') {
+        window.applyPortalLanguageCopy();
+      } else {
+        document.querySelectorAll('[data-ta][data-en]').forEach((el) => {
+          el.textContent = currentLang === 'ta' ? el.getAttribute('data-ta') : el.getAttribute('data-en');
+        });
+        document.querySelectorAll('[data-supro-lang-btn]').forEach((b) => {
+          b.textContent = currentLang === 'ta' ? 'தமிழ் ✓ · EN' : 'தமிழ் / EN';
+          b.classList.toggle('is-lang-ta', currentLang === 'ta');
+        });
+      }
+      if (Array.isArray(questions) && questions.length > 0 && typeof renderQuestion === 'function') {
+        renderQuestion();
+      }
     }
 
     function speakSpokenWord() {
@@ -595,7 +616,13 @@
       }
     });
 
-    window.addEventListener('DOMContentLoaded', updateStreakDisplay);
+    window.addEventListener('DOMContentLoaded', () => {
+      updateStreakDisplay();
+      currentLang = localStorage.getItem('supro_lang') === 'ta' ? 'ta' : 'en';
+      const lb = document.getElementById('langBtnText');
+      if (lb) lb.textContent = currentLang === 'ta' ? 'தமிழ் ✓ · EN' : 'தமிழ் / EN';
+      if (typeof window.applyPortalLanguageCopy === 'function') window.applyPortalLanguageCopy();
+    });
   </script>
 </body>
 </html>

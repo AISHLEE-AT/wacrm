@@ -86,7 +86,7 @@ router.get('/menu', (req, res) => {
   res.json({
     status: 'success',
     app: 'AISOLOGY — The Study of Super-Intelligence (aisology.win · Aishlee Technology)',
-    headline: 'AISOLOGY — The Study of Super-Intelligence · கல்வி & கல்லூரி சேர்க்கை வழிகாட்டி (Ages 3–25)',
+    headline: 'AISOLOGY — The Study of Super-Intelligence · கல்வி & கல்லூரி சேர்க்கை வழிகாட்டி',
     market: getMarketSnapshot(),
     menu: SIA_MASTER_MENU
   });

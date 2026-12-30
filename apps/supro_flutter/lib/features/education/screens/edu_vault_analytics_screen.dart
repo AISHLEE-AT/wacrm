@@ -182,7 +182,7 @@ class _EduVaultAnalyticsScreenState extends State<EduVaultAnalyticsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('AISOLOGY · Vault & Analytics', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
-            Text('The Study of Super-Intelligence · aisology.win', style: TextStyle(color: Color(0xFF10B981), fontSize: 10.5)),
+            Text('The Study of Super-Intelligence', style: TextStyle(color: Color(0xFF10B981), fontSize: 10.5)),
           ],
         ),
         actions: [

@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/aisology_3d_brand.dart';
+import '../../../core/app_lang_provider.dart';
 import '../../../core/env.dart';
 import '../../../core/mode_switch_helper.dart';
 import '../../../core/role_config.dart';
@@ -45,32 +46,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   static const List<_BrandSectionItem> _brandSections = [
     _BrandSectionItem(
-      title: 'TutO 300×8',
-      subtitle: 'LKG–12 & College',
+      title: 'TutO Smart Courses',
+      subtitle: 'LKG–12, College & Entrance Prep',
       color: Color(0xFF10B981),
       icon: LucideIcons.graduationCap,
       route: '/teacho',
     ),
     _BrandSectionItem(
-      title: 'TestO Mocks',
-      subtitle: 'NEET, JEE, TNPSC',
+      title: 'TestO Exam Lab',
+      subtitle: 'Mock Tests: NEET, JEE, TNPSC & Boards',
       color: Color(0xFF38BDF8),
       icon: LucideIcons.clipboardCheck,
       route: '/testo',
     ),
     _BrandSectionItem(
       title: 'SIA AI Tutor',
-      subtitle: 'Doubts & Advisor',
+      subtitle: 'Instant Doubts & Snap-to-Solve',
       color: Color(0xFFA78BFA),
       icon: LucideIcons.sparkles,
       route: '/sia',
-    ),
-    _BrandSectionItem(
-      title: 'Admissions',
-      subtitle: 'Cutoffs & Aid',
-      color: Color(0xFFF59E0B),
-      icon: LucideIcons.compass,
-      route: '/admissions',
     ),
   ];
 
@@ -247,6 +241,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final user = ref.watch(currentUserProvider);
     final exp = RoleConfig.getExperience(_roleMode);
     final phone = user?.phone ?? '';
+    final isTa = ref.watch(appLangProvider) == 'ta';
+    final localizedRole = isTa
+        ? (_roleMode == SuproRoleMode.parent
+            ? 'பெற்றோர் / பாதுகாவலர்'
+            : _roleMode == SuproRoleMode.educator
+                ? 'ஆசிரியர் / பயிற்சியாளர்'
+                : _roleMode == SuproRoleMode.counselor
+                    ? 'சேர்க்கை ஆலோசகர்'
+                    : 'மாணவர்')
+        : exp.labelEn;
 
     return RefreshIndicator(
       onRefresh: _loadProfileDashboard,
@@ -331,7 +335,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           ),
                           child: Text(
-                            '${exp.labelEn} · The Study of Super-Intelligence',
+                            '$localizedRole · The Study of Super-Intelligence',
                             style: TextStyle(
                               color: exp.accentColor,
                               fontSize: 10.5,
@@ -356,9 +360,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ),
                               ),
                               icon: const Icon(LucideIcons.pencil, size: 15),
-                              label: const Text(
-                                'Edit Profile & Photo',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+                              label: Text(
+                                isTa ? 'சுயவிவரம் & புகைப்படம்' : 'Edit Profile & Photo',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
                               ),
                             ),
                             OutlinedButton.icon(
@@ -372,9 +376,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ),
                               ),
                               icon: const Icon(LucideIcons.refreshCw, size: 14, color: Color(0xFF38BDF8)),
-                              label: const Text(
-                                'Switch Mode',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                              label: Text(
+                                isTa ? 'நிலை மாற்று' : 'Switch Mode',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                               ),
                             ),
                             if (_isAdmin)
@@ -389,9 +393,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ),
                                 ),
                                 icon: const Icon(LucideIcons.shieldCheck, size: 14),
-                                label: const Text(
-                                  'Admin',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                label: Text(
+                                  isTa ? 'நிர்வாகம்' : 'Admin',
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                                 ),
                               ),
                           ],
@@ -414,9 +418,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ),
                                 ),
                                 icon: const Icon(LucideIcons.messageCircle, size: 15),
-                                label: const Text(
-                                  'WhatsApp Helper',
-                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                                label: Text(
+                                  isTa ? 'வாட்ஸ்அப் உதவி' : 'WhatsApp Helper',
+                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
                                 ),
                               ),
                             ),
@@ -434,9 +438,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ),
                                 ),
                                 icon: const Icon(LucideIcons.send, size: 15),
-                                label: const Text(
-                                  'Telegram Helper',
-                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                                label: Text(
+                                  isTa ? 'டெலிகிராம் உதவி' : 'Telegram Helper',
+                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
                                 ),
                               ),
                             ),
@@ -448,87 +452,118 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                   const SizedBox(height: 18),
 
-                  // 3. Bottom Branding App Sections
+                  // 3. Bottom Branding App Sections (3 Clean Core Modules)
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        'AISOLOGY APP SECTIONS · AGES 3–25',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.0,
+                      Center(
+                        child: ShaderMask(
+                          shaderCallback: (bounds) => const LinearGradient(
+                            colors: [
+                              Color(0xFF34D399),
+                              Color(0xFF38BDF8),
+                              Color(0xFFC084FC),
+                              Color(0xFFFBBF24),
+                            ],
+                          ).createShader(bounds),
+                          child: Text(
+                            isTa
+                                ? 'AISOLOGY — கற்று, பயிற்சி செய்து உயர்ந்திட'
+                                : 'EXPLORE AISOLOGY · STUDY, PRACTICE & GROW',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 10),
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: _brandSections.length,
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          childAspectRatio: 2.35,
-                        ),
-                        itemBuilder: (ctx, i) {
-                          final item = _brandSections[i];
-                          return InkWell(
+                      ..._brandSections.asMap().entries.map((entry) {
+                        final idx = entry.key;
+                        final item = entry.value;
+                        final title = isTa
+                            ? (idx == 0
+                                ? 'TutO ஸ்மார்ட் பாடங்கள்'
+                                : idx == 1
+                                    ? 'TestO தேர்வு ஆய்வகம்'
+                                    : 'SIA AI ஆசிரியர்')
+                            : item.title;
+                        final subtitle = isTa
+                            ? (idx == 0
+                                ? 'பள்ளி, கல்லூரி & நுழைவுத் தேர்வுப் பயிற்சி'
+                                : idx == 1
+                                    ? 'NEET, JEE, TNPSC & பொதுத் தேர்வு'
+                                    : 'உடனடி சந்தேகங்கள் & புகைப்படத் தீர்வு')
+                            : item.subtitle;
+                        return Padding(
+                          padding: EdgeInsets.only(bottom: idx < _brandSections.length - 1 ? 10 : 0),
+                          child: InkWell(
                             onTap: () => context.go(item.route),
                             borderRadius: BorderRadius.circular(14),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF0F172A),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    item.color.withValues(alpha: 0.22),
+                                    const Color(0xFF0F172A),
+                                  ],
+                                ),
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: const Color(0xFF1E293B)),
+                                border: Border.all(
+                                  color: item.color.withValues(alpha: 0.48),
+                                ),
                               ),
                               child: Row(
                                 children: [
                                   Container(
-                                    padding: const EdgeInsets.all(8),
+                                    padding: const EdgeInsets.all(9),
                                     decoration: BoxDecoration(
-                                      color: item.color.withValues(alpha: 0.14),
-                                      borderRadius: BorderRadius.circular(10),
+                                      color: item.color.withValues(alpha: 0.18),
+                                      borderRadius: BorderRadius.circular(11),
                                     ),
-                                    child: Icon(item.icon, color: item.color, size: 17),
+                                    child: Icon(item.icon, color: item.color, size: 19),
                                   ),
-                                  const SizedBox(width: 9),
+                                  const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          item.title,
+                                          title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w800,
+                                          style: TextStyle(
+                                            color: item.color,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w900,
                                           ),
                                         ),
+                                        const SizedBox(height: 2),
                                         Text(
-                                          item.subtitle,
-                                          maxLines: 1,
+                                          subtitle,
+                                          maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
-                                            color: Color(0xFF94A3B8),
-                                            fontSize: 10,
+                                            color: Color(0xFFCBD5E1),
+                                            fontSize: 11,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
+                                  Icon(LucideIcons.chevronRight, color: item.color, size: 16),
                                 ],
                               ),
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        );
+                      }),
                     ],
                   ),
                 ],

@@ -1085,7 +1085,7 @@ class _TestoScreenState extends State<TestoScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('AISOLOGY TestO Hub', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16.5)),
-                Text('The Study of Super-Intelligence · aisology.win', style: TextStyle(fontSize: 10, color: Color(0xFF34D399), fontWeight: FontWeight.w600)),
+                Text('The Study of Super-Intelligence', style: TextStyle(fontSize: 10, color: Color(0xFF34D399), fontWeight: FontWeight.w600)),
               ],
             ),
             const SizedBox(width: 8),

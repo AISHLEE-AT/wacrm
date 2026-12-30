@@ -248,17 +248,6 @@ class _Aisology3dHeroState extends State<Aisology3dHero>
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          'aisology.win · Aishlee Technology',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.6,
-            color: const Color(0xFF94A3B8).withValues(alpha: 0.9),
-          ),
-        ),
         if (widget.subtitleOverride != null && widget.subtitleOverride!.trim().isNotEmpty) ...[
           const SizedBox(height: 10),
           Text(
@@ -531,24 +520,56 @@ class AisologyBrandFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF060A14),
+        gradient: const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Color(0x2810B981),
+            Color(0x220EA5E9),
+            Color(0x22A855F7),
+          ],
+        ),
         border: showBorderTop
-            ? const Border(top: BorderSide(color: Color(0xFF1E293B), width: 0.7))
+            ? const Border(top: BorderSide(color: Color(0x6610B981), width: 1.0))
             : null,
       ),
-      child: const Text(
-        'AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology',
-        textAlign: TextAlign.center,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 9.5,
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF94A3B8),
-          letterSpacing: 0.25,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ShaderMask(
+            shaderCallback: (bounds) => const LinearGradient(
+              colors: [Color(0xFF34D399), Color(0xFF38BDF8), Color(0xFFC084FC)],
+            ).createShader(bounds),
+            child: const Text(
+              'AISOLOGY — The Study of Super-Intelligence',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 9.8,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                letterSpacing: 0.25,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Powered by Aishlee Technology',
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 9.2,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFFBBF24),
+              letterSpacing: 0.2,
+            ),
+          ),
+        ],
       ),
     );
   }

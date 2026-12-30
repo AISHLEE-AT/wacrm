@@ -39,7 +39,7 @@ export const ALL_MODULES: ModuleItem[] = [
     name: "TutO 300×8 Courses",
     icon: GraduationCap,
     color: "text-indigo-400",
-    description: "Ages 3–25 LKG, School, Entrance, College & Exam Plans",
+    description: "LKG, School, Entrance, College & Exam Plans",
   },
   {
     id: "testo",
@@ -107,7 +107,7 @@ export function AppLauncherModal({
         <div className="px-6 py-4 border-b border-border flex items-center justify-between">
           <div>
             <h2 className="text-base font-black text-foreground">AISOLOGY Workspace Menu</h2>
-            <p className="text-xs text-muted-foreground">Focused tools for ages 3–25 learning &amp; admissions</p>
+            <p className="text-xs text-muted-foreground">Focused tools for learning, mock exams &amp; admissions</p>
           </div>
           <button onClick={onClose} className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted">
             <X className="w-4 h-4" />

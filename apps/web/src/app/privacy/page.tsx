@@ -2,7 +2,7 @@ import React from 'react';
 
 export const metadata = {
   title: 'Privacy Policy | AISOLOGY — The Study of Super-Intelligence',
-  description: 'DPDP Act 2023 Privacy Policy for AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win).',
+  description: 'DPDP Act 2023 Privacy Policy for AISOLOGY — The Study of Super-Intelligence.',
 };
 
 export default function PrivacyPolicyPage() {
@@ -11,7 +11,7 @@ export default function PrivacyPolicyPage() {
       <div className="max-w-3xl mx-auto space-y-8">
         <div className="text-center">
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-500 mb-2">
-            AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology
+            AISOLOGY — The Study of Super-Intelligence
           </p>
           <h1 className="text-4xl font-extrabold tracking-tight">Privacy Policy</h1>
           <p className="mt-4 text-lg text-muted-foreground">
@@ -68,6 +68,11 @@ export default function PrivacyPolicyPage() {
             General Support: <a href="mailto:support@aisology.win" className="text-primary hover:underline">support@aisology.win</a>).
           </p>
         </div>
+
+        <footer className="rounded-2xl border border-emerald-500/35 bg-gradient-to-r from-emerald-500/15 via-sky-500/15 to-purple-500/15 px-4 py-4 text-center text-xs flex flex-col items-center gap-1">
+          <span className="font-extrabold bg-gradient-to-r from-emerald-400 via-sky-400 to-purple-400 bg-clip-text text-transparent">AISOLOGY — The Study of Super-Intelligence</span>
+          <span className="font-bold text-amber-400 text-[11px]">Powered by Aishlee Technology</span>
+        </footer>
       </div>
     </div>
   );
