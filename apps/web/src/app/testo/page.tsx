@@ -32,13 +32,8 @@ export default function TestOPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold">
-            <Flame className="w-3.5 h-3.5 text-amber-400" />
-            5-Day Streak 🔥
-          </div>
           <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
-            <Award className="w-3.5 h-3.5 text-emerald-400" />
-            250 Coins 🪙
+            🛡️ Proctored Secure CBT · LKG to Banking / NEET / TNPSC
           </div>
           <a
             href="/testo/index.html"
@@ -59,7 +54,8 @@ export default function TestOPage() {
             src="/testo/index.html"
             title="TestO Daily Learning & Skill Development Hub"
             className="w-full h-[calc(100vh-5.5rem)] border-0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            allow="fullscreen; accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           />
         )}
       </main>

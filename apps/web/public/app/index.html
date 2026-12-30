@@ -707,9 +707,26 @@
             </div>
           </div>
 
-          <!-- ══ VIEW 3: INLINE CBT MOCK EXAMS & DAILY QUIZ ═══════════════════ -->
+          <!-- ══ VIEW 3: SECURE BANKING/NTA CBT & 365×8 TESTO LAB ═══════════════ -->
           <div id="viewEduMock" class="edu-view-pane hidden">
             <div class="bento-2">
+              <div class="tile" style="grid-column:1 / -1;">
+                <div class="between" style="flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <span class="ver-pill" style="background:rgba(16,185,129,.14);color:#6ee7b7;border-color:rgba(16,185,129,.35);">🛡️ BANKING / NTA / BOARD SECURE CBT PORTAL</span>
+                    <h3 style="margin:6px 0 2px;">📝 Course-Wise 365×8 Secure CBT Assessments &amp; Solution Videos</h3>
+                    <p class="sub" style="margin:0;">Adapts automatically to your course (LKG to Banking / NEET / JEE / TNPSC). Fullscreen lock, anti-tab-switch &amp; server-graded scorecard.</p>
+                  </div>
+                  <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
+                    <button type="button" class="chip-btn" onclick="shiftTestoStudentDay(-1)">◀ Day</button>
+                    <input id="testoStuDay" type="number" min="1" max="365" value="1" style="width:70px;text-align:center;" onchange="loadTestoDailyCbtSchedule()" />
+                    <button type="button" class="chip-btn" onclick="shiftTestoStudentDay(1)">Day ▶</button>
+                    <a class="chip-btn" href="/testo">Full CBT Arena ↗</a>
+                  </div>
+                </div>
+                <div id="eduTesto365Box" style="margin-top:12px;">Loading your course CBT exams...</div>
+              </div>
+
               <div class="tile" style="grid-column:1 / -1;">
                 <div class="between" style="flex-wrap:wrap;gap:8px;">
                   <div>
@@ -1154,21 +1171,44 @@
               </div>
 
               <div class="between" style="margin-top:10px;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line);">
-                <div class="row" style="gap:5px;flex-wrap:wrap;">
-                  <button type="button" class="chip-btn" style="font-size:11px;" onclick="document.getElementById('admHourDay').value=1;loadAdminHourlyStudio();">D1 Quarterly</button>
-                  <button type="button" class="chip-btn" style="font-size:11px;" onclick="document.getElementById('admHourDay').value=91;loadAdminHourlyStudio();">D91 Half-Yearly</button>
-                  <button type="button" class="chip-btn" style="font-size:11px;" onclick="document.getElementById('admHourDay').value=196;loadAdminHourlyStudio();">D196 Annual</button>
-                  <button type="button" class="chip-btn" style="font-size:11px;" onclick="document.getElementById('admHourDay').value=365;loadAdminHourlyStudio();">D365 Grand</button>
-                </div>
                 <div class="row" style="gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-blue" style="padding:7px 12px;" id="admAiAllBtn" onclick="aiGenerateMissingAdminHours()">✨ AI Create Missing Hours (Gemini)</button>
-                  <button type="button" class="btn btn-wa" style="padding:7px 14px;" id="admSaveBtn" onclick="saveAdminHourlyStudio()">💾 Save &amp; Publish All 8 Hours</button>
-                  <button type="button" class="btn btn-soft" style="padding:7px 11px;color:#fda4af;" onclick="resetAdminHourlyStudio()">↺ Reset Day</button>
+                  <button type="button" class="btn btn-wa" style="padding:6px 12px;font-size:12px;" id="admSubTabTutO" onclick="switchAdminStudioSubTab('tuto')">📘 TutO 365×8 Teaching Studio</button>
+                  <button type="button" class="btn btn-soft" style="padding:6px 12px;font-size:12px;" id="admSubTabTestO" onclick="switchAdminStudioSubTab('testo')">📝 TestO 365×8 Secure CBT &amp; AI Builder</button>
+                </div>
+                <div class="row" style="gap:5px;flex-wrap:wrap;">
+                  <button type="button" class="chip-btn" style="font-size:11px;" onclick="setAdminDayPreset(1)">D1 Quarterly</button>
+                  <button type="button" class="chip-btn" style="font-size:11px;" onclick="setAdminDayPreset(91)">D91 Half-Yearly</button>
+                  <button type="button" class="chip-btn" style="font-size:11px;" onclick="setAdminDayPreset(196)">D196 Annual</button>
+                  <button type="button" class="chip-btn" style="font-size:11px;" onclick="setAdminDayPreset(365)">D365 Grand</button>
                 </div>
               </div>
 
-              <div id="admHourlyCardsBox" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:10px;">
-                <p class="sub">Select a Course, Board &amp; Day above to edit complete 8-hour plans.</p>
+              <div id="admTutOPane">
+                <div class="between" style="margin-top:10px;gap:8px;flex-wrap:wrap;">
+                  <span class="sub">TutO Hourly Video, Content URL &amp; Gemini Notes:</span>
+                  <div class="row" style="gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-blue" style="padding:7px 12px;" id="admAiAllBtn" onclick="aiGenerateMissingAdminHours()">✨ AI Create Missing Hours (Gemini)</button>
+                    <button type="button" class="btn btn-wa" style="padding:7px 14px;" id="admSaveBtn" onclick="saveAdminHourlyStudio()">💾 Save &amp; Publish All 8 Hours</button>
+                    <button type="button" class="btn btn-soft" style="padding:7px 11px;color:#fda4af;" onclick="resetAdminHourlyStudio()">↺ Reset Day</button>
+                  </div>
+                </div>
+                <div id="admHourlyCardsBox" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:10px;">
+                  <p class="sub">Select a Course, Board &amp; Day above to edit complete 8-hour plans.</p>
+                </div>
+              </div>
+
+              <div id="admTestOPane" class="hidden">
+                <div class="between" style="margin-top:10px;gap:8px;flex-wrap:wrap;">
+                  <span class="sub">🛡️ Configure TestO 365×8 Secure CBT Patterns, AI Bilingual MCQs &amp; Solution YouTube Videos:</span>
+                  <div class="row" style="gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="chip-btn" onclick="openAdminTestoTelegramCommand()">📲 Telegram /admintesto</button>
+                    <button type="button" class="chip-btn" style="border-color:rgba(245,158,11,.45);color:#fde68a;" id="admTestoAlertBtn" onclick="triggerAdminTestoMissingAlertUi()">📢 Alert Missing Next-Day TestO</button>
+                    <button type="button" class="btn btn-soft" style="padding:7px 11px;" onclick="loadAdminTestoStudio()">🔄 Refresh CBT Slots</button>
+                  </div>
+                </div>
+                <div id="admTestoCardsBox" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;">
+                  <p class="sub">Click Refresh CBT Slots above to manage TestO 8-hour exams.</p>
+                </div>
               </div>
             </div>
           </div>
@@ -1225,6 +1265,13 @@
     </div>
   </div>
 
+  <!-- Banking/NTA-Grade Secure Fullscreen CBT Examination Modal -->
+  <div id="modalSecureCbt" class="modal-bg hidden" style="z-index:118;">
+    <div id="modalSecureCbtBox" class="modal-box" style="max-width:960px;width:96%;max-height:94vh;overflow-y:auto;user-select:none;">
+      <div id="secureCbtBody">Loading Secure CBT Console...</div>
+    </div>
+  </div>
+
   <!-- App PIN Lock Screen Modal -->
   <div id="modalPinLock" class="modal-bg hidden" style="z-index:120;">
     <div class="modal-box" style="max-width:390px;text-align:center;">
@@ -1257,7 +1304,7 @@
     </div>
   </footer>
 
-  <script src="/assets/supro-2027-shell.js?v=202734"></script>
-  <script src="/assets/supro-os.js?v=202734"></script>
+  <script src="/assets/supro-2027-shell.js?v=202735"></script>
+  <script src="/assets/supro-os.js?v=202735"></script>
 </body>
 </html>

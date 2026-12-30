@@ -463,10 +463,16 @@ function switchWorkspaceTileView(viewKey) {
   });
 
   if (target === 'edu_lessons') load300x8Schedule();
-  if (target === 'role_admin') loadAdminHourlyStudio();
+  if (target === 'role_admin') {
+    if (_admSubTab === 'testo') loadAdminTestoStudio();
+    else loadAdminHourlyStudio();
+  }
   if (target === 'edu_settings' && STATE.phone) loadTelegramAlertSettingsUi();
   if (target === 'edu_feed') loadCurrentAffairsFeed();
-  if (target === 'edu_mock') loadTestSeriesAndPyq();
+  if (target === 'edu_mock') {
+    loadTestoDailyCbtSchedule();
+    loadTestSeriesAndPyq();
+  }
   if (target === 'edu_mains') loadMainsHistory();
   if (target === 'edu_analytics' && STATE.phone) loadPsychometricStats();
   if (target === 'edu_vault' && STATE.phone) loadRevisionDueQueue();
@@ -2423,7 +2429,8 @@ function shiftAdminDay(delta) {
   if (!inp) return;
   const next = Math.max(1, Math.min(365, (Number(inp.value) || 1) + Number(delta || 0)));
   inp.value = String(next);
-  loadAdminHourlyStudio();
+  if (_admSubTab === 'testo') loadAdminTestoStudio();
+  else loadAdminHourlyStudio();
 }
 
 function openAdminTelegramLink() {
@@ -2455,6 +2462,696 @@ async function triggerAdminMissingVideosAlertUi() {
   }
 }
 
+let _admSubTab = 'tuto';
+const _admTestoState = { slots: [], track: 'class_10', board: 'ALL', day: 1 };
+
+function switchAdminStudioSubTab(tab) {
+  _admSubTab = tab === 'testo' ? 'testo' : 'tuto';
+  document.getElementById('admTutOPane')?.classList.toggle('hidden', _admSubTab !== 'tuto');
+  document.getElementById('admTestOPane')?.classList.toggle('hidden', _admSubTab !== 'testo');
+  const bTutO = document.getElementById('admSubTabTutO');
+  const bTestO = document.getElementById('admSubTabTestO');
+  if (bTutO) bTutO.className = `btn ${_admSubTab === 'tuto' ? 'btn-wa' : 'btn-soft'}`;
+  if (bTestO) bTestO.className = `btn ${_admSubTab === 'testo' ? 'btn-wa' : 'btn-soft'}`;
+  if (_admSubTab === 'testo') loadAdminTestoStudio();
+  else loadAdminHourlyStudio();
+}
+
+function setAdminDayPreset(dayNum) {
+  const inp = document.getElementById('admHourDay');
+  if (inp) inp.value = String(dayNum);
+  if (_admSubTab === 'testo') loadAdminTestoStudio();
+  else loadAdminHourlyStudio();
+}
+
+function openAdminTestoTelegramCommand() {
+  const cleanPhone = String(STATE.phone || '').replace(/\D/g, '').slice(-10);
+  const arg = cleanPhone ? `admin_link_${cleanPhone}` : 'admintesto';
+  window.open(`https://t.me/Aishleetech_bot?start=${encodeURIComponent(arg)}`, '_blank', 'noopener');
+}
+
+async function triggerAdminTestoMissingAlertUi() {
+  const btn = document.getElementById('admTestoAlertBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Checking...'; }
+  try {
+    const res = await api('/api/testo/admin/check-missing', { method: 'POST', body: JSON.stringify({ force: true }) });
+    const list = res.courses || [];
+    if (!list.length) {
+      (window.suproToast || window.alert)('✅ All Next-Day TestO CBT exams & explainer videos are configured!');
+    } else if (res.alertedCount > 0) {
+      (window.suproToast || window.alert)(`📢 Sent TestO Next-Day Telegram alert for ${list.length} course(s)! Check @Aishleetech_bot.`);
+    } else {
+      (window.suproToast || window.alert)(`Found ${list.length} course(s) needing TestO setup. Connect Admin Telegram first.`, true);
+    }
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message || 'Alert failed', true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '📢 Alert Missing Next-Day TestO'; }
+  }
+}
+
+async function loadAdminTestoStudio() {
+  const box = document.getElementById('admTestoCardsBox');
+  if (!box) return;
+  const track = document.getElementById('admHourTrack')?.value || 'class_10';
+  const board = document.getElementById('admHourBoard')?.value || 'ALL';
+  const day = Math.max(1, Math.min(365, Number(document.getElementById('admHourDay')?.value || 1)));
+  _admTestoState.track = track;
+  _admTestoState.board = board;
+  _admTestoState.day = day;
+
+  box.innerHTML = '<p class="sub">Loading 8-Hour Secure CBT Exams...</p>';
+  try {
+    const res = await api(
+      `/api/testo/admin/day-plan?track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&day=${day}&phone=${encodeURIComponent(STATE.phone || '')}`
+    );
+    _admTestoState.slots = res.slots || [];
+    const gemBadge = document.getElementById('adminGeminiStatusBadge');
+    if (gemBadge) {
+      gemBadge.textContent = res.has_admin_gemini_key
+        ? `✅ Admin Gemini Key Active (${res.gemini_key_source || 'mapped'})`
+        : '⚠️ Map Gemini Key in Profile';
+      gemBadge.className = res.has_admin_gemini_key ? 'badge ok' : 'badge amber';
+    }
+    renderAdminTestoCards();
+  } catch (e) {
+    box.innerHTML = `<p class="sub">Failed to load TestO CBT studio: ${esc(e.message)}</p>`;
+  }
+}
+
+function renderAdminTestoCards() {
+  const box = document.getElementById('admTestoCardsBox');
+  if (!box) return;
+  box.innerHTML = (_admTestoState.slots || []).map((s) => {
+    const h = Number(s.hour_number);
+    return `
+      <div class="list-row" style="cursor:default;padding:12px;">
+        <div class="between" style="gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+          <strong style="font-size:13px;">📝 Hour ${h}/8 · ${esc(s.slot_time)} ${s.has_custom_questions ? `<span class="badge ok" style="font-size:10px;">☁️ ${Number(s.question_count)} Qs Live</span>` : '<span class="badge info" style="font-size:10px;">Bank Fallback</span>'}</strong>
+          <button type="button" class="btn btn-blue" style="padding:4px 9px;font-size:11px;" id="admTestoAiBtn_${h}" onclick="aiGenerateAdminTestoHour(${h})">✨ AI Create CBT (Gemini)</button>
+        </div>
+        <div class="row" style="gap:6px;margin-bottom:6px;">
+          <input id="admTestoTitle_${h}" type="text" value="${esc(s.exam_title || '')}" placeholder="Exam Title" style="flex:1;font-size:12px;" />
+          <input id="admTestoSubj_${h}" type="text" value="${esc(s.subject || '')}" placeholder="Subject" style="width:125px;font-size:12px;" />
+        </div>
+        <input id="admTestoScope_${h}" type="text" value="${esc(s.syllabus_scope || '')}" placeholder="Syllabus scope / topic" style="margin-bottom:6px;font-size:11.5px;" />
+        <div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+          <label style="font-size:10.5px;">Mins <input id="admTestoMin_${h}" type="number" min="5" max="180" value="${Number(s.duration_minutes || 20)}" style="width:54px;padding:3px;" /></label>
+          <label style="font-size:10.5px;">+Mark <input id="admTestoPos_${h}" type="number" step="0.25" value="${Number(s.positive_mark || 1)}" style="width:54px;padding:3px;" /></label>
+          <label style="font-size:10.5px;">-Neg <input id="admTestoNeg_${h}" type="number" step="0.25" value="${Number(s.negative_mark || 0)}" style="width:54px;padding:3px;" /></label>
+          <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;"><input id="admTestoStrict_${h}" type="checkbox" ${s.strict_cbt !== false ? 'checked' : ''} /> Strict CBT</label>
+          <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;"><input id="admTestoCalc_${h}" type="checkbox" ${s.allow_calculator ? 'checked' : ''} /> Calc</label>
+        </div>
+        <label style="font-size:11px;">🎥 Exam Explainer / Solution YouTube Link</label>
+        <div class="row" style="gap:5px;margin-bottom:8px;">
+          <input id="admTestoYt_${h}" type="url" value="${esc(s.youtube_url || '')}" placeholder="https://youtu.be/... or https://youtube.com/watch?v=..." style="flex:1;font-size:12px;" />
+          <button type="button" class="chip-btn" style="padding:5px 8px;font-size:11px;" onclick="const u=document.getElementById('admTestoYt_${h}').value.trim();if(u)previewAdminVideoUrl(u,'Hour ${h} TestO Video')">▶</button>
+        </div>
+        <div class="between" style="gap:6px;flex-wrap:wrap;">
+          <span class="sub" style="font-size:11px;">Pattern: ${esc(s.mode || 'Standard')} · Pass ${Number(s.passing_pct || 40)}%</span>
+          <button type="button" class="btn btn-wa" style="padding:5px 12px;font-size:11.5px;" onclick="saveAdminTestoHour(${h})">💾 Save &amp; Publish Hour ${h}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function previewAdminVideoUrl(url, title) {
+  const vid = extractYoutubeVideoId(url);
+  if (!vid) return (window.suproToast || window.alert)('Enter a valid YouTube URL first', true);
+  const badge = document.getElementById('hourViewBadge');
+  const tEl = document.getElementById('hourViewTitle');
+  const sEl = document.getElementById('hourViewSub');
+  const body = document.getElementById('hourViewBody');
+  if (badge) badge.textContent = 'ADMIN VIDEO PREVIEW';
+  if (tEl) tEl.textContent = title || 'Exam Discussion Video';
+  if (sEl) sEl.textContent = 'Clean Educational Player Preview (No Suggested Videos)';
+  if (body) {
+    body.innerHTML = buildCleanYoutubePlayerMarkup(vid, 0, false);
+  }
+  openModal('modalTutOHourViewer');
+  mountCleanEduYoutubePlayer(vid, 0).catch(() => {});
+}
+
+async function aiGenerateAdminTestoHour(h) {
+  const btn = document.getElementById(`admTestoAiBtn_${h}`);
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Gemini...'; }
+  try {
+    const res = await api('/api/testo/admin/day-plan/ai-generate', {
+      method: 'POST',
+      timeoutMs: 32000,
+      body: JSON.stringify({
+        track: _admTestoState.track,
+        board: _admTestoState.board,
+        dayNumber: _admTestoState.day,
+        hourNumber: h,
+        subject: document.getElementById(`admTestoSubj_${h}`)?.value?.trim() || 'General',
+        topicTitle: document.getElementById(`admTestoScope_${h}`)?.value?.trim() || document.getElementById(`admTestoTitle_${h}`)?.value?.trim() || '',
+        youtubeUrl: document.getElementById(`admTestoYt_${h}`)?.value?.trim() || '',
+        questionCount: 10,
+        phone: STATE.phone || '',
+        autoPublish: true,
+      }),
+    });
+    (window.suproToast || window.alert)(`✨ Generated & Published ${res.question_count} Bilingual CBT Qs via ${res.model}!`);
+    await loadAdminTestoStudio();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message || 'AI CBT generation failed', true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✨ AI Create CBT (Gemini)'; }
+  }
+}
+
+async function saveAdminTestoHour(h) {
+  try {
+    const existing = (_admTestoState.slots || []).find((x) => Number(x.hour_number) === Number(h)) || {};
+    await api('/api/testo/admin/day-plan/save', {
+      method: 'POST',
+      body: JSON.stringify({
+        track: _admTestoState.track,
+        board: _admTestoState.board,
+        dayNumber: _admTestoState.day,
+        hourNumber: h,
+        examTitle: document.getElementById(`admTestoTitle_${h}`)?.value?.trim() || existing.exam_title,
+        subject: document.getElementById(`admTestoSubj_${h}`)?.value?.trim() || existing.subject || 'General',
+        syllabusScope: document.getElementById(`admTestoScope_${h}`)?.value?.trim() || '',
+        durationMinutes: Number(document.getElementById(`admTestoMin_${h}`)?.value || 20),
+        positiveMark: Number(document.getElementById(`admTestoPos_${h}`)?.value || 1),
+        negativeMark: Number(document.getElementById(`admTestoNeg_${h}`)?.value || 0),
+        strictCbt: Boolean(document.getElementById(`admTestoStrict_${h}`)?.checked),
+        allowCalculator: Boolean(document.getElementById(`admTestoCalc_${h}`)?.checked),
+        youtubeUrl: document.getElementById(`admTestoYt_${h}`)?.value?.trim() || '',
+        questions: existing.questions || [],
+        updatedBy: STATE.phone || 'admin',
+      }),
+    });
+    (window.suproToast || window.alert)(`✅ Published Day ${_admTestoState.day} Hour ${h} TestO CBT live to all logged-in learners!`);
+    await loadAdminTestoStudio();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message || 'Save failed', true);
+  }
+}
+
+function buildCleanYoutubePlayerMarkup(vid, sessionIdx = 0, showMarkDone = false) {
+  return `
+    <div id="eduYtWrapper" style="background:#050b16;border:1px solid rgba(56,189,248,.24);border-radius:14px;overflow:hidden;margin-bottom:12px;">
+      <div style="position:relative;padding-bottom:56.25%;height:0;background:#000;user-select:none;">
+        <div id="eduYtStage" style="position:absolute;inset:0;width:100%;height:100%;"></div>
+        <div style="position:absolute;top:0;left:0;right:0;height:56px;z-index:4;background:transparent;"></div>
+        <div style="position:absolute;bottom:0;right:0;width:110px;height:44px;z-index:4;background:transparent;"></div>
+        <div id="eduYtOverlayShield" style="position:absolute;inset:0;z-index:5;background:rgba(4,10,22,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;gap:10px;">
+          <span class="ver-pill">AISOLOGY FOCUS CLASSROOM</span>
+          <h4 id="eduYtShieldTitle" style="margin:0;font-size:17px;">▶ Ready to Watch</h4>
+          <p id="eduYtShieldSub" class="sub" style="margin:0;max-width:340px;">Zero suggested videos · Zero distracting controls</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
+            <button type="button" class="btn btn-wa" id="eduYtShieldBtn" onclick="window._eduYtTogglePlay?.()">▶ Start Video</button>
+            ${showMarkDone ? `<button type="button" class="btn btn-soft" onclick="closeTutOHourModal();complete300x8SessionUI?.(_tutoState.lastCourseId||'school-std-10',Number(_tutoState.lastDayNumber||1),${Number(sessionIdx) + 1})">✅ Mark Hour Done</button>` : ''}
+          </div>
+        </div>
+      </div>
+      <div style="padding:10px 12px;background:#0b1324;border-top:1px solid rgba(148,163,184,.18);display:flex;flex-direction:column;gap:8px;">
+        <input id="eduYtSeek" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#10b981;cursor:pointer;" oninput="window._eduYtScrubTo?.(this.value)" />
+        <div class="between" style="gap:6px;flex-wrap:wrap;">
+          <div class="row" style="gap:5px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-wa" style="padding:5px 10px;font-size:12px;" id="eduYtPlayBtn" onclick="window._eduYtTogglePlay?.()">▶ Play</button>
+            <button type="button" class="chip-btn" style="padding:5px 9px;font-size:11.5px;" onclick="window._eduYtSeekDelta?.(-10)">↺ 10s</button>
+            <button type="button" class="chip-btn" style="padding:5px 9px;font-size:11.5px;" onclick="window._eduYtSeekDelta?.(10)">10s ↻</button>
+            <span id="eduYtTimeLbl" style="font-size:11.5px;color:#cbd5e1;font-variant-numeric:tabular-nums;margin-left:4px;">0:00 / 0:00</span>
+          </div>
+          <div class="row" style="gap:6px;">
+            <select style="padding:4px 8px;font-size:11.5px;border-radius:8px;background:#111c33;color:#e2e8f0;border:1px solid rgba(148,163,184,.25);" onchange="window._eduYtSetRate?.(this.value)" title="Playback Speed">
+              <option value="0.75">0.75×</option>
+              <option value="1" selected>1.0×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2.0×</option>
+            </select>
+            <button type="button" class="chip-btn" style="padding:5px 9px;font-size:11.5px;" onclick="window._eduYtToggleFullscreen?.()">⛶ Focus Fullscreen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function shiftTestoStudentDay(delta) {
+  const inp = document.getElementById('testoStuDay');
+  if (!inp) return;
+  inp.value = String(Math.max(1, Math.min(365, (Number(inp.value) || 1) + Number(delta || 0))));
+  loadTestoDailyCbtSchedule();
+}
+
+async function loadTestoDailyCbtSchedule() {
+  const box = document.getElementById('eduTesto365Box');
+  if (!box) return;
+  const track = getSelectedTutoTrack() || _eduDashCache?.student?.exam_goal || 'class_10';
+  const board = getSelectedTutoBoard() || _eduDashCache?.student?.school_board || 'TNSB';
+  const day = Math.max(1, Math.min(365, Number(document.getElementById('testoStuDay')?.value || 1)));
+  box.innerHTML = '<p class="sub">Loading Course 365×8 CBT Assessments...</p>';
+  try {
+    const res = await api(`/api/testo/schedule?track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&day=${day}`);
+    const slots = res.slots || [];
+    const pat = res.pattern || {};
+    box.innerHTML =
+      `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;">` +
+      `<span class="badge ok">${esc(res.track?.label || track)} (${esc(res.board)})</span>` +
+      `<span class="badge info">Pattern: ${esc(pat.patternName || 'Secure CBT')}</span>` +
+      `<span class="badge amber">+${Number(pat.positiveMark || 1)} / -${Number(pat.negativeMark || 0)}</span>` +
+      `</div>` +
+      `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:10px;">` +
+      slots.map((s) => {
+        const hasYt = Boolean(extractYoutubeVideoId(s.youtube_url || ''));
+        return `
+          <div class="list-row" style="cursor:default;padding:12px;${s.is_admin_published ? 'border-color:rgba(16,185,129,.45);' : ''}">
+            <div class="between" style="gap:4px;margin-bottom:4px;">
+              <strong style="font-size:12.5px;">⏰ Hour ${s.hour_number}/8 · ${esc(s.slot_time)}</strong>
+              ${s.has_custom_questions ? '<span class="badge ok" style="font-size:10px;">☁️ Admin CBT</span>' : '<span class="badge info" style="font-size:10px;">QBank CBT</span>'}
+            </div>
+            <h4 style="margin:2px 0;font-size:13.5px;">${esc(s.exam_title)}</h4>
+            <p class="sub" style="margin:0 0 8px;font-size:11.5px;">${esc(s.subject)} · ${Number(s.question_count)} Qs · ${Number(s.duration_minutes)}m · 🛡️ ${s.strict_cbt ? 'Strict Proctoring' : 'Standard'}</p>
+            <div class="row" style="gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-wa" style="padding:5px 11px;font-size:11.5px;" onclick="launchSecureCbtBriefing(${Number(day)}, ${Number(s.hour_number)}, ${JSON.stringify(s.subject || '')})">🛡️ Start Secure CBT →</button>
+              ${hasYt ? `<button type="button" class="chip-btn" style="padding:5px 9px;font-size:11.5px;border-color:rgba(244,63,94,.4);color:#fda4af;" onclick="previewAdminVideoUrl(${JSON.stringify(s.youtube_url)}, ${JSON.stringify(`Hour ${s.hour_number} Solution: ${s.exam_title}`)})">🎥 Video Solution</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('') +
+      `</div>`;
+  } catch (e) {
+    box.innerHTML = `<p class="sub">${esc(e.message)}</p>`;
+  }
+}
+
+const _secCbt = {
+  token: '',
+  exam: null,
+  questions: [],
+  idx: 0,
+  responses: {},
+  qEnteredAt: 0,
+  lang: 'en',
+  activeSection: 'ALL',
+  timeLeft: 0,
+  timerHandle: null,
+  violations: 0,
+  maxViolations: 3,
+  proctorBound: false,
+  scratchText: '',
+  calcExpr: '',
+  submitted: false,
+};
+
+function openSecureCbtModalWithData(startPayload) {
+  const modal = document.getElementById('modalSecureCbt');
+  if (!modal) return;
+  _secCbt.token = startPayload.session_token;
+  _secCbt.exam = startPayload.exam;
+  _secCbt.questions = startPayload.questions || [];
+  _secCbt.idx = 0;
+  _secCbt.responses = {};
+  _secCbt.questions.forEach((_, i) => {
+    _secCbt.responses[i] = { answer: '', status: i === 0 ? 'NOT_ANSWERED' : 'NOT_VISITED', time_ms: 0, changed: false };
+  });
+  _secCbt.timeLeft = Number(startPayload.exam?.duration_seconds || 900);
+  _secCbt.violations = 0;
+  _secCbt.maxViolations = Number(startPayload.exam?.max_violations || 3);
+  _secCbt.submitted = false;
+  _secCbt.activeSection = 'ALL';
+  _secCbt.lang = STATE.lang === 'ta' ? 'ta' : 'en';
+
+  modal.classList.remove('hidden');
+  renderSecureCbtInstructions();
+}
+
+async function launchSecureCbtBriefing(day, hour, subject) {
+  const modal = document.getElementById('modalSecureCbt');
+  const body = document.getElementById('secureCbtBody');
+  if (modal) modal.classList.remove('hidden');
+  if (body) body.innerHTML = '<p class="sub">Initializing encrypted CBT session from server...</p>';
+  try {
+    const track = getSelectedTutoTrack() || _eduDashCache?.student?.exam_goal || 'class_10';
+    const board = getSelectedTutoBoard() || _eduDashCache?.student?.school_board || 'TNSB';
+    const res = await api('/api/testo/cbt/start', {
+      method: 'POST',
+      body: JSON.stringify({
+        phone: STATE.phone || '',
+        learnerKey: _tutoState.learnerKey || 'primary',
+        userName: STATE.data?.profile?.full_name || 'AISOLOGY Scholar',
+        track,
+        board,
+        dayNumber: day,
+        hourNumber: hour,
+        subject,
+      }),
+    });
+    openSecureCbtModalWithData(res);
+  } catch (e) {
+    if (body) body.innerHTML = `<p class="sub">${esc(e.message)}</p><button class="btn btn-soft" onclick="closeSecureCbtModal()">Close</button>`;
+  }
+}
+
+function renderSecureCbtInstructions() {
+  const body = document.getElementById('secureCbtBody');
+  const ex = _secCbt.exam || {};
+  if (!body) return;
+  const instList = Array.isArray(ex.instructions) ? ex.instructions : [];
+  body.innerHTML = `
+    <div class="between" style="gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px;">
+      <div>
+        <span class="ver-pill">BANKING / NTA PROCTORED CBT BRIEFING</span>
+        <h3 style="margin:6px 0 2px;">${esc(ex.exam_title || 'Secure CBT Exam')}</h3>
+        <p class="sub" style="margin:0;">${esc(ex.track_label || '')} (${esc(ex.board || '')}) · Day ${Number(ex.day_number || 1)} Hour ${Number(ex.hour_number || 1)}</p>
+      </div>
+      <button type="button" class="chip-btn" onclick="closeSecureCbtModal()">✕ Cancel</button>
+    </div>
+    <div class="goal-stat-row" style="margin:12px 0;">
+      <div class="goal-stat-pill"><small>Questions</small><strong>${Number(ex.total_questions || 0)}</strong></div>
+      <div class="goal-stat-pill"><small>Duration</small><strong>${Math.round(Number(ex.duration_seconds || 900) / 60)} Mins</strong></div>
+      <div class="goal-stat-pill"><small>Marking</small><strong>+${Number(ex.positive_mark || 1)} / -${Number(ex.negative_mark || 0)}</strong></div>
+      <div class="goal-stat-pill"><small>Tab-Switch Limit</small><strong style="color:#fda4af;">${Number(ex.max_violations || 3)} Max</strong></div>
+    </div>
+    <div class="list-row" style="cursor:default;margin-bottom:10px;">
+      <h4 style="margin-top:0;">General Instructions &amp; CBT Security Protocol</h4>
+      <ul style="margin:6px 0 0 18px;line-height:1.65;font-size:12.5px;">
+        ${instList.map((t) => `<li>${esc(t)}</li>`).join('')}
+        <li>Option randomization &amp; server-side grading active (answer keys unlock only after submission).</li>
+        <li>Palette Legend: <span class="badge ok">Green = Answered</span> <span class="badge amber">Purple = Marked for Review</span> <span class="badge info">Purple+Dot = Answered &amp; Marked (Evaluated)</span></li>
+      </ul>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.3);cursor:pointer;font-size:12.5px;margin-bottom:12px;">
+      <input type="checkbox" id="cbtAgreeChk" onchange="document.getElementById('cbtBeginBtn').disabled=!this.checked" />
+      <span><strong>Declaration:</strong> I have read all instructions. I understand copy/paste, DevTools, and tab-switching are monitored and ${Number(ex.max_violations || 3)} violations will auto-submit my exam.</span>
+    </label>
+    <div class="between" style="gap:8px;flex-wrap:wrap;">
+      ${ex.youtube_url ? `<button type="button" class="chip-btn" onclick="previewAdminVideoUrl(${JSON.stringify(ex.youtube_url)}, 'Pre-Exam Guidance Video')">🎥 Watch Pre-Exam Video</button>` : '<span></span>'}
+      <button type="button" class="btn btn-wa" id="cbtBeginBtn" disabled onclick="beginActiveSecureCbt()">🚀 Enter Fullscreen &amp; Start CBT →</button>
+    </div>
+  `;
+}
+
+function beginActiveSecureCbt() {
+  const box = document.getElementById('modalSecureCbtBox');
+  if (box && box.requestFullscreen && _secCbt.exam?.strict_cbt) {
+    box.requestFullscreen().catch(() => {});
+  }
+  _secCbt.qEnteredAt = Date.now();
+  attachCbtProctoringListeners();
+  clearInterval(_secCbt.timerHandle);
+  _secCbt.timerHandle = setInterval(() => {
+    if (_secCbt.submitted) return clearInterval(_secCbt.timerHandle);
+    _secCbt.timeLeft = Math.max(0, _secCbt.timeLeft - 1);
+    const tEl = document.getElementById('secCbtTimer');
+    if (tEl) tEl.textContent = fmtEduTime(_secCbt.timeLeft);
+    if (_secCbt.timeLeft <= 0) {
+      clearInterval(_secCbt.timerHandle);
+      finalizeSecureCbt('timeout_auto_submit');
+    }
+  }, 1000);
+  renderActiveSecureCbtScreen();
+}
+
+function recordSecureCbtQuestionTime() {
+  const now = Date.now();
+  const cur = _secCbt.responses[_secCbt.idx] || { answer: '', status: 'NOT_ANSWERED', time_ms: 0, changed: false };
+  cur.time_ms = (cur.time_ms || 0) + Math.max(200, now - (_secCbt.qEnteredAt || now));
+  _secCbt.responses[_secCbt.idx] = cur;
+  _secCbt.qEnteredAt = now;
+}
+
+function syncCbtHeartbeat() {
+  if (!_secCbt.token || _secCbt.submitted) return;
+  api('/api/testo/cbt/heartbeat', {
+    method: 'POST',
+    body: JSON.stringify({ session_token: _secCbt.token, responses: _secCbt.responses }),
+  }).catch(() => {});
+}
+
+async function handleCbtViolationEvent(type, detail) {
+  if (_secCbt.submitted || !_secCbt.token || !_secCbt.exam?.strict_cbt) return;
+  _secCbt.violations += 1;
+  const badge = document.getElementById('secCbtViolBadge');
+  if (badge) {
+    badge.textContent = `🚨 Violations: ${_secCbt.violations}/${_secCbt.maxViolations}`;
+    badge.className = 'badge amber';
+  }
+  const warnBox = document.getElementById('secCbtProctorBanner');
+  if (warnBox) {
+    warnBox.classList.remove('hidden');
+    warnBox.textContent = `⚠️ Proctoring Alert (${type}): Warning ${_secCbt.violations} of ${_secCbt.maxViolations}. Exceeding limit auto-submits exam!`;
+  }
+  const res = await api('/api/testo/cbt/violation', {
+    method: 'POST',
+    body: JSON.stringify({ session_token: _secCbt.token, violation_type: type, detail }),
+  }).catch(() => null);
+  if (res?.should_auto_submit || _secCbt.violations >= _secCbt.maxViolations) {
+    finalizeSecureCbt('violation_auto_submit');
+  }
+}
+
+function attachCbtProctoringListeners() {
+  if (_secCbt.proctorBound) return;
+  _secCbt.proctorBound = true;
+  window._secCbtVisHandler = () => {
+    if (document.hidden && !_secCbt.submitted) handleCbtViolationEvent('tab_switch', 'Document hidden');
+  };
+  window._secCbtBlurHandler = () => {
+    if (!_secCbt.submitted) handleCbtViolationEvent('window_blur', 'Lost focus');
+  };
+  window._secCbtKeyHandler = (e) => {
+    if (_secCbt.submitted) return;
+    if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'u', 'p', 's'].includes(String(e.key || '').toLowerCase())) {
+      e.preventDefault();
+      handleCbtViolationEvent('copy_shortcut_blocked', e.key);
+    } else if (e.key === 'F12' || e.key === 'PrintScreen') {
+      e.preventDefault();
+      handleCbtViolationEvent('restricted_key', e.key);
+    }
+  };
+  window._secCbtCtxHandler = (e) => { if (!_secCbt.submitted) e.preventDefault(); };
+  document.addEventListener('visibilitychange', window._secCbtVisHandler);
+  window.addEventListener('blur', window._secCbtBlurHandler);
+  document.addEventListener('keydown', window._secCbtKeyHandler, true);
+  document.addEventListener('contextmenu', window._secCbtCtxHandler, true);
+}
+
+function detachCbtProctoringListeners() {
+  if (!_secCbt.proctorBound) return;
+  _secCbt.proctorBound = false;
+  document.removeEventListener('visibilitychange', window._secCbtVisHandler);
+  window.removeEventListener('blur', window._secCbtBlurHandler);
+  document.removeEventListener('keydown', window._secCbtKeyHandler, true);
+  document.removeEventListener('contextmenu', window._secCbtCtxHandler, true);
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+}
+
+function renderActiveSecureCbtScreen() {
+  const body = document.getElementById('secureCbtBody');
+  const q = _secCbt.questions[_secCbt.idx];
+  const ex = _secCbt.exam || {};
+  if (!body || !q) return;
+
+  const isTa = _secCbt.lang === 'ta';
+  const curResp = _secCbt.responses[_secCbt.idx] || {};
+  if (curResp.status === 'NOT_VISITED') curResp.status = curResp.answer ? 'ANSWERED' : 'NOT_ANSWERED';
+  const opts = isTa && q.options_ta ? q.options_ta : (q.options || {});
+  const secs = Array.isArray(ex.sections) ? ex.sections : [];
+
+  const palButtons = _secCbt.questions.map((qq, i) => {
+    const st = _secCbt.responses[i]?.status || 'NOT_VISITED';
+    let bg = '#1e293b'; let brd = '1px solid #334155'; let dot = '';
+    if (st === 'ANSWERED') { bg = 'rgba(16,185,129,.28)'; brd = '1px solid #10b981'; }
+    else if (st === 'NOT_ANSWERED') { bg = 'rgba(244,63,94,.24)'; brd = '1px solid #f43f5e'; }
+    else if (st === 'REVIEW') { bg = 'rgba(168,85,247,.28)'; brd = '1px solid #a855f7'; }
+    else if (st === 'ANSWERED_REVIEW') { bg = 'rgba(168,85,247,.32)'; brd = '1px solid #10b981'; dot = '•'; }
+    if (i === _secCbt.idx) brd = '2px solid #fff';
+    return `<button type="button" onclick="recordSecureCbtQuestionTime();_secCbt.idx=${i};renderActiveSecureCbtScreen()" style="width:34px;height:34px;border-radius:8px;background:${bg};border:${brd};color:#fff;font-weight:800;font-size:12px;cursor:pointer;">${i + 1}${dot}</button>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="between" style="gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line);">
+      <div class="row" style="gap:6px;flex-wrap:wrap;">
+        <span class="badge ok">${esc(ex.exam_title)}</span>
+        <span class="badge amber" id="secCbtViolBadge">🛡️ Violations: ${_secCbt.violations}/${_secCbt.maxViolations}</span>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;">
+        <span class="badge info mono" style="font-size:13px;">⏳ <strong id="secCbtTimer">${fmtEduTime(_secCbt.timeLeft)}</strong></span>
+        <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="_secCbt.lang=_secCbt.lang==='ta'?'en':'ta';renderActiveSecureCbtScreen()">${isTa ? 'EN' : 'தமிழ்'}</button>
+        <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="document.getElementById('secCbtToolsBox').classList.toggle('hidden')">🧮 Calc / Rough</button>
+        <button type="button" class="btn btn-dark" style="background:#e11d48;color:#fff;padding:5px 11px;font-size:11.5px;" onclick="if(confirm('Submit CBT exam now?'))finalizeSecureCbt('user_submit')">Finish CBT</button>
+      </div>
+    </div>
+
+    <div id="secCbtProctorBanner" class="status-note status-err ${_secCbt.violations > 0 ? '' : 'hidden'}" style="margin:8px 0;">
+      ⚠️ Proctoring Alert: ${_secCbt.violations} / ${_secCbt.maxViolations} violations logged.
+    </div>
+
+    ${secs.length > 1 ? `<div class="row" style="gap:5px;flex-wrap:wrap;margin:8px 0;">${secs.map((sec) => `<button type="button" class="chip-btn" style="font-size:11px;" onclick="jumpSecureCbtSection(${JSON.stringify(sec)})">${esc(sec)}</button>`).join('')}</div>` : ''}
+
+    <div id="secCbtToolsBox" class="list-row hidden" style="cursor:default;margin:8px 0;background:#081020;">
+      <div class="row" style="gap:10px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:200px;">
+          <small class="sub">📝 Rough Sheet Pad</small>
+          <textarea rows="2" placeholder="Rough calculations..." oninput="_secCbt.scratchText=this.value" style="font-size:12px;">${esc(_secCbt.scratchText)}</textarea>
+        </div>
+        ${ex.allow_calculator ? `<div style="min-width:210px;"><small class="sub">🧮 Quick Calculator (Enter e.g. 24*15/100)</small><div class="row" style="gap:4px;"><input id="secCbtCalcInp" type="text" value="${esc(_secCbt.calcExpr)}" style="font-size:12px;" /><button type="button" class="chip-btn" onclick="evalSecCbtCalc()">=</button></div><div id="secCbtCalcOut" class="sub" style="margin-top:4px;color:#6ee7b7;"></div></div>` : ''}
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 240px;gap:14px;margin-top:10px;" class="cbt-active-grid">
+      <div>
+        <div class="between" style="margin-bottom:8px;">
+          <strong>Question ${_secCbt.idx + 1} of ${_secCbt.questions.length} · ${esc(q.section)}</strong>
+          <span class="sub">+${Number(ex.positive_mark || 1)} / -${Number(ex.negative_mark || 0)}</span>
+        </div>
+        <div class="list-row" style="cursor:default;padding:14px;margin-bottom:10px;">
+          <p style="margin:0;font-size:14.5px;font-weight:700;line-height:1.55;white-space:pre-line;">${esc(isTa && q.question_ta ? q.question_ta : q.question_en)}</p>
+        </div>
+        ${['A', 'B', 'C', 'D'].filter((k) => opts[k]).map((k) =>
+          `<button type="button" class="cbt-opt ${curResp.answer === k ? 'selected' : ''}" onclick="pickSecureCbtOpt('${k}')"><span class="key-badge">${k}</span><span>${esc(opts[k])}</span></button>`
+        ).join('')}
+        <div class="between" style="margin-top:12px;gap:6px;flex-wrap:wrap;">
+          <div class="row" style="gap:6px;">
+            <button type="button" class="chip-btn" onclick="markSecureCbtReview()">🚩 Mark for Review &amp; Next</button>
+            <button type="button" class="btn btn-soft" style="padding:6px 10px;" onclick="clearSecureCbtOpt()">Clear</button>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button type="button" class="btn btn-soft" ${_secCbt.idx === 0 ? 'disabled' : ''} onclick="recordSecureCbtQuestionTime();_secCbt.idx--;renderActiveSecureCbtScreen()">← Prev</button>
+            <button type="button" class="btn btn-wa" onclick="saveAndNextSecureCbt()">${_secCbt.idx + 1 < _secCbt.questions.length ? 'Save &amp; Next →' : '✅ Save &amp; Submit CBT'}</button>
+          </div>
+        </div>
+      </div>
+      <div class="list-row" style="cursor:default;padding:12px;">
+        <h4 style="margin:0 0 8px;">Question Palette</h4>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">${palButtons}</div>
+      </div>
+    </div>
+  `;
+}
+
+function jumpSecureCbtSection(sec) {
+  const i = _secCbt.questions.findIndex((q) => q.section === sec);
+  if (i >= 0) { recordSecureCbtQuestionTime(); _secCbt.idx = i; renderActiveSecureCbtScreen(); }
+}
+
+function evalSecCbtCalc() {
+  const inp = document.getElementById('secCbtCalcInp')?.value || '';
+  _secCbt.calcExpr = inp;
+  if (!/^[0-9+\-*/().\s%]+$/.test(inp)) {
+    document.getElementById('secCbtCalcOut').textContent = 'Invalid expression';
+    return;
+  }
+  try {
+    const val = Function(`"use strict"; return (${inp})`)();
+    document.getElementById('secCbtCalcOut').textContent = `= ${Number(val).toFixed(4).replace(/\.?0+$/, '')}`;
+  } catch { document.getElementById('secCbtCalcOut').textContent = 'Error'; }
+}
+
+function pickSecureCbtOpt(k) {
+  const cur = _secCbt.responses[_secCbt.idx] || { answer: '', status: 'NOT_ANSWERED', time_ms: 0, changed: false };
+  if (cur.answer && cur.answer !== k) cur.changed = true;
+  cur.answer = k;
+  cur.status = cur.status === 'REVIEW' || cur.status === 'ANSWERED_REVIEW' ? 'ANSWERED_REVIEW' : 'ANSWERED';
+  _secCbt.responses[_secCbt.idx] = cur;
+  renderActiveSecureCbtScreen();
+}
+
+function clearSecureCbtOpt() {
+  const cur = _secCbt.responses[_secCbt.idx] || {};
+  cur.answer = '';
+  cur.status = 'NOT_ANSWERED';
+  _secCbt.responses[_secCbt.idx] = cur;
+  renderActiveSecureCbtScreen();
+}
+
+function markSecureCbtReview() {
+  recordSecureCbtQuestionTime();
+  const cur = _secCbt.responses[_secCbt.idx] || {};
+  cur.status = cur.answer ? 'ANSWERED_REVIEW' : 'REVIEW';
+  _secCbt.responses[_secCbt.idx] = cur;
+  syncCbtHeartbeat();
+  if (_secCbt.idx + 1 < _secCbt.questions.length) _secCbt.idx++;
+  renderActiveSecureCbtScreen();
+}
+
+function saveAndNextSecureCbt() {
+  recordSecureCbtQuestionTime();
+  syncCbtHeartbeat();
+  if (_secCbt.idx + 1 < _secCbt.questions.length) {
+    _secCbt.idx++;
+    renderActiveSecureCbtScreen();
+  } else {
+    finalizeSecureCbt('user_submit');
+  }
+}
+
+async function finalizeSecureCbt(reason = 'user_submit') {
+  if (_secCbt.submitted) return;
+  _secCbt.submitted = true;
+  clearInterval(_secCbt.timerHandle);
+  recordSecureCbtQuestionTime();
+  detachCbtProctoringListeners();
+
+  const body = document.getElementById('secureCbtBody');
+  if (body) body.innerHTML = '<p class="sub">Computing server-verified scorecard &amp; solution analysis...</p>';
+  try {
+    const out = await api('/api/testo/cbt/submit', {
+      method: 'POST',
+      body: JSON.stringify({ session_token: _secCbt.token, responses: _secCbt.responses, reason }),
+    });
+    renderSecureCbtScorecard(out);
+    invalidateCache('/api/edu/');
+    if (STATE.phone) { loadEduDashboard(); loadExamHubSummary(); }
+  } catch (e) {
+    if (body) body.innerHTML = `<p class="sub">${esc(e.message)}</p><button class="btn btn-soft" onclick="closeSecureCbtModal()">Close</button>`;
+  }
+}
+
+function renderSecureCbtScorecard(out) {
+  const body = document.getElementById('secureCbtBody');
+  if (!body) return;
+  const s = out.score_summary || {};
+  const rev = out.review || [];
+  const ytVid = extractYoutubeVideoId(out.youtube_url || _secCbt.exam?.youtube_url || '');
+
+  body.innerHTML = `
+    <div class="between" style="gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px;">
+      <div>
+        <span class="badge ${s.proctor_status === 'verified_clean' ? 'ok' : 'amber'}">${s.proctor_status === 'verified_clean' ? '🛡️ Verified Clean CBT (0 Violations)' : `⚠️ Proctored Flag (${Number(s.violation_count || 0)} Violation)`}</span>
+        <h3 style="margin:6px 0 2px;">🏆 ${esc(s.exam_title || 'CBT Scorecard')}</h3>
+      </div>
+      <button type="button" class="btn btn-wa" onclick="closeSecureCbtModal()">Done &amp; Return</button>
+    </div>
+    <div class="goal-stat-row" style="margin:12px 0;">
+      <div class="goal-stat-pill"><small>Net Score</small><strong>${s.net_marks} / ${s.max_marks}</strong></div>
+      <div class="goal-stat-pill"><small>Accuracy</small><strong>${s.accuracy_pct}%</strong></div>
+      <div class="goal-stat-pill"><small>Correct / Wrong</small><strong>${s.correct_count}✅ / ${s.wrong_count}❌</strong></div>
+      <div class="goal-stat-pill"><small>Negative Lost</small><strong style="color:#fda4af;">-${s.negative_marks_deducted}</strong></div>
+    </div>
+    ${ytVid ? `<h4>🎥 Exam Discussion &amp; Solution Video</h4>${buildCleanYoutubePlayerMarkup(ytVid, 0, false)}` : ''}
+    <h4>📝 Solution &amp; Explanation Review</h4>
+    <div style="display:grid;gap:8px;margin-top:8px;">
+      ${rev.map((r) => `
+        <div class="list-row" style="cursor:default;border-color:${r.status === 'correct' ? 'rgba(16,185,129,.45)' : r.status === 'wrong' ? 'rgba(244,63,94,.45)' : 'var(--line)'};">
+          <div class="between" style="gap:6px;flex-wrap:wrap;">
+            <strong>Q${r.index + 1}. ${r.status === 'correct' ? '✅' : r.status === 'wrong' ? '❌' : '⏭️'} ${esc(r.question_en)}</strong>
+            <span class="badge ${r.status === 'correct' ? 'ok' : 'amber'}">Your: ${esc(r.picked_option || '-')} | Ans: ${esc(r.correct_option)}</span>
+          </div>
+          <p class="sub" style="margin:6px 0 0;font-size:12px;">${esc(r.explanation_en || '')}${r.book_source_ref ? ` · 📖 ${esc(r.book_source_ref)}` : ''}</p>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  if (ytVid) mountCleanEduYoutubePlayer(ytVid, 0).catch(() => {});
+}
+
+function closeSecureCbtModal() {
+  clearInterval(_secCbt.timerHandle);
+  _secCbt.submitted = true;
+  detachCbtProctoringListeners();
+  destroyEduYtPlayer();
+  closeModal('modalSecureCbt');
+}
+
 window.openTutOHourViewer = openTutOHourViewer;
 window.closeTutOHourModal = closeTutOHourModal;
 window.openAdminTelegramLink = openAdminTelegramLink;
@@ -2465,3 +3162,25 @@ window.aiGenerateSingleAdminHour = aiGenerateSingleAdminHour;
 window.aiGenerateMissingAdminHours = aiGenerateMissingAdminHours;
 window.resetAdminHourlyStudio = resetAdminHourlyStudio;
 window.shiftAdminDay = shiftAdminDay;
+window.switchAdminStudioSubTab = switchAdminStudioSubTab;
+window.setAdminDayPreset = setAdminDayPreset;
+window.openAdminTestoTelegramCommand = openAdminTestoTelegramCommand;
+window.triggerAdminTestoMissingAlertUi = triggerAdminTestoMissingAlertUi;
+window.loadAdminTestoStudio = loadAdminTestoStudio;
+window.aiGenerateAdminTestoHour = aiGenerateAdminTestoHour;
+window.saveAdminTestoHour = saveAdminTestoHour;
+window.previewAdminVideoUrl = previewAdminVideoUrl;
+window.shiftTestoStudentDay = shiftTestoStudentDay;
+window.loadTestoDailyCbtSchedule = loadTestoDailyCbtSchedule;
+window.launchSecureCbtBriefing = launchSecureCbtBriefing;
+window.beginActiveSecureCbt = beginActiveSecureCbt;
+window.recordSecureCbtQuestionTime = recordSecureCbtQuestionTime;
+window.renderActiveSecureCbtScreen = renderActiveSecureCbtScreen;
+window.jumpSecureCbtSection = jumpSecureCbtSection;
+window.evalSecCbtCalc = evalSecCbtCalc;
+window.pickSecureCbtOpt = pickSecureCbtOpt;
+window.clearSecureCbtOpt = clearSecureCbtOpt;
+window.markSecureCbtReview = markSecureCbtReview;
+window.saveAndNextSecureCbt = saveAndNextSecureCbt;
+window.finalizeSecureCbt = finalizeSecureCbt;
+window.closeSecureCbtModal = closeSecureCbtModal;

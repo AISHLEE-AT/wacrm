@@ -1,7 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supro_flutter/features/teacho/widgets/edu_youtube_player_sheet.dart';
+import 'package:supro_flutter/features/testo/widgets/testo_cbt_modals.dart';
 
 void main() {
+  group('evaluateCbtCalculatorExpression', () {
+    test('evaluates arithmetic expressions safely', () {
+      expect(evaluateCbtCalculatorExpression('(120 * 4) / 3'), equals(160));
+      expect(evaluateCbtCalculatorExpression('25 + 15 * 2 - 5'), equals(50));
+      expect(evaluateCbtCalculatorExpression('10 / 0'), isNull);
+      expect(evaluateCbtCalculatorExpression('alert(1)'), isNull);
+    });
+  });
+
   group('extractEduYouTubeVideoId', () {
     test('extracts ID from youtu.be share link with si tracking param', () {
       expect(

@@ -12,6 +12,7 @@ const dealoRoutes = require('./routes/dealo');
 const rentoRoutes = require('./routes/rento');
 const groupoRoutes = require('./routes/groupo');
 const teachoRoutes = require('./routes/teacho');
+const testoRoutes = require('./routes/testo');
 const agroRoutes = require('./routes/agro');
 const gameoRoutes = require('./routes/gameo');
 const siaRoutes = require('./routes/sia');
@@ -157,6 +158,7 @@ app.use('/api/dealo', dealoRoutes);
 app.use('/api/rento', rentoRoutes);
 app.use('/api/groupo', groupoRoutes);
 app.use('/api/tuto', teachoRoutes);
+app.use('/api/testo', testoRoutes);
 
 // Legacy backward-compatibility alias for QBank search (/api/qbank/search)
 app.use('/api/qbank', teachoRoutes);

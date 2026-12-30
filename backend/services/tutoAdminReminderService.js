@@ -15,6 +15,7 @@ function ensureAdminReminderSchema() {
         CREATE TABLE IF NOT EXISTS public.tuto_admin_tg_sessions (
           chat_id VARCHAR(64) PRIMARY KEY,
           admin_phone VARCHAR(20),
+          target_app VARCHAR(16) NOT NULL DEFAULT 'tuto',
           track_key VARCHAR(40) NOT NULL DEFAULT 'class_10',
           school_board VARCHAR(24) NOT NULL DEFAULT 'TNSB',
           course_id VARCHAR(64) NOT NULL DEFAULT 'tnsb-ta-10',
@@ -22,6 +23,8 @@ function ensureAdminReminderSchema() {
           hour_index INTEGER NOT NULL DEFAULT 1,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        ALTER TABLE IF EXISTS public.tuto_admin_tg_sessions
+          ADD COLUMN IF NOT EXISTS target_app VARCHAR(16) NOT NULL DEFAULT 'tuto';
 
         CREATE TABLE IF NOT EXISTS public.tuto_admin_telegram_alerts (
           id SERIAL PRIMARY KEY,
@@ -284,18 +287,28 @@ async function findCoursesMissingNextDayVideos({ maxCourses = 20, lookbackDays =
   return missingCourses;
 }
 
-async function setAdminTgSession({ chatId, adminPhone = '', trackKey = 'class_10', board = 'TNSB', dayNumber = 1, hourIndex = 1 }) {
+async function setAdminTgSession({
+  chatId,
+  adminPhone = '',
+  targetApp = 'tuto',
+  trackKey = 'class_10',
+  board = 'TNSB',
+  dayNumber = 1,
+  hourIndex = 1,
+}) {
   await ensureAdminReminderSchema();
   const { track, normBoard, writeKey } = resolvePlanStorageKeys({ trackInput: trackKey, board });
   const cleanDay = Math.max(1, Math.min(365, parseInt(dayNumber, 10) || 1));
   const cleanHour = Math.max(1, Math.min(8, parseInt(hourIndex, 10) || 1));
+  const cleanTarget = String(targetApp || 'tuto').toLowerCase() === 'testo' ? 'testo' : 'tuto';
 
   const res = await pool.query(
     `INSERT INTO public.tuto_admin_tg_sessions (
-       chat_id, admin_phone, track_key, school_board, course_id, day_number, hour_index, updated_at
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+       chat_id, admin_phone, target_app, track_key, school_board, course_id, day_number, hour_index, updated_at
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
      ON CONFLICT (chat_id) DO UPDATE SET
        admin_phone = COALESCE(NULLIF(EXCLUDED.admin_phone, ''), tuto_admin_tg_sessions.admin_phone),
+       target_app = EXCLUDED.target_app,
        track_key = EXCLUDED.track_key,
        school_board = EXCLUDED.school_board,
        course_id = EXCLUDED.course_id,
@@ -303,7 +316,7 @@ async function setAdminTgSession({ chatId, adminPhone = '', trackKey = 'class_10
        hour_index = EXCLUDED.hour_index,
        updated_at = NOW()
      RETURNING *`,
-    [String(chatId), String(adminPhone || ''), track.key, normBoard, writeKey, cleanDay, cleanHour]
+    [String(chatId), String(adminPhone || ''), cleanTarget, track.key, normBoard, writeKey, cleanDay, cleanHour]
   );
   return res.rows[0];
 }
@@ -511,6 +524,59 @@ async function applyAdminTelegramYouTubeLinks({ chatId, adminPhone = '', text = 
     return { handled: false, needsCourseSelection: true, video: parsed.singleVideo };
   }
 
+  if (String(session.target_app || 'tuto') === 'testo') {
+    const { getTestoDaySchedule, saveAdminTestoHourExam } = require('./testoCbtService');
+    const sched = await getTestoDaySchedule({
+      trackInput: session.track_key,
+      board: session.school_board,
+      dayNumber: session.day_number,
+    });
+    const appliedHours = [];
+    for (const item of parsed.items) {
+      const existingSlot = (sched.slots || []).find((s) => Number(s.hour_number) === Number(item.hourIndex));
+      await saveAdminTestoHourExam({
+        trackInput: session.track_key,
+        board: session.school_board,
+        dayNumber: session.day_number,
+        hourNumber: item.hourIndex,
+        examTitle: item.title || existingSlot?.exam_title,
+        examTitleTa: existingSlot?.exam_title_ta || item.title,
+        subject: existingSlot?.subject || 'General',
+        syllabusScope: existingSlot?.syllabus_scope || '',
+        youtubeUrl: item.canonicalUrl,
+        questions: existingSlot?.questions || [],
+        updatedBy: `telegram:${adminPhone || adminMatch.phone || chatId}`,
+      });
+      appliedHours.push(item.hourIndex);
+    }
+    const refreshed = await getTestoDaySchedule({
+      trackInput: session.track_key,
+      board: session.school_board,
+      dayNumber: session.day_number,
+    });
+    const nextMissing = (refreshed.slots || []).find(
+      (s) => !extractYouTubeVideoId(s.youtube_url || '') && Number(s.hour_number) > appliedHours[appliedHours.length - 1]
+    ) || (refreshed.slots || []).find((s) => !extractYouTubeVideoId(s.youtube_url || ''));
+    const nextHour = nextMissing ? Number(nextMissing.hour_number) : Math.min(8, appliedHours[appliedHours.length - 1] + 1);
+    const updatedSession = await setAdminTgSession({
+      chatId,
+      adminPhone: adminPhone || adminMatch.phone,
+      targetApp: 'testo',
+      trackKey: session.track_key,
+      board: session.school_board,
+      dayNumber: session.day_number,
+      hourIndex: nextHour,
+    });
+    return {
+      handled: true,
+      targetApp: 'testo',
+      appliedHours,
+      trackLabel: refreshed.track?.label || session.track_key,
+      session: updatedSession,
+      slots: refreshed.slots || [],
+    };
+  }
+
   const mergedPlan = await buildMergedHourlySlots({
     trackInput: session.track_key,
     board: session.school_board,
@@ -577,6 +643,143 @@ async function applyAdminTelegramYouTubeLinks({ chatId, adminPhone = '', text = 
   };
 }
 
+function buildMissingTestoTelegramCard(missingList = [], istDate = getTodayIstDateStr()) {
+  const lines = [
+    `📝 <b>AISOLOGY TestO Admin — Next-Day CBT Exam Alert</b>`,
+    `📅 <b>Alert Date:</b> ${escapeTgHtml(istDate)} (Tomorrow's Unlock CBT Prep)`,
+    ``,
+  ];
+  const keyboardRows = [];
+  for (const item of missingList.slice(0, 6)) {
+    const qNeed = item.unconfiguredHours?.length ? `CBT Qs: ${item.unconfiguredHours.slice(0, 4).map((h) => `H${h}`).join(',')}` : 'CBTs ready';
+    const vNeed = item.missingVideoHours?.length ? `Videos: ${item.missingVideoHours.slice(0, 4).map((h) => `H${h}`).join(',')}` : 'Videos ready';
+    lines.push(`🎓 <b>${escapeTgHtml(item.trackLabel)}</b> (${escapeTgHtml(item.board)}) · <b>Day ${item.dayNumber}</b> · ${item.learnerCount} learner(s)`);
+    lines.push(`   ⏳ ${qNeed} · ${vNeed}`);
+    keyboardRows.push([
+      {
+        text: `📝 Setup TestO ${String(item.trackLabel || '').slice(0, 14)} D${item.dayNumber}·H${item.firstMissingHour}`,
+        callback_data: `tadm_p:${item.trackKey}:${item.board}:${item.dayNumber}:${item.firstMissingHour}`.slice(0, 64),
+      },
+    ]);
+  }
+  lines.push(``);
+  lines.push(`Tap any course button below to generate CBT exams via Gemini AI or attach a YouTube Solution Video link.`);
+  keyboardRows.push([{ text: '🔄 Refresh Missing TestO Exams', callback_data: 'tadm_check' }]);
+  return { text: lines.join('\n'), replyMarkup: { inline_keyboard: keyboardRows } };
+}
+
+function buildAdminTestoSlotPromptMessage({ session, trackLabel, slots }) {
+  const lines = [
+    `📝 <b>TestO CBT Studio: ${escapeTgHtml(trackLabel)} (${escapeTgHtml(session.school_board)}) · Day ${session.day_number}</b>`,
+    `👉 <b>Selected Hour: H${session.hour_index}/8</b>`,
+    ``,
+    ...slots.map((s) => {
+      const hr = Number(s.hour_number);
+      const qIcon = s.has_custom_questions ? '✅' : '⬜';
+      const vIcon = extractYouTubeVideoId(s.youtube_url || '') ? '🎥' : '▫';
+      const active = hr === Number(session.hour_index) ? '👉 ' : '';
+      return `${active}${qIcon}${vIcon} <b>H${hr}</b>: ${escapeTgHtml(String(s.exam_title || s.subject || 'CBT').slice(0, 34))}`;
+    }),
+    ``,
+    `📎 <b>Paste any YouTube Solution Video URL</b> to attach an exam explanation video to <b>Hour ${session.hour_index}</b>, or tap <b>✨ AI Create CBT Exam</b> below!`,
+  ];
+  const row1 = [1, 2, 3, 4].map((h) => ({
+    text: `${h === Number(session.hour_index) ? '👉 ' : ''}H${h}`,
+    callback_data: `tadm_h:${session.track_key}:${session.school_board}:${session.day_number}:${h}`.slice(0, 64),
+  }));
+  const row2 = [5, 6, 7, 8].map((h) => ({
+    text: `${h === Number(session.hour_index) ? '👉 ' : ''}H${h}`,
+    callback_data: `tadm_h:${session.track_key}:${session.school_board}:${session.day_number}:${h}`.slice(0, 64),
+  }));
+  const aiRow = [
+    {
+      text: `✨ AI Create H${session.hour_index} CBT Qs (Gemini)`,
+      callback_data: `tadm_ai:${session.track_key}:${session.school_board}:${session.day_number}:${session.hour_index}`.slice(0, 64),
+    },
+  ];
+  return {
+    text: lines.join('\n'),
+    replyMarkup: {
+      inline_keyboard: [aiRow, row1, row2, [{ text: '📋 All Missing TestO Exams', callback_data: 'tadm_check' }]],
+    },
+  };
+}
+
+async function sendOneDayBeforeTestoAlerts({
+  dryRun = false,
+  force = false,
+  targetChatId = null,
+  respectActiveWindow = false,
+} = {}) {
+  await ensureAdminReminderSchema();
+  if (respectActiveWindow && !force) {
+    const istHr = getIstHourNumber();
+    if (istHr < 8 || istHr > 21) {
+      return { ok: true, skipped: 'outside_ist_window', istHour: istHr, alertedCount: 0, courses: [] };
+    }
+  }
+  const { findCoursesMissingNextDayTestoExams } = require('./testoCbtService');
+  const missingCourses = await findCoursesMissingNextDayTestoExams();
+  if (missingCourses.length === 0) {
+    return { ok: true, missingCount: 0, alertedCount: 0, courses: [] };
+  }
+  let recipients = await getAdminTelegramRecipients();
+  if (targetChatId) {
+    const explicit = String(targetChatId).trim();
+    recipients = recipients.filter((r) => r.chatId === explicit);
+    if (!recipients.length) recipients = [{ chatId: explicit, phone: 'admin', fullName: 'Admin' }];
+  }
+  if (!recipients.length) {
+    return { ok: false, error: 'No admin Telegram chat linked or configured in TELEGRAM_CHAT_ID', courses: missingCourses };
+  }
+  if (dryRun) {
+    return { ok: true, dryRun: true, recipientCount: recipients.length, courses: missingCourses, alertedCount: 0 };
+  }
+  const { sendTelegramMessage } = require('./telegramBotService');
+  const istDate = getTodayIstDateStr();
+  let alertedCount = 0;
+
+  for (const admin of recipients) {
+    const toSend = [];
+    for (const c of missingCourses) {
+      const dedupId = `testo::${c.courseId}`.slice(0, 64);
+      if (!force) {
+        const ex = await pool.query(
+          `SELECT id FROM public.tuto_admin_telegram_alerts
+           WHERE admin_chat_id = $1 AND alert_date = $2::date AND course_id = $3 AND day_number = $4 LIMIT 1`,
+          [admin.chatId, istDate, dedupId, c.dayNumber]
+        );
+        if (ex.rows.length > 0) continue;
+      }
+      toSend.push({ ...c, dedupId });
+    }
+    if (!toSend.length) continue;
+
+    const card = buildMissingTestoTelegramCard(toSend, istDate);
+    const sent = await sendTelegramMessage(admin.chatId, card.text, {
+      parse_mode: 'HTML',
+      reply_markup: card.replyMarkup,
+    });
+    if (sent?.ok) {
+      alertedCount += 1;
+      for (const c of toSend) {
+        await pool
+          .query(
+            `INSERT INTO public.tuto_admin_telegram_alerts (
+               admin_chat_id, alert_date, course_id, track_key, school_board, day_number, missing_hours, sent_at
+             ) VALUES ($1, $2::date, $3, $4, $5, $6, $7::jsonb, NOW())
+             ON CONFLICT (admin_chat_id, alert_date, course_id, day_number) DO UPDATE SET
+               missing_hours = EXCLUDED.missing_hours,
+               sent_at = NOW()`,
+            [admin.chatId, istDate, c.dedupId, c.trackKey, c.board, c.dayNumber, JSON.stringify(c.unconfiguredHours || [])]
+          )
+          .catch(() => {});
+      }
+    }
+  }
+  return { ok: true, istDate, recipientCount: recipients.length, alertedCount, courses: missingCourses };
+}
+
 module.exports = {
   ensureAdminReminderSchema,
   extractYouTubeVideoId,
@@ -589,7 +792,10 @@ module.exports = {
   clearAdminTgSession,
   buildMissingVideosTelegramCard,
   buildAdminSlotPromptMessage,
+  buildMissingTestoTelegramCard,
+  buildAdminTestoSlotPromptMessage,
   sendOneDayBeforeMissingVideoAlerts,
+  sendOneDayBeforeTestoAlerts,
   applyAdminTelegramYouTubeLinks,
   clearAllTutoReadCaches,
 };

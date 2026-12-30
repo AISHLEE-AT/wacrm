@@ -61,6 +61,7 @@ ALTER TABLE IF EXISTS public.tuto_course_day_plans
 CREATE TABLE IF NOT EXISTS public.tuto_admin_tg_sessions (
   chat_id VARCHAR(64) PRIMARY KEY,
   admin_phone VARCHAR(20),
+  target_app VARCHAR(16) NOT NULL DEFAULT 'tuto',
   track_key VARCHAR(40) NOT NULL DEFAULT 'class_10',
   school_board VARCHAR(24) NOT NULL DEFAULT 'TNSB',
   course_id VARCHAR(64) NOT NULL DEFAULT 'tnsb-ta-10',
@@ -68,6 +69,9 @@ CREATE TABLE IF NOT EXISTS public.tuto_admin_tg_sessions (
   hour_index INTEGER NOT NULL DEFAULT 1,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE IF EXISTS public.tuto_admin_tg_sessions
+  ADD COLUMN IF NOT EXISTS target_app VARCHAR(16) NOT NULL DEFAULT 'tuto';
 
 CREATE TABLE IF NOT EXISTS public.tuto_admin_telegram_alerts (
   id SERIAL PRIMARY KEY,
@@ -81,4 +85,72 @@ CREATE TABLE IF NOT EXISTS public.tuto_admin_telegram_alerts (
   sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (admin_chat_id, alert_date, course_id, day_number)
 );
+
+CREATE TABLE IF NOT EXISTS public.testo_course_day_exams (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  course_id VARCHAR(64) NOT NULL,
+  track_key VARCHAR(40) NOT NULL DEFAULT 'class_10',
+  school_board VARCHAR(24) NOT NULL DEFAULT 'ALL',
+  day_number INTEGER NOT NULL,
+  hour_number INTEGER NOT NULL DEFAULT 1,
+  exam_title VARCHAR(180) NOT NULL DEFAULT 'Day CBT Practice',
+  exam_title_ta VARCHAR(180) DEFAULT '',
+  subject VARCHAR(64) NOT NULL DEFAULT 'General',
+  syllabus_scope TEXT DEFAULT '',
+  exam_pattern VARCHAR(48) NOT NULL DEFAULT 'Standard CBT',
+  duration_minutes INTEGER NOT NULL DEFAULT 20,
+  positive_mark NUMERIC(5, 2) NOT NULL DEFAULT 1.0,
+  negative_mark NUMERIC(5, 2) NOT NULL DEFAULT 0.0,
+  passing_pct INTEGER NOT NULL DEFAULT 40,
+  strict_cbt BOOLEAN NOT NULL DEFAULT TRUE,
+  max_violations INTEGER NOT NULL DEFAULT 3,
+  shuffle_questions BOOLEAN NOT NULL DEFAULT TRUE,
+  shuffle_options BOOLEAN NOT NULL DEFAULT TRUE,
+  allow_calculator BOOLEAN NOT NULL DEFAULT FALSE,
+  youtube_url TEXT DEFAULT '',
+  notes_url TEXT DEFAULT '',
+  questions JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ai_generated BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_by VARCHAR(64) DEFAULT 'admin',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (course_id, day_number, hour_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_testo_day_exams_lookup
+  ON public.testo_course_day_exams (course_id, day_number, hour_number);
+
+CREATE TABLE IF NOT EXISTS public.testo_cbt_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_token VARCHAR(96) UNIQUE NOT NULL,
+  user_phone VARCHAR(20) NOT NULL DEFAULT 'guest',
+  learner_key VARCHAR(32) NOT NULL DEFAULT 'primary',
+  user_name VARCHAR(120) NOT NULL DEFAULT 'AISOLOGY Scholar',
+  course_id VARCHAR(64) NOT NULL DEFAULT 'school-std-10',
+  track_key VARCHAR(40) NOT NULL DEFAULT 'class_10',
+  school_board VARCHAR(24) NOT NULL DEFAULT 'TNSB',
+  day_number INTEGER NOT NULL DEFAULT 1,
+  hour_number INTEGER NOT NULL DEFAULT 1,
+  exam_title VARCHAR(180) NOT NULL DEFAULT 'AISOLOGY CBT Assessment',
+  strict_cbt BOOLEAN NOT NULL DEFAULT TRUE,
+  max_violations INTEGER NOT NULL DEFAULT 3,
+  duration_seconds INTEGER NOT NULL DEFAULT 1200,
+  positive_mark NUMERIC(5, 2) NOT NULL DEFAULT 1.0,
+  negative_mark NUMERIC(5, 2) NOT NULL DEFAULT 0.0,
+  passing_pct INTEGER NOT NULL DEFAULT 40,
+  allow_calculator BOOLEAN NOT NULL DEFAULT FALSE,
+  youtube_url TEXT DEFAULT '',
+  question_snapshot JSONB NOT NULL DEFAULT '[]'::jsonb,
+  responses JSONB NOT NULL DEFAULT '{}'::jsonb,
+  violation_log JSONB NOT NULL DEFAULT '[]'::jsonb,
+  violation_count INTEGER NOT NULL DEFAULT 0,
+  status VARCHAR(32) NOT NULL DEFAULT 'in_progress',
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '20 minutes',
+  submitted_at TIMESTAMPTZ,
+  score_summary JSONB NOT NULL DEFAULT '{}'::jsonb
+);
+
+CREATE INDEX IF NOT EXISTS idx_testo_cbt_sessions_phone
+  ON public.testo_cbt_sessions (user_phone, started_at DESC);
+
 

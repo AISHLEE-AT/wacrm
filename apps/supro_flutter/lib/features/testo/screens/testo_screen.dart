@@ -1,11 +1,13 @@
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:convert';
 import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/env.dart';
 import '../../teacho/screens/teacho_player_sheet.dart';
+import '../../teacho/widgets/edu_youtube_player_sheet.dart';
+import '../widgets/testo_cbt_modals.dart';
 
 class TestoScreen extends StatefulWidget {
   const TestoScreen({super.key});
@@ -14,7 +16,7 @@ class TestoScreen extends StatefulWidget {
   State<TestoScreen> createState() => _TestoScreenState();
 }
 
-class _TestoScreenState extends State<TestoScreen> {
+class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
   // 'hub' | 'exam' | 'result'
   String viewMode = 'hub';
 
@@ -353,12 +355,33 @@ class _TestoScreenState extends State<TestoScreen> {
     }
   ];
 
+  // Course-Wise 365x8 Secure CBT Schedule State
+  String _cbtTrack = 'class_10';
+  String _cbtBoard = 'TNSB';
+  int _cbtDay = 1;
+  bool _loadingSchedule = true;
+  List<Map<String, dynamic>> _cbtScheduleSlots = [];
+  List<Map<String, dynamic>> _cbtCatalog = [];
+  Map<String, dynamic> _cbtPattern = {};
+  int _hubSubTab = 0; // 0 = 365x8 Secure CBT | 1 = Mock Tests | 2 = Syllabus 10-Q
+
+  // Server-Authoritative Secure CBT Session State
+  String _secureSessionToken = '';
+  Map<String, dynamic>? _secureExamMeta;
+  bool _isStrictSecureCbt = false;
+  bool _cbtTamilLang = false;
+  int _violationCount = 0;
+  int _maxViolations = 3;
+  bool _isSubmittingSecure = false;
+  String _scratchText = '';
+  Map<String, dynamic>? _secureResultPayload;
+
   // Exam State
   dynamic activeTest;
   List<dynamic> questions = [];
   int currentIdx = 0;
   Map<int, String> answers = {};
-  Map<int, String> qStatus = {}; // 'NOT_VISITED' | 'NOT_ANSWERED' | 'ANSWERED' | 'REVIEW'
+  Map<int, String> qStatus = {}; // 'NOT_VISITED' | 'NOT_ANSWERED' | 'ANSWERED' | 'REVIEW' | 'ANSWERED_REVIEW'
   final Map<int, int> _qTimesMs = {};
   final Map<int, bool> _changedFlags = {};
   int _qEnteredAtMs = 0;
@@ -373,7 +396,9 @@ class _TestoScreenState extends State<TestoScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadLocalStats();
+    _loadCourseCbtSchedule();
     _fetchTests();
   }
 
@@ -383,13 +408,242 @@ class _TestoScreenState extends State<TestoScreen> {
     setState(() {
       _streakDays = prefs.getInt('supro_testo_streak') ?? 1;
       _coinBalance = prefs.getInt('supro_testo_coins') ?? 50;
+      _cbtTrack = prefs.getString('supro_edu_track') ?? 'class_10';
+      _cbtBoard = prefs.getString('supro_edu_board') ?? 'TNSB';
+      _cbtTamilLang = prefs.getString('supro_lang') == 'ta';
     });
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (viewMode == 'exam' &&
+        _isStrictSecureCbt &&
+        (state == AppLifecycleState.paused || state == AppLifecycleState.inactive)) {
+      _reportMobileProctorViolation('app_backgrounded', state.name);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     examTimer?.cancel();
     super.dispose();
+  }
+
+  String get _apiBase => AppEnv.apiUrl.isNotEmpty ? AppEnv.apiUrl : 'https://api.aisology.win';
+
+  Future<void> _loadCourseCbtSchedule() async {
+    setState(() => _loadingSchedule = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final track = prefs.getString('supro_edu_track') ?? _cbtTrack;
+      final board = prefs.getString('supro_edu_board') ?? _cbtBoard;
+      final uri = Uri.parse(
+        '$_apiBase/api/testo/schedule?track=${Uri.encodeComponent(track)}&board=${Uri.encodeComponent(board)}&day=$_cbtDay',
+      );
+      final res = await http.get(uri).timeout(const Duration(seconds: 7));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        if (!mounted) return;
+        setState(() {
+          _cbtTrack = data['track']?['key']?.toString() ?? track;
+          _cbtBoard = data['board']?.toString() ?? board;
+          _cbtPattern = (data['pattern'] as Map?)?.cast<String, dynamic>() ?? {};
+          _cbtScheduleSlots = ((data['slots'] as List?) ?? [])
+              .map((e) => Map<String, dynamic>.from(e as Map))
+              .toList();
+          if (data['catalog'] is List) {
+            _cbtCatalog = (data['catalog'] as List)
+                .map((e) => Map<String, dynamic>.from(e as Map))
+                .toList();
+          }
+          _loadingSchedule = false;
+        });
+        return;
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _loadingSchedule = false);
+  }
+
+  Future<void> _launchSecureServerCbt(int day, int hour, String subject) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final phone = prefs.getString('user_phone') ?? '';
+      final name = prefs.getString('user_name') ?? 'AISOLOGY Scholar';
+      final res = await http
+          .post(
+            Uri.parse('$_apiBase/api/testo/cbt/start'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'phone': phone,
+              'userName': name,
+              'track': _cbtTrack,
+              'board': _cbtBoard,
+              'dayNumber': day,
+              'hourNumber': hour,
+              'subject': subject,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (res.statusCode != 200) {
+        throw Exception('Server CBT start returned ${res.statusCode}');
+      }
+      final payload = jsonDecode(res.body) as Map<String, dynamic>;
+      final examMeta = Map<String, dynamic>.from(payload['exam'] as Map);
+      final qList = ((payload['questions'] as List?) ?? [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      if (!mounted || qList.isEmpty) return;
+
+      final agreed = await TestoCbtDeclarationSheet.show(
+        context,
+        examMeta: examMeta,
+        onWatchPreExamVideo: (examMeta['youtube_url'] ?? '').toString().trim().isNotEmpty
+            ? () {
+                EduYoutubePlayerSheet.show(
+                  context,
+                  videoUrlOrId: examMeta['youtube_url'].toString(),
+                  title: (examMeta['exam_title'] ?? 'Exam Briefing').toString(),
+                  subject: subject,
+                  hourNumber: hour,
+                  dayNumber: day,
+                );
+              }
+            : null,
+      );
+      if (!agreed || !mounted) return;
+
+      final initialStatus = <int, String>{};
+      for (int i = 0; i < qList.length; i++) {
+        initialStatus[i] = i == 0 ? 'NOT_ANSWERED' : 'NOT_VISITED';
+      }
+
+      setState(() {
+        _secureSessionToken = payload['session_token']?.toString() ?? '';
+        _secureExamMeta = examMeta;
+        _isStrictSecureCbt = examMeta['strict_cbt'] == true;
+        _violationCount = 0;
+        _maxViolations = int.tryParse('${examMeta['max_violations'] ?? 3}') ?? 3;
+        _isSubmittingSecure = false;
+        _secureResultPayload = null;
+        activeTest = {'displayTitle': examMeta['exam_title'], 'subject': subject};
+        questions = qList;
+        currentIdx = 0;
+        answers = {};
+        _qTimesMs.clear();
+        _changedFlags.clear();
+        _qEnteredAtMs = DateTime.now().millisecondsSinceEpoch;
+        qStatus = initialStatus;
+        timeLeft = int.tryParse('${examMeta['duration_seconds'] ?? 1200}') ?? 1200;
+        viewMode = 'exam';
+      });
+
+      examTimer?.cancel();
+      examTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (timeLeft <= 1) {
+          timer.cancel();
+          _submitSecureExam(reason: 'timeout_auto_submit');
+        } else if (mounted) {
+          setState(() => timeLeft--);
+        }
+      });
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Could not start CBT: $e')));
+    }
+  }
+
+  Future<void> _reportMobileProctorViolation(String type, String detail) async {
+    if (_secureSessionToken.isEmpty || _isSubmittingSecure) return;
+    setState(() => _violationCount++);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFFE11D48),
+          content: Text('🚨 Proctoring Violation $_violationCount/$_maxViolations logged ($type)!'),
+        ),
+      );
+    }
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$_apiBase/api/testo/cbt/violation'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'session_token': _secureSessionToken,
+              'violation_type': type,
+              'detail': detail,
+            }),
+          )
+          .timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        if (data['should_auto_submit'] == true || _violationCount >= _maxViolations) {
+          await _submitSecureExam(reason: 'violation_auto_submit');
+          return;
+        }
+      }
+    } catch (_) {}
+    if (_violationCount >= _maxViolations) {
+      await _submitSecureExam(reason: 'violation_auto_submit');
+    }
+  }
+
+  Map<String, dynamic> _buildResponsesPayload() {
+    final out = <String, dynamic>{};
+    for (int i = 0; i < questions.length; i++) {
+      out['$i'] = {
+        'answer': answers[i] ?? '',
+        'status': qStatus[i] ?? 'NOT_VISITED',
+        'time_ms': _qTimesMs[i] ?? 12000,
+        'changed': _changedFlags[i] ?? false,
+      };
+    }
+    return out;
+  }
+
+  Future<void> _submitSecureExam({String reason = 'user_submit'}) async {
+    if (_isSubmittingSecure) return;
+    _isSubmittingSecure = true;
+    _recordCurrentQuestionTime();
+    examTimer?.cancel();
+
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$_apiBase/api/testo/cbt/submit'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'session_token': _secureSessionToken,
+              'responses': _buildResponsesPayload(),
+              'reason': reason,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final summary = (data['score_summary'] as Map?)?.cast<String, dynamic>() ?? {};
+      final revList = (data['review'] as List?) ?? [];
+
+      if (mounted) {
+        setState(() {
+          _secureResultPayload = data;
+          score = (num.tryParse('${summary['correct_count'] ?? 0}') ?? 0).toInt();
+          questions = revList;
+          _streakDays += 1;
+          _coinBalance += 20 + (score * 5);
+          viewMode = 'result';
+        });
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('supro_testo_streak', _streakDays);
+      await prefs.setInt('supro_testo_coins', _coinBalance);
+    } catch (e) {
+      _isSubmittingSecure = false;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Submit failed: $e')));
+      }
+    }
   }
 
   Future<void> _fetchTests() async {
@@ -476,6 +730,11 @@ class _TestoScreenState extends State<TestoScreen> {
     }
 
     setState(() {
+      _secureSessionToken = '';
+      _secureExamMeta = null;
+      _isStrictSecureCbt = false;
+      _violationCount = 0;
+      _secureResultPayload = null;
       activeTest = test;
       questions = qs;
       currentIdx = 0;
@@ -510,6 +769,10 @@ class _TestoScreenState extends State<TestoScreen> {
   }
 
   void _submitExam() async {
+    if (_secureSessionToken.isNotEmpty) {
+      await _submitSecureExam(reason: 'user_submit');
+      return;
+    }
     _recordCurrentQuestionTime();
     examTimer?.cancel();
     int calculatedScore = 0;
@@ -598,178 +861,241 @@ class _TestoScreenState extends State<TestoScreen> {
   // --- CBT EXAM UI ---
   Widget _buildExamScreen() {
     final currentQ = questions[currentIdx];
-    List<String> options = [];
-    if (currentQ['options'] is List) {
-      options = (currentQ['options'] as List).map((e) => e.toString()).toList();
-    } else if (currentQ['options'] is Map) {
-      options = (currentQ['options'] as Map).entries.map((e) => '${e.key}) ${e.value}').toList();
-    }
-    final questionText = (currentQ['question'] ?? currentQ['question_text'] ?? 'No question text').toString();
+    final isSecure = _secureSessionToken.isNotEmpty;
+    final optionKeys = <String>[];
+    final optionLabels = <String>[];
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF0A0F1E),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF1E293B),
-        leading: IconButton(
-          icon: const Icon(LucideIcons.arrowLeft, color: Colors.white),
-          onPressed: () {
-            showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                backgroundColor: const Color(0xFF1E293B),
-                title: const Text('Exit Exam?', style: TextStyle(color: Colors.white)),
-                content: const Text('Your current progress will be lost.', style: TextStyle(color: Color(0xFF94A3B8))),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel', style: TextStyle(color: Colors.white70))),
+    if (isSecure) {
+      final rawOpts = (_cbtTamilLang && currentQ['options_ta'] is Map)
+          ? (currentQ['options_ta'] as Map)
+          : (currentQ['options'] is Map ? currentQ['options'] as Map : {});
+      for (final k in ['A', 'B', 'C', 'D']) {
+        if (rawOpts[k] != null && rawOpts[k].toString().trim().isNotEmpty) {
+          optionKeys.add(k);
+          optionLabels.add(rawOpts[k].toString());
+        }
+      }
+    } else if (currentQ['options'] is List) {
+      for (final e in (currentQ['options'] as List)) {
+        optionKeys.add(e.toString());
+        optionLabels.add(e.toString());
+      }
+    } else if (currentQ['options'] is Map) {
+      (currentQ['options'] as Map).forEach((k, v) {
+        optionKeys.add(k.toString());
+        optionLabels.add('$k) $v');
+      });
+    }
+
+    final questionText = isSecure
+        ? ((_cbtTamilLang && (currentQ['question_ta'] ?? '').toString().isNotEmpty)
+            ? currentQ['question_ta'].toString()
+            : (currentQ['question_en'] ?? 'Question').toString())
+        : (currentQ['question'] ?? currentQ['question_text'] ?? 'No question text').toString();
+
+    return PopScope(
+      canPop: !isSecure,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && isSecure) {
+          _reportMobileProctorViolation('back_navigation_blocked', 'Attempted exit');
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0A0F1E),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF1E293B),
+          leading: IconButton(
+            icon: const Icon(LucideIcons.arrowLeft, color: Colors.white),
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  backgroundColor: const Color(0xFF1E293B),
+                  title: const Text('Exit Exam?', style: TextStyle(color: Colors.white)),
+                  content: const Text('Your current progress will be lost.', style: TextStyle(color: Color(0xFF94A3B8))),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel', style: TextStyle(color: Colors.white70))),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        examTimer?.cancel();
+                        setState(() => viewMode = 'hub');
+                      },
+                      child: const Text('Exit', style: TextStyle(color: Colors.redAccent)),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(activeTest?['displayTitle'] ?? 'Mock Exam', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.white)),
+              Text(
+                isSecure
+                    ? 'Q ${currentIdx + 1}/${questions.length} · 🛡️ Viol $_violationCount/$_maxViolations'
+                    : 'Q ${currentIdx + 1} of ${questions.length}',
+                style: TextStyle(fontSize: 10.5, color: _violationCount > 0 ? const Color(0xFFFDA4AF) : const Color(0xFF10B981)),
+              ),
+            ],
+          ),
+          actions: [
+            if (isSecure)
+              IconButton(
+                tooltip: 'EN / தமிழ்',
+                icon: Text(_cbtTamilLang ? 'EN' : 'த', style: const TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.w900, fontSize: 13)),
+                onPressed: () => setState(() => _cbtTamilLang = !_cbtTamilLang),
+              ),
+            if (isSecure)
+              IconButton(
+                tooltip: 'Tools & Rough Pad',
+                icon: const Icon(LucideIcons.calculator, color: Color(0xFFFBBF24), size: 19),
+                onPressed: () => TestoToolsModalSheet.show(
+                  context,
+                  allowCalculator: _secureExamMeta?['allow_calculator'] == true,
+                  initialScratch: _scratchText,
+                  onScratchChanged: (v) => _scratchText = v,
+                ),
+              ),
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0A0F1E),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: timeLeft < 300 ? Colors.redAccent : const Color(0xFF8B5CF6)),
+              ),
+              child: Row(
+                children: [
+                  Icon(LucideIcons.clock, size: 13, color: timeLeft < 300 ? Colors.redAccent : const Color(0xFF8B5CF6)),
+                  const SizedBox(width: 4),
+                  Text(_formatTime(timeLeft), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: timeLeft < 300 ? Colors.redAccent : Colors.white)),
+                ],
+              ),
+            ),
+            IconButton(
+              icon: const Icon(LucideIcons.layoutGrid, color: Colors.white),
+              onPressed: () => _openPaletteSheet(),
+            ),
+          ],
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Question Prompt Card
+              Card(
+                color: const Color(0xFF1E293B),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Text(
+                    questionText,
+                    style: const TextStyle(color: Colors.white, fontSize: 15.5, height: 1.45, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Options List
+              Expanded(
+                child: ListView.builder(
+                  itemCount: optionKeys.length,
+                  itemBuilder: (context, idx) {
+                    final optKey = optionKeys[idx];
+                    final optLabel = optionLabels[idx];
+                    final isSelected = answers[currentIdx] == optKey;
+
+                    return Card(
+                      color: isSelected ? const Color(0xFF10B981).withValues(alpha: 0.16) : const Color(0xFF1E293B),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: isSelected ? const Color(0xFF10B981) : const Color(0xFF334155)),
+                      ),
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: ListTile(
+                        onTap: () {
+                          setState(() {
+                            if (answers[currentIdx] != null && answers[currentIdx] != optKey) {
+                              _changedFlags[currentIdx] = true;
+                            }
+                            answers[currentIdx] = optKey;
+                            final curSt = qStatus[currentIdx];
+                            qStatus[currentIdx] = (curSt == 'REVIEW' || curSt == 'ANSWERED_REVIEW') ? 'ANSWERED_REVIEW' : 'ANSWERED';
+                          });
+                        },
+                        leading: CircleAvatar(
+                          radius: 14,
+                          backgroundColor: isSelected ? const Color(0xFF10B981) : const Color(0xFF334155),
+                          child: Text(
+                            isSecure ? optKey : String.fromCharCode(65 + idx),
+                            style: TextStyle(color: isSelected ? Colors.black : Colors.white70, fontSize: 12, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        title: Text(optLabel, style: TextStyle(color: isSelected ? Colors.white : const Color(0xFFE2E8F0), fontSize: 14)),
+                        trailing: isSelected ? const Icon(LucideIcons.checkCircle2, color: Color(0xFF10B981)) : null,
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              // Bottom Exam Bar
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        qStatus[currentIdx] = answers[currentIdx]?.isNotEmpty == true ? 'ANSWERED_REVIEW' : 'REVIEW';
+                        if (currentIdx < questions.length - 1) {
+                          _recordCurrentQuestionTime();
+                          currentIdx++;
+                        }
+                      });
+                    },
+                    icon: const Icon(LucideIcons.flag, size: 14, color: Color(0xFFA855F7)),
+                    label: const Text('Review', style: TextStyle(color: Color(0xFFA855F7), fontSize: 12)),
+                    style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFA855F7))),
+                  ),
                   TextButton(
                     onPressed: () {
-                      Navigator.pop(ctx);
-                      examTimer?.cancel();
-                      setState(() => viewMode = 'hub');
+                      setState(() {
+                        answers.remove(currentIdx);
+                        qStatus[currentIdx] = 'NOT_ANSWERED';
+                      });
                     },
-                    child: const Text('Exit', style: TextStyle(color: Colors.redAccent)),
+                    child: const Text('Clear', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+                  ),
+                  if (currentIdx > 0)
+                    IconButton(
+                      icon: const Icon(LucideIcons.chevronLeft, color: Colors.white),
+                      onPressed: () {
+                        _recordCurrentQuestionTime();
+                        setState(() => currentIdx--);
+                      },
+                    ),
+                  ElevatedButton(
+                    onPressed: () {
+                      if (currentIdx < questions.length - 1) {
+                        _recordCurrentQuestionTime();
+                        setState(() => currentIdx++);
+                      } else {
+                        _showSubmitConfirm();
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981)),
+                    child: Text(
+                      currentIdx < questions.length - 1 ? 'Save & Next' : 'Finish',
+                      style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900),
+                    ),
                   ),
                 ],
               ),
-            );
-          },
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(activeTest?['displayTitle'] ?? 'Mock Exam', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
-            Text('Q ${currentIdx + 1} of ${questions.length}', style: const TextStyle(fontSize: 11, color: Color(0xFF8B5CF6))),
-          ],
-        ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0A0F1E),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: timeLeft < 300 ? Colors.redAccent : const Color(0xFF8B5CF6)),
-            ),
-            child: Row(
-              children: [
-                Icon(LucideIcons.clock, size: 14, color: timeLeft < 300 ? Colors.redAccent : const Color(0xFF8B5CF6)),
-                const SizedBox(width: 4),
-                Text(_formatTime(timeLeft), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: timeLeft < 300 ? Colors.redAccent : Colors.white)),
-              ],
-            ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(LucideIcons.layoutGrid, color: Colors.white),
-            onPressed: () => _openPaletteSheet(),
-          ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Question Prompt Card
-            Card(
-              color: const Color(0xFF1E293B),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  questionText,
-                  style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.4, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Options List
-            Expanded(
-              child: ListView.builder(
-                itemCount: options.length,
-                itemBuilder: (context, idx) {
-                  final opt = options[idx].toString();
-                  final isSelected = answers[currentIdx] == opt;
-
-                  return Card(
-                    color: isSelected ? const Color(0xFF8B5CF6).withValues(alpha: 0.2) : const Color(0xFF1E293B),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: isSelected ? const Color(0xFF8B5CF6) : const Color(0xFF334155)),
-                    ),
-                    margin: const EdgeInsets.only(bottom: 10),
-                    child: ListTile(
-                      onTap: () {
-                        setState(() {
-                          if (answers[currentIdx] != null && answers[currentIdx] != opt) {
-                            _changedFlags[currentIdx] = true;
-                          }
-                          answers[currentIdx] = opt;
-                          qStatus[currentIdx] = 'ANSWERED';
-                        });
-                      },
-                      leading: CircleAvatar(
-                        radius: 14,
-                        backgroundColor: isSelected ? const Color(0xFF8B5CF6) : const Color(0xFF334155),
-                        child: Text(
-                          String.fromCharCode(65 + idx),
-                          style: TextStyle(color: isSelected ? Colors.white : Colors.white70, fontSize: 12, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      title: Text(opt, style: TextStyle(color: isSelected ? Colors.white : const Color(0xFFE2E8F0), fontSize: 14)),
-                      trailing: isSelected ? const Icon(LucideIcons.checkCircle2, color: Color(0xFF8B5CF6)) : null,
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            // Bottom Exam Bar
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      qStatus[currentIdx] = 'REVIEW';
-                    });
-                  },
-                  icon: const Icon(LucideIcons.alertTriangle, size: 14, color: Color(0xFFA855F7)),
-                  label: const Text('Review', style: TextStyle(color: Color(0xFFA855F7), fontSize: 12)),
-                  style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFA855F7))),
-                ),
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      answers.remove(currentIdx);
-                      qStatus[currentIdx] = 'NOT_ANSWERED';
-                    });
-                  },
-                  child: const Text('Clear', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
-                ),
-                if (currentIdx > 0)
-                  IconButton(
-                    icon: const Icon(LucideIcons.chevronLeft, color: Colors.white),
-                    onPressed: () {
-                      _recordCurrentQuestionTime();
-                      setState(() => currentIdx--);
-                    },
-                  ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (currentIdx < questions.length - 1) {
-                      _recordCurrentQuestionTime();
-                      setState(() => currentIdx++);
-                    } else {
-                      _showSubmitConfirm();
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF8B5CF6)),
-                  child: Text(currentIdx < questions.length - 1 ? 'Save & Next' : 'Finish', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                ),
-              ],
-            ),
-          ],
         ),
       ),
     );
@@ -796,23 +1122,33 @@ class _TestoScreenState extends State<TestoScreen> {
                 Color bg = const Color(0xFF334155);
                 if (st == 'ANSWERED') bg = const Color(0xFF10B981);
                 if (st == 'NOT_ANSWERED') bg = const Color(0xFFEF4444);
-                if (st == 'REVIEW') bg = const Color(0xFFA855F7);
+                if (st == 'REVIEW' || st == 'ANSWERED_REVIEW') bg = const Color(0xFFA855F7);
 
                 return InkWell(
                   onTap: () {
                     Navigator.pop(ctx);
                     setState(() => currentIdx = idx);
                   },
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(8),
-                      border: currentIdx == idx ? Border.all(color: Colors.white, width: 2) : null,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text('${idx + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: Stack(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: bg,
+                          borderRadius: BorderRadius.circular(8),
+                          border: currentIdx == idx ? Border.all(color: Colors.white, width: 2) : null,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text('${idx + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      ),
+                      if (st == 'ANSWERED_REVIEW')
+                        const Positioned(
+                          right: 3,
+                          bottom: 3,
+                          child: CircleAvatar(radius: 4, backgroundColor: Color(0xFF10B981)),
+                        ),
+                    ],
                   ),
                 );
               }),
@@ -856,12 +1192,18 @@ class _TestoScreenState extends State<TestoScreen> {
 
   // --- RESULTS UI ---
   Widget _buildResultScreen() {
-    final accuracy = questions.isNotEmpty ? ((score / questions.length) * 100).toStringAsFixed(1) : '0';
+    final secSummary = (_secureResultPayload?['score_summary'] as Map?)?.cast<String, dynamic>();
+    final youtubeUrl = (_secureResultPayload?['youtube_url'] ?? _secureExamMeta?['youtube_url'] ?? '').toString().trim();
+    final hasSolutionVideo = extractEduYouTubeVideoId(youtubeUrl).isNotEmpty;
+    final accuracy = secSummary != null
+        ? '${secSummary['accuracy_pct'] ?? 0}'
+        : (questions.isNotEmpty ? ((score / questions.length) * 100).toStringAsFixed(1) : '0');
+    final proctorClean = secSummary?['proctor_status'] != 'flagged' && _violationCount == 0;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0F1E),
       appBar: AppBar(
-        title: const Text('Exam Results', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text('Verified CBT Scorecard', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         backgroundColor: const Color(0xFF1E293B),
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft, color: Colors.white),
@@ -875,26 +1217,60 @@ class _TestoScreenState extends State<TestoScreen> {
             color: const Color(0xFF1E293B),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             child: Padding(
-              padding: const EdgeInsets.all(24.0),
+              padding: const EdgeInsets.all(20.0),
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundColor: const Color(0xFF8B5CF6).withValues(alpha: 0.2),
-                    child: Text('$accuracy%', style: const TextStyle(color: Color(0xFF8B5CF6), fontSize: 20, fontWeight: FontWeight.bold)),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: (proctorClean ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      proctorClean ? '🛡️ Verified Clean CBT (0 Violations)' : '⚠️ Proctoring Flag ($_violationCount Violations)',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: proctorClean ? const Color(0xFF6EE7B7) : const Color(0xFFFBBF24)),
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  Text('Score: $score / ${questions.length}', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 6),
-                  Text('Completed successfully', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13)),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
+                  CircleAvatar(
+                    radius: 38,
+                    backgroundColor: const Color(0xFF8B5CF6).withValues(alpha: 0.2),
+                    child: Text('$accuracy%', style: const TextStyle(color: Color(0xFF8B5CF6), fontSize: 19, fontWeight: FontWeight.bold)),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    secSummary != null
+                        ? 'Net Marks: ${secSummary['net_marks']} / ${secSummary['max_marks']}'
+                        : 'Score: $score / ${questions.length}',
+                    style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold),
+                  ),
+                  if (secSummary != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${secSummary['correct_count']}✅ Correct · ${secSummary['wrong_count']}❌ Wrong (-${secSummary['negative_marks_deducted']}) · ${secSummary['skipped_count']} Skipped',
+                      style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       ElevatedButton.icon(
-                        onPressed: () => _startExam(activeTest),
+                        onPressed: () {
+                          if (_secureExamMeta != null) {
+                            _launchSecureServerCbt(
+                              int.tryParse('${_secureExamMeta?['day_number'] ?? 1}') ?? 1,
+                              int.tryParse('${_secureExamMeta?['hour_number'] ?? 1}') ?? 1,
+                              (_secureExamMeta?['sections'] is List && (_secureExamMeta!['sections'] as List).isNotEmpty)
+                                  ? _secureExamMeta!['sections'][0].toString()
+                                  : '',
+                            );
+                          } else {
+                            _startExam(activeTest);
+                          }
+                        },
                         icon: const Icon(LucideIcons.rotateCcw, size: 16, color: Colors.white),
-                        label: const Text('Retake', style: TextStyle(color: Colors.white)),
+                        label: const Text('Retake CBT', style: TextStyle(color: Colors.white)),
                         style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF8B5CF6)),
                       ),
                       const SizedBox(width: 12),
@@ -908,15 +1284,28 @@ class _TestoScreenState extends State<TestoScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          if (hasSolutionVideo) ...[
+            const SizedBox(height: 16),
+            const Text('🎥 Exam Solution & Concept Discussion', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+            const SizedBox(height: 8),
+            EduYoutubePlayer(
+              videoUrlOrId: youtubeUrl,
+              title: (secSummary?['exam_title'] ?? activeTest?['displayTitle'] ?? 'Solution Video').toString(),
+            ),
+          ],
+          const SizedBox(height: 18),
           const Text('Detailed Review', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
           const SizedBox(height: 12),
           ...List.generate(questions.length, (idx) {
             final q = questions[idx];
-            final uAns = answers[idx];
+            final isServerReview = q['picked_option'] != null || (q['correct_option'] != null && q['question_en'] != null);
+            final uAns = isServerReview ? q['picked_option'] : answers[idx];
             final cAns = q['correct_answer'] ?? q['correct_option'] ?? q['correctAnswer'] ?? q['answer'];
-            final isCorrect = uAns != null && cAns != null && (uAns.toString().trim().toLowerCase() == cAns.toString().trim().toLowerCase() || uAns.toString().startsWith('$cAns)'));
-            final qTitle = (q['question'] ?? q['question_text'] ?? '').toString();
+            final isCorrect = isServerReview
+                ? q['status'] == 'correct'
+                : (uAns != null && cAns != null && (uAns.toString().trim().toLowerCase() == cAns.toString().trim().toLowerCase() || uAns.toString().startsWith('$cAns)')));
+            final qTitle = (q['question_en'] ?? q['question'] ?? q['question_text'] ?? '').toString();
+            final expText = (q['explanation_en'] ?? q['explanation'] ?? '').toString();
 
             return Card(
               color: const Color(0xFF1E293B),
@@ -934,9 +1323,9 @@ class _TestoScreenState extends State<TestoScreen> {
                     const SizedBox(height: 8),
                     Text('Your Answer: ${uAns ?? 'Not Answered'}', style: TextStyle(color: isCorrect ? const Color(0xFF10B981) : const Color(0xFFEF4444), fontSize: 12, fontWeight: FontWeight.bold)),
                     Text('Correct Answer: $cAns', style: const TextStyle(color: Color(0xFF10B981), fontSize: 12, fontWeight: FontWeight.bold)),
-                    if (q['explanation'] != null) ...[
+                    if (expText.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Text('Explanation: ${q['explanation']}', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                      Text('Explanation: $expText', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
                     ],
                     if ((q['book_source_ref'] ?? '').toString().isNotEmpty) ...[
                       const SizedBox(height: 4),
@@ -1211,7 +1600,7 @@ class _TestoScreenState extends State<TestoScreen> {
             ),
           ),
 
-          // Mode Switcher
+          // 3-Mode Switcher: 365x8 Secure CBT | Full Mocks | Syllabus 10-Q
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             padding: const EdgeInsets.all(4),
@@ -1222,55 +1611,18 @@ class _TestoScreenState extends State<TestoScreen> {
             ),
             child: Row(
               children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: () => setState(() => isSyllabusMode = false),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: !isSyllabusMode ? const Color(0xFF10B981) : Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Full Mock Exams',
-                        style: TextStyle(
-                          color: !isSyllabusMode ? const Color(0xFF0A0F1E) : const Color(0xFF94A3B8),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: InkWell(
-                    onTap: () => setState(() => isSyllabusMode = true),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: isSyllabusMode ? const Color(0xFF10B981) : Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Syllabus 10-Q CBT',
-                        style: TextStyle(
-                          color: isSyllabusMode ? const Color(0xFF0A0F1E) : const Color(0xFF94A3B8),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                _buildHubModeBtn(0, '🛡️ 365×8 Secure CBT'),
+                _buildHubModeBtn(1, '📝 Mocks'),
+                _buildHubModeBtn(2, '📚 Syllabus 10-Q'),
               ],
             ),
           ),
 
           // Content
           Expanded(
-            child: isSyllabusMode
+            child: _hubSubTab == 0
+                ? _buildCourseWise365CbtHub()
+                : isSyllabusMode
                 ? ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
@@ -1489,6 +1841,221 @@ class _TestoScreenState extends State<TestoScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildHubModeBtn(int tabIdx, String label) {
+    final active = _hubSubTab == tabIdx;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() {
+          _hubSubTab = tabIdx;
+          isSyllabusMode = tabIdx == 2;
+        }),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFF10B981) : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: active ? const Color(0xFF0A0F1E) : const Color(0xFF94A3B8),
+              fontWeight: FontWeight.bold,
+              fontSize: 11,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCourseWise365CbtHub() {
+    final tracks = _cbtCatalog.isNotEmpty
+        ? _cbtCatalog
+        : [
+            {'key': 'lkg', 'label': 'LKG'},
+            {'key': 'class_10', 'label': 'Class 10'},
+            {'key': 'class_12', 'label': 'Class 12'},
+            {'key': 'banking', 'label': 'Banking IBPS'},
+            {'key': 'neet', 'label': 'NEET UG'},
+            {'key': 'jee', 'label': 'JEE Main'},
+            {'key': 'tnpsc_4', 'label': 'TNPSC Gr4'},
+            {'key': 'upsc', 'label': 'UPSC CSE'},
+          ];
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF111827),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF1E293B)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: tracks.map((t) {
+                      final key = t['key'].toString();
+                      final sel = key == _cbtTrack;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text((t['short'] ?? t['label'] ?? key).toString(), style: TextStyle(fontSize: 11, color: sel ? Colors.black : Colors.white, fontWeight: FontWeight.w700)),
+                          selected: sel,
+                          selectedColor: const Color(0xFF10B981),
+                          backgroundColor: const Color(0xFF1E293B),
+                          onSelected: (_) {
+                            setState(() => _cbtTrack = key);
+                            _loadCourseCbtSchedule();
+                          },
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _cbtDay > 1
+                              ? () {
+                                  setState(() => _cbtDay--);
+                                  _loadCourseCbtSchedule();
+                                }
+                              : null,
+                          icon: const Icon(LucideIcons.chevronLeft, color: Colors.white, size: 16),
+                        ),
+                        Text('Day $_cbtDay / 365', style: const TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.w900, fontSize: 12)),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _cbtDay < 365
+                              ? () {
+                                  setState(() => _cbtDay++);
+                                  _loadCourseCbtSchedule();
+                                }
+                              : null,
+                          icon: const Icon(LucideIcons.chevronRight, color: Colors.white, size: 16),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      (_cbtPattern['patternName'] ?? 'Secure CBT').toString(),
+                      style: const TextStyle(color: Color(0xFFFBBF24), fontSize: 10, fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: _loadingSchedule
+              ? const Center(child: CircularProgressIndicator(color: Color(0xFF10B981)))
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+                  itemCount: _cbtScheduleSlots.length,
+                  itemBuilder: (ctx, i) {
+                    final s = _cbtScheduleSlots[i];
+                    final yt = (s['youtube_url'] ?? '').toString().trim();
+                    final hasYt = extractEduYouTubeVideoId(yt).isNotEmpty;
+                    final hr = int.tryParse('${s['hour_number'] ?? i + 1}') ?? (i + 1);
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF111827),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: s['is_admin_published'] == true
+                              ? const Color(0xFF10B981).withValues(alpha: 0.45)
+                              : const Color(0xFF1E293B),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '⏰ Hour $hr/8 · ${s['slot_time'] ?? ''}',
+                                style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w800),
+                              ),
+                              Text(
+                                s['has_custom_questions'] == true ? '☁️ Admin CBT (${s['question_count']} Qs)' : '${s['question_count'] ?? 10} Qs',
+                                style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 10, fontWeight: FontWeight.w800),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text((s['exam_title'] ?? '').toString(), style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${s['subject'] ?? ''} · ${s['duration_minutes'] ?? 20}m · +${s['positive_mark'] ?? 1}/-${s['negative_mark'] ?? 0}',
+                            style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF10B981),
+                                    foregroundColor: Colors.black,
+                                    padding: const EdgeInsets.symmetric(vertical: 8),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  onPressed: () => _launchSecureServerCbt(_cbtDay, hr, (s['subject'] ?? '').toString()),
+                                  icon: const Icon(LucideIcons.shieldCheck, size: 14),
+                                  label: const Text('Start Secure CBT', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+                                ),
+                              ),
+                              if (hasYt) ...[
+                                const SizedBox(width: 8),
+                                OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFFFDA4AF),
+                                    side: const BorderSide(color: Color(0xFFF43F5E)),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  onPressed: () => EduYoutubePlayerSheet.show(
+                                    context,
+                                    videoUrlOrId: yt,
+                                    title: (s['exam_title'] ?? 'Solution Video').toString(),
+                                    subject: (s['subject'] ?? '').toString(),
+                                    hourNumber: hr,
+                                    dayNumber: _cbtDay,
+                                  ),
+                                  icon: const Icon(LucideIcons.play, size: 13),
+                                  label: const Text('Video', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 }

@@ -1468,10 +1468,11 @@ async function testAdminOneDayBeforeTelegramReminderAndShareLinks() {
       return { rows: [{ id: 1 }] };
     }
     if (q.includes('INSERT INTO public.tuto_admin_tg_sessions')) {
-      const [cid, adminPhone, trackKey, board, courseId, dayNum, hrIdx] = params;
+      const [cid, adminPhone, targetApp, trackKey, board, courseId, dayNum, hrIdx] = params;
       const row = {
         chat_id: String(cid),
         admin_phone: adminPhone,
+        target_app: targetApp,
         track_key: trackKey,
         school_board: board,
         course_id: courseId,
@@ -1574,6 +1575,332 @@ async function testAdminOneDayBeforeTelegramReminderAndShareLinks() {
   }
 }
 
+async function testTestoBankingSecureCbtAndAdminAiStudio() {
+  const http = require('http');
+  const axios = require('axios');
+  const app = require('../app');
+  const { pool } = require('../db');
+  const { getExamPatternForTrack } = require('../services/testoCbtService');
+  const { handleTelegramUpdate } = require('../services/telegramBotService');
+
+  // 1. Track pattern check (LKG through Banking / NEET / TNPSC)
+  assert.strictEqual(getExamPatternForTrack('lkg').negativeMark, 0);
+  assert.strictEqual(getExamPatternForTrack('banking').positiveMark, 1.0);
+  assert.strictEqual(getExamPatternForTrack('banking').negativeMark, 0.25);
+  assert.strictEqual(getExamPatternForTrack('neet').positiveMark, 4.0);
+  assert.strictEqual(getExamPatternForTrack('neet').negativeMark, 1.0);
+  assert.strictEqual(getExamPatternForTrack('tnpsc_4').negativeMark, 0);
+
+  const origQuery = pool.query;
+  const origAxiosPost = axios.post;
+  const origTgToken = process.env.TELEGRAM_BOT_TOKEN;
+  process.env.TELEGRAM_BOT_TOKEN = 'test-bot-token';
+
+  const dayExamsDb = new Map();
+  const cbtSessionsDb = new Map();
+  const alertLogsDb = new Set();
+  const tgSessionsDb = new Map();
+  const tgSent = [];
+
+  axios.post = async (url, payload) => {
+    const u = String(url);
+    if (u.includes('generativelanguage.googleapis.com')) {
+      return {
+        data: {
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      examTitle: 'IBPS PO Day 2 Quantitative Speed CBT',
+                      examTitleTa: 'வங்கித் தேர்வு நாள் 2 கணித வேகப் பயிற்சி',
+                      syllabusScope: 'Profit & Loss, Percentage, Ratio & Simple Interest',
+                      questions: [
+                        {
+                          section: 'Quantitative Aptitude',
+                          difficulty: 'Medium',
+                          question_en: 'If CP = 400 and SP = 500, what is profit percentage?',
+                          question_ta: 'அடக்க விலை 400, விற்பனை விலை 500 எனில் லாப சதவீதம் என்ன?',
+                          options: { A: '20%', B: '25%', C: '30%', D: '15%' },
+                          options_ta: { A: '20%', B: '25%', C: '30%', D: '15%' },
+                          correct_option: 'B',
+                          explanation_en: 'Profit = 100 on 400 = 25%.',
+                          explanation_ta: 'லாபம் = 100/400 = 25%.',
+                          book_source_ref: 'Quantitative Aptitude Ch. 11',
+                        },
+                        {
+                          section: 'Reasoning Ability',
+                          difficulty: 'Easy',
+                          question_en: 'Find the next number in 2, 6, 12, 20, 30, ?',
+                          question_ta: '2, 6, 12, 20, 30, ? அடுத்த எண் எது?',
+                          options: { A: '40', B: '42', C: '44', D: '46' },
+                          options_ta: { A: '40', B: '42', C: '44', D: '46' },
+                          correct_option: 'B',
+                          explanation_en: 'Differences increase by 2 (+4,+6,+8,+10,+12 -> 42).',
+                          explanation_ta: 'வித்தியாசம் +4,+6,+8,+10,+12 = 42.',
+                          book_source_ref: 'Banking Reasoning Ch. 1',
+                        },
+                      ],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      };
+    }
+    if (u.includes('api.telegram.org/bot')) {
+      if (u.endsWith('/sendMessage')) tgSent.push(payload);
+      return { data: { ok: true, result: { message_id: tgSent.length } } };
+    }
+    return origAxiosPost(url, payload);
+  };
+
+  pool.query = async (sql, params = []) => {
+    const q = String(sql);
+    if (q.includes('CREATE TABLE IF NOT EXISTS') || q.includes('ALTER TABLE IF EXISTS') || q.includes('CREATE INDEX IF NOT EXISTS')) {
+      return { rows: [], rowCount: 0 };
+    }
+    if (q.includes('FROM public.profiles') && q.includes('gemini_api_key')) {
+      return { rows: [{ gemini_api_key: 'admin-gemini-test-key' }] };
+    }
+    if (q.includes('FROM public.profiles') && q.includes("role, '')) = 'admin'")) {
+      return { rows: [{ chat_id: '999888777', phone: '9486335870', full_name: 'Admin Lead' }] };
+    }
+    if (q.includes('FROM public.edu_family_learners') && q.includes('next_day')) {
+      return { rows: [{ track_key: 'banking', school_board: 'ALL', next_day: 2, learner_count: 3 }] };
+    }
+    if (q.includes('FROM public.testo_course_day_exams')) {
+      const dayNum = Number(params[0]);
+      const keys = Array.isArray(params[1]) ? params[1] : [params[1]];
+      const rows = [];
+      for (const [, row] of dayExamsDb.entries()) {
+        if (Number(row.day_number) === dayNum && keys.includes(row.course_id)) rows.push(row);
+      }
+      return { rows };
+    }
+    if (q.includes('INSERT INTO public.testo_course_day_exams')) {
+      const [
+        course_id, track_key, school_board, day_number, hour_number,
+        exam_title, exam_title_ta, subject, syllabus_scope, exam_pattern,
+        duration_minutes, positive_mark, negative_mark, passing_pct,
+        strict_cbt, max_violations, shuffle_questions, shuffle_options,
+        allow_calculator, youtube_url, notes_url, questionsJson, ai_generated, updated_by,
+      ] = params;
+      const row = {
+        course_id,
+        track_key,
+        school_board,
+        day_number: Number(day_number),
+        hour_number: Number(hour_number),
+        exam_title,
+        exam_title_ta,
+        subject,
+        syllabus_scope,
+        exam_pattern,
+        duration_minutes: Number(duration_minutes),
+        positive_mark: Number(positive_mark),
+        negative_mark: Number(negative_mark),
+        passing_pct: Number(passing_pct),
+        strict_cbt: Boolean(strict_cbt),
+        max_violations: Number(max_violations),
+        shuffle_questions: Boolean(shuffle_questions),
+        shuffle_options: Boolean(shuffle_options),
+        allow_calculator: Boolean(allow_calculator),
+        youtube_url,
+        notes_url,
+        questions: JSON.parse(questionsJson),
+        ai_generated: Boolean(ai_generated),
+        updated_by,
+        updated_at: new Date().toISOString(),
+      };
+      dayExamsDb.set(`${course_id}:${day_number}:${hour_number}`, row);
+      return { rows: [row] };
+    }
+    if (q.includes('INSERT INTO public.testo_cbt_sessions')) {
+      const [
+        session_token, user_phone, learner_key, user_name, course_id, track_key, school_board,
+        day_number, hour_number, exam_title, strict_cbt, max_violations, duration_seconds,
+        positive_mark, negative_mark, passing_pct, allow_calculator, youtube_url,
+        questionSnapshotJson, started_at, expires_at,
+      ] = params;
+      const row = {
+        session_token, user_phone, learner_key, user_name, course_id, track_key, school_board,
+        day_number: Number(day_number), hour_number: Number(hour_number), exam_title,
+        strict_cbt: Boolean(strict_cbt), max_violations: Number(max_violations),
+        duration_seconds: Number(duration_seconds), positive_mark: Number(positive_mark),
+        negative_mark: Number(negative_mark), passing_pct: Number(passing_pct),
+        allow_calculator: Boolean(allow_calculator), youtube_url,
+        question_snapshot: JSON.parse(questionSnapshotJson),
+        responses: {}, violation_log: [], violation_count: 0,
+        status: 'in_progress', started_at, expires_at, score_summary: {},
+      };
+      cbtSessionsDb.set(session_token, row);
+      return { rows: [row] };
+    }
+    if (q.includes('FROM public.testo_cbt_sessions') && q.includes('WHERE session_token')) {
+      const s = cbtSessionsDb.get(String(params[0]));
+      return { rows: s ? [s] : [] };
+    }
+    if (q.includes('UPDATE public.testo_cbt_sessions') && q.includes('violation_count')) {
+      const s = cbtSessionsDb.get(String(params[0]));
+      if (s) { s.violation_count = Number(params[1]); s.violation_log = JSON.parse(params[2]); }
+      return { rowCount: s ? 1 : 0, rows: [] };
+    }
+    if (q.includes('UPDATE public.testo_cbt_sessions') && q.includes('submitted_at')) {
+      const s = cbtSessionsDb.get(String(params[0]));
+      if (s) {
+        s.responses = JSON.parse(params[1]);
+        s.status = params[2];
+        s.score_summary = JSON.parse(params[3]);
+      }
+      return { rowCount: s ? 1 : 0, rows: [] };
+    }
+    if (q.includes('UPDATE public.testo_cbt_sessions') && q.includes('SET responses')) {
+      const s = cbtSessionsDb.get(String(params[0]));
+      if (s) s.responses = JSON.parse(params[1]);
+      return { rowCount: s ? 1 : 0, rows: [] };
+    }
+    if (q.includes('FROM public.tuto_admin_telegram_alerts')) {
+      const k = `${params[0]}:${params[1]}:${params[2]}:${params[3]}`;
+      return { rows: alertLogsDb.has(k) ? [{ id: 1 }] : [] };
+    }
+    if (q.includes('INSERT INTO public.tuto_admin_telegram_alerts')) {
+      alertLogsDb.add(`${params[0]}:${params[1]}:${params[2]}:${params[5]}`);
+      return { rows: [{ id: 1 }] };
+    }
+    if (q.includes('INSERT INTO public.tuto_admin_tg_sessions')) {
+      const [cid, admin_phone, target_app, track_key, school_board, course_id, day_number, hour_index] = params;
+      const row = { chat_id: String(cid), admin_phone, target_app, track_key, school_board, course_id, day_number: Number(day_number), hour_index: Number(hour_index) };
+      tgSessionsDb.set(String(cid), row);
+      return { rows: [row] };
+    }
+    if (q.includes('FROM public.tuto_admin_tg_sessions')) {
+      const s = tgSessionsDb.get(String(params[0]));
+      return { rows: s ? [s] : [] };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+
+  try {
+    // 2. Admin generates AI CBT exam + YouTube solution URL for Banking Day 2 Hour 1
+    const aiGen = await fetch(`http://127.0.0.1:${port}/api/testo/admin/day-plan/ai-generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        track: 'banking',
+        board: 'ALL',
+        dayNumber: 2,
+        hourNumber: 1,
+        subject: 'Quantitative & Reasoning',
+        youtubeUrl: 'https://youtu.be/testoSolV11',
+        questionCount: 2,
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(aiGen.success, true);
+    assert.strictEqual(aiGen.question_count, 2);
+
+    // 3. Logged-in student sees the newly published CBT & explainer video
+    const sched = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?track=banking&board=ALL&day=2`).then((r) => r.json());
+    assert.strictEqual(sched.slots[0].has_custom_questions, true);
+    assert.strictEqual(sched.slots[0].youtube_url, 'https://youtu.be/testoSolV11');
+
+    // 4. Start Secure CBT Session — NEVER exposes correct_option or explanation before submit!
+    const started = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876543210', track: 'banking', board: 'ALL', dayNumber: 2, hourNumber: 1 }),
+    }).then((r) => r.json());
+    assert.strictEqual(started.success, true);
+    assert.ok(started.session_token.startsWith('cbt_'));
+    assert.strictEqual(started.exam.strict_cbt, true);
+    assert.strictEqual(started.exam.negative_mark, 0.25);
+    assert.strictEqual(started.questions[0].correct_option, undefined, 'Security breach: correct_option leaked before submit!');
+    assert.strictEqual(started.questions[0].explanation_en, undefined, 'Security breach: explanation leaked before submit!');
+
+    // 5. Proctoring violations accumulate and trigger auto-submit flag on 3rd strike
+    const v1 = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/violation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_token: started.session_token, violation_type: 'tab_switch' }),
+    }).then((r) => r.json());
+    assert.strictEqual(v1.should_auto_submit, false);
+    await fetch(`http://127.0.0.1:${port}/api/testo/cbt/violation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_token: started.session_token, violation_type: 'window_blur' }),
+    });
+    const v3 = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/violation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_token: started.session_token, violation_type: 'copy_shortcut' }),
+    }).then((r) => r.json());
+    assert.strictEqual(v3.should_auto_submit, true);
+
+    // 6. Server-side submit grades responses (finding the real randomized correct option on Q0 and wrong on Q1)
+    const snap = cbtSessionsDb.get(started.session_token).question_snapshot;
+    const q0Correct = snap[0].correct_option;
+    const q1Wrong = q0Correct === 'A' ? (snap[1].correct_option === 'B' ? 'C' : 'B') : (snap[1].correct_option === 'A' ? 'D' : 'A');
+
+    const submitted = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_token: started.session_token,
+        reason: 'violation_auto_submit',
+        responses: {
+          0: { answer: q0Correct, status: 'ANSWERED', time_ms: 8000 },
+          1: { answer: q1Wrong, status: 'ANSWERED', time_ms: 9000 },
+        },
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(submitted.success, true);
+    assert.strictEqual(submitted.status, 'auto_submitted_violation');
+    assert.strictEqual(submitted.score_summary.correct_count, 1);
+    assert.strictEqual(submitted.score_summary.wrong_count, 1);
+    assert.strictEqual(submitted.score_summary.negative_marks_deducted, 0.25);
+    assert.strictEqual(submitted.score_summary.net_marks, 0.75);
+    assert.strictEqual(submitted.score_summary.proctor_status, 'flagged');
+    assert.strictEqual(submitted.youtube_url, 'https://youtu.be/testoSolV11');
+    assert.strictEqual(submitted.review[0].correct_option, q0Correct);
+
+    // 7. One-Day-Before TestO alert + Admin Telegram share-link updates Hour 2 explainer video
+    const tgAlert = await fetch(`http://127.0.0.1:${port}/api/testo/admin/check-missing`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ force: false }),
+    }).then((r) => r.json());
+    assert.strictEqual(tgAlert.alertedCount, 1);
+
+    await handleTelegramUpdate({
+      update_id: 992001,
+      callback_query: { id: 'tcb1', from: { id: 999888777 }, message: { chat: { id: 999888777 } }, data: 'tadm_p:banking:ALL:2:2' },
+    });
+    const vidUpd = await handleTelegramUpdate({
+      update_id: 992002,
+      message: { chat: { id: 999888777 }, from: { id: 999888777 }, text: 'Reasoning Syllogism Shortcuts https://youtu.be/testoHr2Vid' },
+    });
+    assert.strictEqual(vidUpd.action, 'tg_testo_video_saved');
+
+    const schedAfter = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?track=banking&board=ALL&day=2`).then((r) => r.json());
+    assert.strictEqual(schedAfter.slots[1].youtube_url, 'https://www.youtube.com/watch?v=testoHr2Vid');
+
+    console.log('✅ TestO Banking/NTA Secure CBT, Proctoring Lock, AI CBT Builder & Video Solution assertions passed!');
+  } finally {
+    pool.query = origQuery;
+    axios.post = origAxiosPost;
+    if (origTgToken === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = origTgToken;
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 (async () => {
   testGuestAiQuota();
   testOnboardingAndTelegramRules();
@@ -1589,6 +1916,7 @@ async function testAdminOneDayBeforeTelegramReminderAndShareLinks() {
   await testFamilyLearnersAndAdaptiveTutoTemplate();
   await testAdminHourlyPlanAndGeminiAiSync();
   await testAdminOneDayBeforeTelegramReminderAndShareLinks();
+  await testTestoBankingSecureCbtAndAdminAiStudio();
 })().catch((err) => {
   console.error('❌ Portal API test failed:', err);
   process.exit(1);

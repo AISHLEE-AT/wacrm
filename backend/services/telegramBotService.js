@@ -352,6 +352,117 @@ async function handleTelegramUpdate(update) {
         hourIndex: session.hour_index,
       };
     }
+    if (data === 'tadm_check') {
+      const {
+        isTelegramAdminChat,
+        buildMissingTestoTelegramCard,
+      } = require('./tutoAdminReminderService');
+      const { findCoursesMissingNextDayTestoExams } = require('./testoCbtService');
+      const adminInfo = await isTelegramAdminChat(chatId);
+      if (!adminInfo) return { action: 'tg_adm_forbidden' };
+      const missing = await findCoursesMissingNextDayTestoExams();
+      if (!missing.length) {
+        await sendTelegramMessage(
+          chatId,
+          `✅ <b>All Next-Day TestO CBT Exams &amp; Solution Videos Ready!</b>`,
+          {
+            parse_mode: 'HTML',
+            reply_markup: {
+              inline_keyboard: [
+                [{ text: '📝 Setup Banking CBT D1·H1', callback_data: 'tadm_p:banking:ALL:1:1' }],
+                [{ text: '📝 Setup Class 10 TNSB D1·H1', callback_data: 'tadm_p:class_10:TNSB:1:1' }],
+              ],
+            },
+          }
+        );
+        return { action: 'tg_testo_adm_check', missingCount: 0 };
+      }
+      const card = buildMissingTestoTelegramCard(missing);
+      await sendTelegramMessage(chatId, card.text, { parse_mode: 'HTML', reply_markup: card.replyMarkup });
+      return { action: 'tg_testo_adm_check', missingCount: missing.length };
+    }
+    if (data.startsWith('tadm_p:') || data.startsWith('tadm_h:')) {
+      const [, trackKey, board, dayStr, hrStr] = data.split(':');
+      const {
+        isTelegramAdminChat,
+        setAdminTgSession,
+        buildAdminTestoSlotPromptMessage,
+      } = require('./tutoAdminReminderService');
+      const { getTestoDaySchedule } = require('./testoCbtService');
+      const adminInfo = await isTelegramAdminChat(chatId);
+      if (!adminInfo) return { action: 'tg_adm_forbidden' };
+      const session = await setAdminTgSession({
+        chatId,
+        adminPhone: adminInfo.phone,
+        targetApp: 'testo',
+        trackKey: trackKey || 'class_10',
+        board: board || 'TNSB',
+        dayNumber: Number(dayStr) || 1,
+        hourIndex: Number(hrStr) || 1,
+      });
+      const sched = await getTestoDaySchedule({
+        trackInput: session.track_key,
+        board: session.school_board,
+        dayNumber: session.day_number,
+      });
+      const prompt = buildAdminTestoSlotPromptMessage({
+        session,
+        trackLabel: sched.track?.label || session.track_key,
+        slots: sched.slots || [],
+      });
+      await sendTelegramMessage(chatId, prompt.text, { parse_mode: 'HTML', reply_markup: prompt.replyMarkup });
+      return { action: 'tg_testo_adm_pick', trackKey: session.track_key, dayNumber: session.day_number, hourIndex: session.hour_index };
+    }
+    if (data.startsWith('tadm_ai:')) {
+      const [, trackKey, board, dayStr, hrStr] = data.split(':');
+      const {
+        isTelegramAdminChat,
+        setAdminTgSession,
+        buildAdminTestoSlotPromptMessage,
+      } = require('./tutoAdminReminderService');
+      const { generateAdminAiCbtExam, getTestoDaySchedule } = require('./testoCbtService');
+      const adminInfo = await isTelegramAdminChat(chatId);
+      if (!adminInfo) return { action: 'tg_adm_forbidden' };
+      try {
+        const gen = await generateAdminAiCbtExam({
+          trackInput: trackKey || 'class_10',
+          board: board || 'TNSB',
+          dayNumber: Number(dayStr) || 1,
+          hourNumber: Number(hrStr) || 1,
+          questionCount: 10,
+          phone: adminInfo.phone,
+          autoPublish: true,
+        });
+        const session = await setAdminTgSession({
+          chatId,
+          adminPhone: adminInfo.phone,
+          targetApp: 'testo',
+          trackKey: trackKey || 'class_10',
+          board: board || 'TNSB',
+          dayNumber: Number(dayStr) || 1,
+          hourIndex: Number(hrStr) || 1,
+        });
+        const sched = await getTestoDaySchedule({
+          trackInput: session.track_key,
+          board: session.school_board,
+          dayNumber: session.day_number,
+        });
+        const prompt = buildAdminTestoSlotPromptMessage({
+          session,
+          trackLabel: sched.track?.label || session.track_key,
+          slots: sched.slots || [],
+        });
+        await sendTelegramMessage(
+          chatId,
+          `✨ <b>Generated &amp; Published ${gen.question_count} Bilingual CBT Questions!</b>\nModel: ${gen.model} (${gen.gemini_source})\n\n${prompt.text}`,
+          { parse_mode: 'HTML', reply_markup: prompt.replyMarkup }
+        );
+        return { action: 'tg_testo_ai_generated', count: gen.question_count };
+      } catch (err) {
+        await sendTelegramMessage(chatId, `⚠️ Gemini CBT Generation failed: ${err.message}`);
+        return { action: 'tg_testo_ai_error', error: err.message };
+      }
+    }
     if (data === 'tg_pause_today') {
       const linked = await findLinkedPhoneByTelegramChatId(chatId);
       if (linked?.phone) {
@@ -675,6 +786,38 @@ async function handleTelegramUpdate(update) {
     return { action: 'tg_adminplan_picker' };
   }
 
+  if (lower.startsWith('/admintesto') || lower === '/missingexams') {
+    const {
+      isTelegramAdminChat,
+      buildMissingTestoTelegramCard,
+    } = require('./tutoAdminReminderService');
+    const { findCoursesMissingNextDayTestoExams } = require('./testoCbtService');
+    const adminInfo = await isTelegramAdminChat(chatId);
+    if (!adminInfo) return { action: 'tg_adm_forbidden' };
+    const missing = await findCoursesMissingNextDayTestoExams();
+    if (missing.length > 0) {
+      const card = buildMissingTestoTelegramCard(missing);
+      await sendTelegramMessage(chatId, card.text, { parse_mode: 'HTML', reply_markup: card.replyMarkup });
+      return { action: 'tg_admintesto_missing', count: missing.length };
+    }
+    await sendTelegramMessage(
+      chatId,
+      `✅ <b>All Next-Day TestO CBT Exams Configured!</b>\nPick any course below to generate CBT tests or attach YouTube Solution Videos:`,
+      {
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '📝 Banking (IBPS/SBI) D1 · H1', callback_data: 'tadm_p:banking:ALL:1:1' }],
+            [{ text: '📝 Class 10 (TNSB) D1 · H1', callback_data: 'tadm_p:class_10:TNSB:1:1' }],
+            [{ text: '📝 NEET UG D1 · H1', callback_data: 'tadm_p:neet:ALL:1:1' }],
+            [{ text: '📝 TNPSC Group 4 D1 · H1', callback_data: 'tadm_p:tnpsc_4:TNSB:1:1' }],
+          ],
+        },
+      }
+    );
+    return { action: 'tg_admintesto_picker' };
+  }
+
   // Intercept YouTube share links ONLY from verified Admin Telegram chats
   if (text && /https?:\/\/(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\//i.test(text)) {
     const {
@@ -692,17 +835,25 @@ async function handleTelegramUpdate(update) {
         text,
       });
       if (updateRes.handled) {
-        const prompt = buildAdminSlotPromptMessage({
-          session: updateRes.session,
-          trackLabel: updateRes.trackLabel,
-          slots: updateRes.slots,
-        });
+        const { buildAdminTestoSlotPromptMessage } = require('./tutoAdminReminderService');
+        const prompt = updateRes.targetApp === 'testo'
+          ? buildAdminTestoSlotPromptMessage({
+              session: updateRes.session,
+              trackLabel: updateRes.trackLabel,
+              slots: updateRes.slots,
+            })
+          : buildAdminSlotPromptMessage({
+              session: updateRes.session,
+              trackLabel: updateRes.trackLabel,
+              slots: updateRes.slots,
+            });
+        const labelApp = updateRes.targetApp === 'testo' ? 'TestO CBT Video' : 'TutO Lesson';
         await sendTelegramMessage(
           chatId,
-          `✅ <b>Updated Hour(s) ${updateRes.appliedHours.join(', ')}!</b>\nSynced immediately to every logged-in <b>${updateRes.trackLabel}</b> learner.\n\n${prompt.text}`,
+          `✅ <b>Updated ${labelApp} Hour(s) ${updateRes.appliedHours.join(', ')}!</b>\nSynced immediately to every logged-in <b>${updateRes.trackLabel}</b> learner.\n\n${prompt.text}`,
           { parse_mode: 'HTML', reply_markup: prompt.replyMarkup }
         );
-        return { action: 'tg_adm_video_saved', appliedHours: updateRes.appliedHours };
+        return { action: updateRes.targetApp === 'testo' ? 'tg_testo_video_saved' : 'tg_adm_video_saved', appliedHours: updateRes.appliedHours };
       }
       if (updateRes.needsCourseSelection) {
         const missing = await findCoursesMissingNextDayVideos();

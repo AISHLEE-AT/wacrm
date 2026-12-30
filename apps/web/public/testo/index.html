@@ -5,24 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#060A14" />
   <meta name="author" content="Aishlee Technology" />
-  <meta name="description" content="AISOLOGY TestO 300×8 Exam Arena — The Study of Super-Intelligence by Aishlee Technology (aisology.win/testo). Timed +4/-1 CBT mock exams for LKG–12, Samacheer, TNPSC, NEET &amp; JEE." />
-  <meta name="keywords" content="AISOLOGY, aisology.win, The Study of Super-Intelligence, Aishlee Technology, TestO 300x8 CBT exam, TNPSC Group 4 mock test, NEET UG mock exam Tamil Nadu, Samacheer Kalvi tests" />
+  <meta name="description" content="AISOLOGY TestO 365×8 Secure CBT Portal — The Study of Super-Intelligence by Aishlee Technology (aisology.win/testo). Proctored Banking, NEET, JEE, TNPSC & School LKG–12 CBT exams." />
+  <meta name="keywords" content="AISOLOGY, aisology.win, The Study of Super-Intelligence, Aishlee Technology, TestO 365x8 Secure CBT exam, IBPS Banking CBT, TNPSC Group 4 mock test, NEET UG mock exam, Samacheer Kalvi tests" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://aisology.win/testo/" />
-  <link rel="alternate" hreflang="ta-IN" href="https://aisology.win/testo/" />
-  <link rel="alternate" hreflang="en-IN" href="https://aisology.win/testo/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="AISOLOGY — The Study of Super-Intelligence" />
   <meta property="og:url" content="https://aisology.win/testo/" />
-  <meta property="og:title" content="TestO 300×8 Exam Arena | AISOLOGY — The Study of Super-Intelligence · aisology.win" />
-  <meta property="og:description" content="AISOLOGY by Aishlee Technology: take 10-minute daily capsules or 45-minute +4/-1 CBT mock exams in Tamil &amp; English." />
+  <meta property="og:title" content="TestO 365×8 Secure CBT Portal | AISOLOGY — The Study of Super-Intelligence" />
   <meta property="og:image" content="https://cdn.aisology.win/logo.png" />
-  <meta property="og:image:alt" content="AISOLOGY — The Study of Super-Intelligence (aisology.win · Aishlee Technology)" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="TestO 300×8 Exam Arena | AISOLOGY — The Study of Super-Intelligence" />
-  <meta name="twitter:description" content="Timed bilingual CBT mock exams by Aishlee Technology (aisology.win) for Samacheer, TNPSC, NEET &amp; JEE." />
-  <meta name="twitter:image" content="https://cdn.aisology.win/logo.png" />
-  <title>TestO 300×8 Exam Arena | AISOLOGY — The Study of Super-Intelligence</title>
+  <title>TestO 365×8 Secure CBT Portal | AISOLOGY — The Study of Super-Intelligence</title>
   <link rel="icon" href="https://cdn.aisology.win/favicon.ico" />
   <link rel="icon" type="image/png" href="https://cdn.aisology.win/icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -32,23 +24,12 @@
   <script>
     (function(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){document.documentElement.classList.add('is-tg-mini');tg.ready();tg.expand();if(typeof tg.requestFullscreen==='function'&&!tg.isFullscreen){tg.requestFullscreen();}if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#060A14');if(tg.setBackgroundColor)tg.setBackgroundColor('#060A14');}}catch(_){}})();
   </script>
-  <link rel="stylesheet" href="/assets/supro-2027.css?v=202731" />
-  <link rel="stylesheet" href="/assets/supro-studio.css?v=202731" />
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Course",
-    "name": "AISOLOGY TestO 300×8 — Structured Study & CBT Exam Mastery",
-    "description": "AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win). 300-day daily exam capsules and timed +4/-1 bilingual mock CBT exams for ages 3–25.",
-    "provider": { "@type": "EducationalOrganization", "name": "AISOLOGY", "url": "https://aisology.win", "slogan": "The Study of Super-Intelligence", "parentOrganization": { "@type": "Organization", "name": "Aishlee Technology", "url": "https://aisology.win" } },
-    "inLanguage": ["ta", "en"],
-    "isAccessibleForFree": true
-  }
-  </script>
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202735" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202735" />
 </head>
 <body>
-  <div class="shell">
-    <!-- ── Minimal Study-Focused Top Header (Adapts Cleanly During CBT Mode) ── -->
+  <div class="shell" id="cbtShellRoot">
+    <!-- Minimal Study Header -->
     <header class="supro-nav">
       <a class="brand" href="/">
         <div class="logo-box"><img src="https://cdn.aisology.win/logo.png" alt="AISOLOGY Logo" /></div>
@@ -58,235 +39,215 @@
         </div>
       </a>
 
-      <nav id="hubHeaderNav" class="nav-links hidden" aria-label="Study Navigation"></nav>
-
-      <!-- Focus Exam Header Bar (Hidden until CBT starts) -->
       <div id="headerControls" class="top-actions hidden">
-        <span class="badge amber mono" style="font-size:14px;padding:6px 12px;">
-          Time: <strong id="timerDisplay">45:00</strong>
-        </span>
-        <button type="button" class="chip-btn" onclick="toggleLang()" data-supro-lang-btn>
-          <span id="langBtnText">தமிழ் / EN</span>
-        </button>
-        <button type="button" class="btn btn-dark" style="background:var(--danger);color:#fff;padding:8px 14px;" onclick="submitExam()">Finish Exam</button>
+        <span class="badge amber mono" id="violationsPill">🛡️ Violations: <strong id="violationCountEl">0/3</strong></span>
+        <span class="badge info mono" style="font-size:14px;padding:6px 12px;">⏳ <strong id="timerDisplay">20:00</strong></span>
+        <button type="button" class="chip-btn" onclick="toggleLang()" data-supro-lang-btn><span id="langBtnText">தமிழ் / EN</span></button>
+        <button type="button" class="btn btn-dark" style="background:var(--danger);color:#fff;padding:8px 14px;" onclick="if(confirm('Finish & submit secure CBT now?'))submitExam('user_submit')">Finish CBT</button>
       </div>
 
-      <!-- Default Clean Header Actions (Study Home Only) -->
       <div id="hubHeaderActions" class="top-actions">
         <button type="button" class="chip-btn" onclick="toggleLang()" data-supro-lang-btn>தமிழ் / EN</button>
         <a class="chip-btn" href="/" data-en="← Study Home" data-ta="← படிப்பு முகப்பு">← Study Home</a>
       </div>
     </header>
 
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         STAGE 1: EXAM HUB & 1-TAP DAILY CAPSULES
-    ════════════════════════════════════════════════════════════════════════ -->
+    <!-- STAGE 1: COURSE-WISE 365x8 TESTO CBT SCHEDULE & HUB -->
     <main id="phaseRegister" style="margin-top:16px;">
-      <!-- Compact Streak & XP Bar -->
-      <div class="glass-card" style="padding:14px 18px;margin-top:0;">
-        <div class="between">
-          <div class="row" style="gap:10px;">
-            <span class="ver-pill" style="background:rgba(245,158,11,0.16);color:var(--amber);border-color:rgba(245,158,11,0.34);">DAILY STUDY HABIT</span>
-            <strong id="streakCountText" style="font-size:14px;">4 நாட்கள் தொடர் படிப்பு (Streak)</strong>
+      <div class="glass-card" style="padding:18px;margin-top:0;">
+        <div class="between" style="flex-wrap:wrap;gap:10px;">
+          <div>
+            <span class="ver-pill" style="background:rgba(16,185,129,0.16);color:#6ee7b7;border-color:rgba(16,185,129,0.34);">🛡️ UNIVERSAL BANKING &amp; NTA SECURE CBT</span>
+            <h2 style="margin:6px 0 2px;font-size:21px;">TestO 365×8 Course-Wise CBT Arena</h2>
+            <p class="sub" style="margin:0;">Synced live with Admin AI CBT Exams &amp; Solution Videos across LKG–12, College, Banking, NEET, JEE, TNPSC &amp; UPSC.</p>
           </div>
-          <div class="row" style="gap:8px;">
-            <span id="userCoinsText" class="badge ok">250 XP</span>
-            <a class="chip-btn" href="/">Full Study Dashboard →</a>
+          <span class="badge ok" id="patternLiveBadge">+1 / -0.25</span>
+        </div>
+
+        <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="cbtTrackSel" style="flex:1;min-width:210px;" onchange="loadScheduleFromServer()">
+            <optgroup label="Pre-Primary &amp; Primary (LKG – 5th)">
+              <option value="lkg">LKG Foundation</option>
+              <option value="ukg">UKG Mastery</option>
+              <option value="class_1">Class 1</option>
+              <option value="class_2">Class 2</option>
+              <option value="class_3">Class 3</option>
+              <option value="class_4">Class 4</option>
+              <option value="class_5">Class 5</option>
+            </optgroup>
+            <optgroup label="Middle &amp; High School (Boards)">
+              <option value="class_6">Class 6</option>
+              <option value="class_7">Class 7</option>
+              <option value="class_8">Class 8</option>
+              <option value="class_9">Class 9</option>
+              <option value="class_10" selected>Class 10 Board (SSLC / CBSE)</option>
+              <option value="class_11">Class 11 (+1)</option>
+              <option value="class_12">Class 12 Board (+2)</option>
+              <option value="international">International School</option>
+            </optgroup>
+            <optgroup label="College Semesters">
+              <option value="college_ug">College UG (B.Sc / B.Com / B.A)</option>
+              <option value="college_engg">College Engineering (B.E / B.Tech)</option>
+            </optgroup>
+            <optgroup label="Entrances &amp; Career CBT (Banking / NEET / TNPSC)">
+              <option value="banking">Banking (IBPS PO/Clerk, SBI, RBI)</option>
+              <option value="neet">NEET (UG) Medical</option>
+              <option value="jee">JEE Main &amp; Advanced</option>
+              <option value="tnpsc_4">TNPSC Group 4 &amp; VAO</option>
+              <option value="tnpsc_2">TNPSC Group 2 &amp; 2A</option>
+              <option value="tnpsc_1">TNPSC Group 1</option>
+              <option value="tnusrb">TNUSRB Police SI / PC</option>
+              <option value="trb_tet">TRB &amp; TNTET</option>
+              <option value="ssc">SSC CGL / CHSL / RRB</option>
+              <option value="upsc">UPSC CSE Prelims</option>
+              <option value="mba">MBA (CAT / TANCET)</option>
+            </optgroup>
+          </select>
+
+          <select id="cbtBoardSel" style="width:155px;" onchange="loadScheduleFromServer()">
+            <option value="TNSB">📗 TNSB Samacheer</option>
+            <option value="CBSE">📘 CBSE NCERT</option>
+            <option value="INTL">🌍 International</option>
+            <option value="ALL">🌐 All / National</option>
+          </select>
+
+          <div class="row" style="gap:5px;">
+            <button type="button" class="chip-btn" onclick="shiftCbtDay(-1)">◀ Day</button>
+            <input id="cbtDayInp" type="number" min="1" max="365" value="1" style="width:72px;text-align:center;" onchange="loadScheduleFromServer()" />
+            <button type="button" class="chip-btn" onclick="shiftCbtDay(1)">Day ▶</button>
           </div>
+          <button type="button" class="btn btn-soft" onclick="loadScheduleFromServer()">🔄 Refresh</button>
         </div>
       </div>
 
-      <!-- Top Fold: Instant 10-Min Daily Capsules (Zero Form Needed!) -->
-      <section style="margin-top:18px;">
-        <div class="section-head" style="margin-top:0;">
-          <div>
-            <h2 data-en="1-Tap 10-Minute Daily Capsules" data-ta="1-தட்டல் 10-நிமிட தினசரி பயிற்சி">1-Tap 10-Minute Daily Capsules</h2>
-            <p data-en="Jump straight into timed bilingual practice — zero long form required." data-ta="நேரக் கணக்குடன் தமிழ் மற்றும் ஆங்கில மாதிரித் தேர்வை உடனே தொடங்குங்கள்.">Jump straight into timed bilingual practice — zero long form required.</p>
-          </div>
-          <span class="badge info" data-en="10 Mins · Bilingual +4 / -1" data-ta="10 நிமிடம் · தமிழ் / EN (+4 / -1)">10 Mins · Bilingual +4 / -1</span>
-        </div>
-
-        <div class="bento-grid-4">
-          <div class="tile" onclick="startCapsuleExam('TNPSC')" style="cursor:pointer;">
-            <span class="badge amber">TNPSC / POLICE</span>
-            <h3 style="margin-top:10px;">பொதுத்தமிழ் &amp; கணிதம்</h3>
-            <p class="sub">இலக்கணம், திருக்குறள், கூட்டு வட்டி &amp; அரசியலமைப்பு.</p>
-            <div style="margin-top:14px;"><span class="btn btn-wa" style="width:100%;padding:8px;font-size:12.5px;">Start Capsule →</span></div>
-          </div>
-
-          <div class="tile" onclick="startCapsuleExam('NEET')" style="cursor:pointer;">
-            <span class="badge info">NEET / JEE 2027</span>
-            <h3 style="margin-top:10px;">மருத்துவ நுழைவுத் தேர்வு</h3>
-            <p class="sub">தாவரவியல், ஒளிச்சேர்க்கை, இயற்பியல் &amp; வேதியியல்.</p>
-            <div style="margin-top:14px;"><span class="btn btn-blue" style="width:100%;padding:8px;font-size:12.5px;">Start Capsule →</span></div>
-          </div>
-
-          <div class="tile" onclick="startCapsuleExam('SCHOOL')" style="cursor:pointer;">
-            <span class="badge ok">சமச்சீர் கல்வி</span>
-            <h3 style="margin-top:10px;">10th / 12th பொதுத் தேர்வு</h3>
-            <p class="sub">கணிதம், இயற்பியல் &amp; அறிவியல் முக்கிய வினாக்கள்.</p>
-            <div style="margin-top:14px;"><span class="btn btn-soft" style="width:100%;padding:8px;font-size:12.5px;">Start Capsule →</span></div>
-          </div>
-
-          <div class="tile" onclick="startCapsuleExam('SKILLS')" style="cursor:pointer;">
-            <span class="badge amber">CAREER &amp; IT</span>
-            <h3 style="margin-top:10px;">Spoken English &amp; Python</h3>
-            <p class="sub">நேர்காணல் ஆங்கிலம், Python Logic &amp; Aptitude.</p>
-            <div style="margin-top:14px;"><span class="btn btn-soft" style="width:100%;padding:8px;font-size:12.5px;">Start Capsule →</span></div>
-          </div>
+      <section style="margin-top:16px;">
+        <div id="scheduleGridBox" class="bento-2">
+          <div class="tile"><p class="sub">Loading 8-Hour CBT schedule from AISOLOGY server...</p></div>
         </div>
       </section>
 
-      <!-- Full 45-Min State Mock Test + Thirukkural/English Side Column -->
-      <section class="bento-2" style="margin-top:18px;">
-        <div class="tile">
-          <span class="badge amber">FULL 45-MIN MOCK TEST</span>
-          <h3 style="margin-top:10px;font-size:19px;">State &amp; District Rank Mock Test</h3>
-          <p class="sub">Enter your details to generate an instant Tamil Nadu District Rank card after completion.</p>
-
-          <form id="regForm" onsubmit="startFullExam(event)" style="margin-top:12px;">
-            <div class="bento-2" style="margin-top:0;gap:10px;">
-              <div>
-                <label for="stuName">Student Name *</label>
-                <input id="stuName" type="text" required placeholder="e.g. Sundarraj K" />
-              </div>
-              <div>
-                <label for="stuPhone">WhatsApp Number *</label>
-                <input id="stuPhone" type="tel" required placeholder="10-digit mobile" oninput="handlePhoneInput(this.value)" />
-              </div>
-            </div>
-
-            <label for="stuDistrict">Tamil Nadu District *</label>
-            <select id="stuDistrict" required>
-              <option value="ஈரோடு (Erode)">ஈரோடு (Erode)</option>
-              <option value="சென்னை (Chennai)">சென்னை (Chennai)</option>
-              <option value="கோயம்புத்தூர் (Coimbatore)">கோயம்புத்தூர் (Coimbatore)</option>
-              <option value="மதுரை (Madurai)">மதுரை (Madurai)</option>
-              <option value="திருச்சிராப்பள்ளி (Tiruchirappalli)">திருச்சிராப்பள்ளி (Tiruchirappalli)</option>
-              <option value="சேலம் (Salem)">சேலம் (Salem)</option>
-              <option value="திருவண்ணாமலை (Tiruvannamalai)">திருவண்ணாமலை (Tiruvannamalai)</option>
-              <option value="திருநெல்வேலி (Tirunelveli)">திருநெல்வேலி (Tirunelveli)</option>
-              <option value="தஞ்சாவூர் (Thanjavur)">தஞ்சாவூர் (Thanjavur)</option>
-              <option value="வேலூர் (Vellore)">வேலூர் (Vellore)</option>
-              <option value="கன்னியாகுமரி (Kanniyakumari)">கன்னியாகுமரி (Kanniyakumari)</option>
-              <option value="கிருஷ்ணகிரி (Krishnagiri)">கிருஷ்ணகிரி (Krishnagiri)</option>
-              <option value="கடலூர் (Cuddalore)">கடலூர் (Cuddalore)</option>
-              <option value="விழுப்புரம் (Viluppuram)">விழுப்புரம் (Viluppuram)</option>
-              <option value="திண்டுக்கல் (Dindigul)">திண்டுக்கல் (Dindigul)</option>
-              <option value="தூத்துக்குடி (Thoothukudi)">தூத்துக்குடி (Thoothukudi)</option>
-              <option value="விருதுநகர் (Virudhunagar)">விருதுநகர் (Virudhunagar)</option>
-            </select>
-
-            <label>Select Exam Track *</label>
-            <div class="exam-track-grid">
-              <div id="card_NEET" class="exam-track-card active" onclick="selectExamType('NEET')">
-                <strong style="display:block;font-size:13.5px;">APPA NEET</strong>
-                <span class="sub" style="font-size:11px;">45 Mins · Biology/Phy/Chem</span>
-              </div>
-              <div id="card_TNPSC" class="exam-track-card" onclick="selectExamType('TNPSC')">
-                <strong style="display:block;font-size:13.5px;">TNPSC Group 4</strong>
-                <span class="sub" style="font-size:11px;">45 Mins · Tamil/GK/Maths</span>
-              </div>
-              <div id="card_NEWS" class="exam-track-card" onclick="selectExamType('NEWS')">
-                <strong style="display:block;font-size:13.5px;">Current Affairs</strong>
-                <span class="sub" style="font-size:11px;">TN Policy &amp; Sports</span>
-              </div>
-            </div>
-
-            <details style="margin-top:12px;">
-              <summary class="sub" style="cursor:pointer;font-weight:700;color:var(--blue);">Optional School, Board &amp; Register No.</summary>
-              <div class="bento-2" style="gap:8px;margin-top:8px;">
-                <div><label for="stuRegNo">Register No.</label><input id="stuRegNo" type="text" placeholder="54321" /></div>
-                <div><label for="stuGender">Gender</label><select id="stuGender"><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
-                <div><label for="stuBoard">Board</label><select id="stuBoard"><option value="TN State Board">TN State Board</option><option value="CBSE">CBSE</option><option value="College">College</option></select></div>
-                <div><label for="stuSchool">School / College</label><input id="stuSchool" type="text" placeholder="Govt Hr Sec School" /></div>
-              </div>
-            </details>
-
-            <button type="submit" class="btn btn-wa" style="width:100%;margin-top:14px;">Begin 45-Minute Mock Exam →</button>
-          </form>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:14px;">
-          <div class="tile">
-            <span class="badge amber">தினமொரு திருக்குறள் · TNPSC</span>
-            <p style="font-size:15px;font-weight:800;margin:10px 0 6px;line-height:1.6;">
-              "கற்க கசடறக் கற்பவை கற்றபின்<br>நிற்க அதற்குத் தக." (குறள் 391)
-            </p>
-            <p class="sub"><strong>பொருள்:</strong> பிழையறக் கற்க வேண்டிய நூல்களைக் கற்று, அதன் வழியில் உறுதியாக நிற்க வேண்டும்.</p>
-          </div>
-
-          <div class="tile">
-            <div class="between">
-              <span class="badge ok">DAILY SPOKEN ENGLISH</span>
-              <button type="button" class="chip-btn" style="padding:4px 10px;font-size:11px;" onclick="speakSpokenWord()">Listen Word</button>
-            </div>
-            <h3 id="spokenWord" style="margin-top:10px;font-size:19px;">Perseverance</h3>
-            <p class="sub"><strong>தமிழ்:</strong> விடாமுயற்சி · <em>"With steady perseverance, rural students crack TNPSC &amp; NEET with top ranks."</em></p>
-          </div>
-        </div>
+      <section class="glass-card" style="padding:18px;margin-top:16px;">
+        <h3 style="margin:0 0 8px;">🏆 Recent Verified Secure CBT History</h3>
+        <div id="cbtHistoryBox" class="sub">Loading recent attempts...</div>
       </section>
     </main>
 
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         STAGE 2: DISTRACTION-FREE CBT RUNNER
-    ════════════════════════════════════════════════════════════════════════ -->
-    <main id="phaseActive" class="hidden" style="margin-top:16px;">
+    <!-- STAGE 1.5: IBPS / NTA PRE-EXAM INSTRUCTION & DECLARATION SCREEN -->
+    <main id="phaseBriefing" class="hidden" style="margin-top:16px;">
+      <div class="glass-card" style="padding:24px;max-width:860px;margin:0 auto;">
+        <div class="between" style="flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line);padding-bottom:12px;">
+          <div>
+            <span class="ver-pill">BANKING / NTA PROCTORED CBT DECLARATION</span>
+            <h2 id="briefExamTitle" style="margin:8px 0 2px;">Secure CBT Exam</h2>
+            <p id="briefExamSub" class="sub" style="margin:0;">Read carefully before launching full-screen lock.</p>
+          </div>
+          <button type="button" class="chip-btn" onclick="cancelBriefing()">← Back to Hub</button>
+        </div>
+
+        <div class="stat-strip" style="margin-top:14px;">
+          <div class="stat-tile"><strong id="briefQCount">10</strong><span>Questions</span></div>
+          <div class="stat-tile"><strong id="briefDuration">20 Mins</strong><span>Time Limit</span></div>
+          <div class="stat-tile"><strong id="briefMarks">+1 / -0.25</strong><span>Marking Scheme</span></div>
+          <div class="stat-tile"><strong id="briefViolMax">3 Max</strong><span>Violation Auto-Submit</span></div>
+        </div>
+
+        <div class="tile" style="margin-top:14px;">
+          <h4 style="margin-top:0;">Mandatory Security &amp; CBT Instructions</h4>
+          <ul id="briefInstList" style="margin:6px 0 0 18px;line-height:1.7;font-size:13px;"></ul>
+          <p class="sub" style="margin-top:10px;">Question Palette Status: <span class="badge ok">Answered</span> <span class="badge amber">Not Answered</span> <span class="badge info">Marked for Review (Purple)</span></p>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.32);margin-top:14px;cursor:pointer;">
+          <input type="checkbox" id="briefAgreeChk" onchange="document.getElementById('briefLaunchBtn').disabled=!this.checked" />
+          <span style="font-size:13px;"><strong>I declare:</strong> I will not copy, switch browser tabs, open external tools, or exit fullscreen. Reaching max violations automatically submits my test.</span>
+        </label>
+
+        <div class="between" style="margin-top:16px;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="briefPreVideoBtn" class="chip-btn hidden" onclick="toggleBriefVideoPreview()">🎥 Watch Exam Intro Video</button>
+          <button type="button" id="briefLaunchBtn" class="btn btn-wa" disabled onclick="enterFullscreenSecureCbt()">🚀 Enter Fullscreen &amp; Start CBT →</button>
+        </div>
+        <div id="briefVideoContainer" class="hidden" style="margin-top:14px;"></div>
+      </div>
+    </main>
+
+    <!-- STAGE 2: STRICT PROCTORED FULLSCREEN CBT RUNNER -->
+    <main id="phaseActive" class="hidden" style="margin-top:16px;user-select:none;">
       <div class="cbt-grid">
         <div class="tile">
-          <div class="between">
-            <span id="questionCategoryBadge" class="ver-pill">வினா 1 / 5</span>
-            <button id="reviewBtn" type="button" class="chip-btn" onclick="toggleMarkForReview()">Mark for Review</button>
+          <div class="between" style="gap:8px;flex-wrap:wrap;">
+            <span id="questionCategoryBadge" class="ver-pill">Q 1 / 10</span>
+            <div class="row" style="gap:6px;">
+              <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="document.getElementById('activeToolsDrawer').classList.toggle('hidden')">🧮 Calc / Rough</button>
+              <button id="reviewBtn" type="button" class="chip-btn" onclick="markReviewAndNext()">🚩 Mark for Review &amp; Next</button>
+            </div>
           </div>
-          <div id="qText" style="font-size:17px;font-weight:700;line-height:1.6;margin:16px 0 12px;"></div>
+
+          <div id="sectionTabsRow" class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px;"></div>
+
+          <div id="activeToolsDrawer" class="list-row hidden" style="cursor:default;margin-top:10px;background:#081020;">
+            <div class="row" style="gap:10px;flex-wrap:wrap;">
+              <div style="flex:1;min-width:200px;">
+                <small class="sub">📝 Rough Work Scratchpad</small>
+                <textarea id="roughPadText" rows="2" placeholder="Rough calculations..." style="font-size:12px;"></textarea>
+              </div>
+              <div id="calcToolWrap" style="min-width:200px;" class="hidden">
+                <small class="sub">🧮 On-Screen Calculator</small>
+                <div class="row" style="gap:4px;">
+                  <input id="cbtCalcInp" type="text" placeholder="e.g. (120*4)/3" style="font-size:12px;" />
+                  <button type="button" class="chip-btn" onclick="evalStandaloneCalc()">=</button>
+                </div>
+                <div id="cbtCalcOut" class="sub" style="margin-top:3px;color:#6ee7b7;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="qText" style="font-size:17px;font-weight:700;line-height:1.6;margin:16px 0 12px;white-space:pre-line;"></div>
           <div id="optionsContainer"></div>
 
           <div class="between" style="margin-top:20px;padding-top:14px;border-top:1px solid var(--line);">
             <button id="prevBtn" type="button" class="btn btn-soft" onclick="prevQuestion()">← Prev</button>
             <div class="row">
               <button type="button" class="btn btn-soft" onclick="clearResponse()">Clear</button>
-              <button id="nextBtn" type="button" class="btn btn-wa" onclick="nextQuestion()">Next →</button>
+              <button id="nextBtn" type="button" class="btn btn-wa" onclick="saveAndNext()">Save &amp; Next →</button>
             </div>
           </div>
         </div>
 
         <aside class="tile">
-          <div class="sub">Active Candidate</div>
+          <div class="sub">Proctored Candidate</div>
           <h3 id="badgeStuName" style="margin-top:4px;">Candidate</h3>
-          <div id="badgeStuInfo" class="mono sub" style="color:var(--amber);">Reg: 54321</div>
-          <div id="tabWarningBadge" class="status-note status-err hidden">Tab switch warning logged!</div>
+          <div id="badgeStuInfo" class="mono sub" style="color:var(--amber);">Session Locked</div>
+          <div id="tabWarningBadge" class="status-note status-err hidden">Proctoring warning logged!</div>
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
-            <strong style="font-size:12px;">Question Palette</strong>
+            <strong style="font-size:12px;">5-State Question Palette</strong>
             <div id="paletteGrid" class="palette-grid"></div>
           </div>
-          <button type="button" class="btn btn-wa" style="width:100%;margin-top:16px;" onclick="submitExam()">Submit Mock Test</button>
+          <button type="button" class="btn btn-wa" style="width:100%;margin-top:16px;" onclick="if(confirm('Finish & submit secure CBT?'))submitExam('user_submit')">Submit Exam</button>
         </aside>
       </div>
     </main>
 
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         STAGE 3: ANALYTICS SCORECARD & SOLUTION KEY
-    ════════════════════════════════════════════════════════════════════════ -->
+    <!-- STAGE 3: SERVER SCORECARD, EXPLANATIONS & CLEAN YOUTUBE SOLUTION PLAYER -->
     <main id="phaseResult" class="hidden" style="margin-top:16px;">
       <div id="viewResult" class="glass-card" style="padding:26px;">
-        <div class="between">
+        <div class="between" style="flex-wrap:wrap;gap:10px;">
           <div>
-            <span class="badge ok">VERIFIED SCORECARD</span>
+            <span class="badge ok" id="resProctorBadge">🛡️ VERIFIED CLEAN CBT</span>
             <h2 id="resStuName" class="title" style="font-size:24px;margin-top:8px;">Candidate</h2>
-            <p id="resSubDetails" class="sub">NEET 2027</p>
+            <p id="resSubDetails" class="sub">AISOLOGY CBT</p>
           </div>
           <div class="row no-print">
             <button type="button" class="btn btn-soft" onclick="window.print()">Print Scorecard</button>
             <button type="button" class="btn btn-wa" onclick="shareResultWhatsApp()">Share WhatsApp</button>
-            <button type="button" class="btn btn-blue" onclick="retakeExam()">Retake</button>
+            <button type="button" class="btn btn-blue" onclick="retakeExam()">Back to CBT Hub</button>
           </div>
         </div>
 
         <div class="stat-strip">
-          <div class="stat-tile"><strong id="resScore">0 / 20</strong><span>Score (+4 / -1)</span></div>
+          <div class="stat-tile"><strong id="resScore">0 / 20</strong><span>Net Marks</span></div>
           <div class="stat-tile"><strong id="resAccuracy">0%</strong><span>Accuracy</span></div>
-          <div class="stat-tile"><strong id="resStateRank">#1</strong><span>Est. State Rank</span></div>
-          <div class="stat-tile"><strong id="resDistRank">#1</strong><span>District Rank</span></div>
+          <div class="stat-tile"><strong id="resNegLost">-0</strong><span>Negative Deducted</span></div>
+          <div class="stat-tile"><strong id="resTimeTaken">0:00</strong><span>Time Taken</span></div>
         </div>
 
         <div class="row" style="margin-top:12px;">
@@ -295,13 +256,18 @@
           <span class="badge info">Skipped: <strong id="resSkipped">0</strong></span>
         </div>
 
+        <div id="resVideoSection" class="hidden" style="margin-top:20px;">
+          <h3 style="margin:0 0 8px;">🎥 Exam Discussion &amp; Solution Video (Distraction-Free Classroom)</h3>
+          <div id="resYoutubePlayerMount"></div>
+        </div>
+
         <div style="margin-top:18px;">
-          <h3 style="margin:0 0 8px;">Subject Breakdown</h3>
+          <h3 style="margin:0 0 8px;">Section-Wise Breakdown</h3>
           <div id="subjectBreakdown" class="bento-2" style="margin-top:0;"></div>
         </div>
 
         <div style="margin-top:22px;">
-          <h3 style="margin:0 0 10px;">Solution Review &amp; Bilingual Explanations</h3>
+          <h3 style="margin:0 0 10px;">Verified Answer Key &amp; Bilingual Explanations</h3>
           <div id="reviewContainer" class="bento-2" style="margin-top:0;"></div>
         </div>
       </div>
@@ -316,312 +282,459 @@
     </footer>
   </div>
 
-  <script src="/assets/supro-2027-shell.js?v=202731"></script>
-  <script src="/assets/testo-qbank.js?v=202731"></script>
+  <script src="/assets/supro-2027-shell.js?v=202735"></script>
   <script>
-    let streakCount = parseInt(localStorage.getItem('supro_testo_streak') || '4', 10);
-    let userCoins = parseInt(localStorage.getItem('supro_testo_coins') || '250', 10);
-    let currentExam = 'NEET';
+    const API_BASE = localStorage.getItem('supro_api') ||
+      ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8080' : 'https://api.aisology.win');
+
     let currentLang = localStorage.getItem('supro_lang') === 'ta' ? 'ta' : 'en';
-    let studentData = {};
+    let pendingExamConfig = null;
+    let activeSessionToken = '';
+    let activeExamMeta = null;
     let questions = [];
     let currentIdx = 0;
-    let selectedAnswers = {};
-    let markedForReview = new Set();
-    let timeLeft = 2700;
+    let qEnteredAt = 0;
+    let responses = {}; // { [i]: { answer, status, time_ms, changed } }
+    let timeLeft = 1200;
     let timerInterval = null;
-    let tabSwitches = 0;
+    let violations = 0;
+    let maxViolations = 3;
+    let cbtActive = false;
+    let activeYtPlayer = null;
+    let activeYtPoll = null;
 
-    function updateStreakDisplay() {
-      const st = document.getElementById('streakCountText');
-      const uc = document.getElementById('userCoinsText');
-      if (st) st.textContent = `${streakCount} நாட்கள் தொடர் படிப்பு (Streak)`;
-      if (uc) uc.textContent = `${userCoins} XP`;
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    function handlePhoneInput(val) {
-      if (val && val.length >= 5 && document.getElementById('stuRegNo')) {
-        document.getElementById('stuRegNo').value = val.slice(-5);
-      }
+    function extractYtId(url) {
+      const m = String(url || '').trim().match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^\s&#]*&)*v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+      return m ? m[1] : (/^[A-Za-z0-9_-]{11}$/.test(String(url || '').trim()) ? String(url || '').trim() : '');
     }
 
-    function selectExamType(type) {
-      currentExam = type;
-      ['NEET', 'TNPSC', 'NEWS'].forEach((t) => {
-        document.getElementById('card_' + t)?.classList.toggle('active', t === type);
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function destroyCleanYt() {
+      if (activeYtPoll) { clearInterval(activeYtPoll); activeYtPoll = null; }
+      if (activeYtPlayer && typeof activeYtPlayer.destroy === 'function') { try { activeYtPlayer.destroy(); } catch {} }
+      activeYtPlayer = null;
+    }
+
+    function loadYtApi() {
+      if (window.YT && typeof window.YT.Player === 'function') return Promise.resolve(window.YT);
+      if (window._testoYtProm) return window._testoYtProm;
+      window._testoYtProm = new Promise((res) => {
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { try { prev?.(); } catch {} res(window.YT); };
+        const t = document.createElement('script');
+        t.src = 'https://www.youtube.com/iframe_api';
+        t.async = true;
+        t.onerror = () => res(null);
+        document.head.appendChild(t);
+        setTimeout(() => res(window.YT?.Player ? window.YT : null), 4500);
       });
+      return window._testoYtProm;
     }
 
-    function toggleLang() {
-      currentLang = (localStorage.getItem('supro_lang') || currentLang) === 'ta' ? 'en' : 'ta';
-      localStorage.setItem('supro_lang', currentLang);
-      const lb = document.getElementById('langBtnText');
-      if (lb) lb.textContent = currentLang === 'ta' ? 'தமிழ் ✓ · EN' : 'தமிழ் / EN';
-      if (typeof window.applyPortalLanguageCopy === 'function') {
-        window.applyPortalLanguageCopy();
-      } else {
-        document.querySelectorAll('[data-ta][data-en]').forEach((el) => {
-          el.textContent = currentLang === 'ta' ? el.getAttribute('data-ta') : el.getAttribute('data-en');
-        });
-        document.querySelectorAll('[data-supro-lang-btn]').forEach((b) => {
-          b.textContent = currentLang === 'ta' ? 'தமிழ் ✓ · EN' : 'தமிழ் / EN';
-          b.classList.toggle('is-lang-ta', currentLang === 'ta');
-        });
-      }
-      if (Array.isArray(questions) && questions.length > 0 && typeof renderQuestion === 'function') {
-        renderQuestion();
-      }
-    }
-
-    function speakSpokenWord() {
-      if (!('speechSynthesis' in window)) return window.suproToast?.('Audio playback unsupported.', true);
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance('Perseverance. With steady perseverance, rural students crack TNPSC and NEET with top ranks.');
-      u.lang = 'en-US';
-      window.speechSynthesis.speak(u);
-    }
-
-    function startCapsuleExam(track) {
-      studentData = {
-        name: 'Daily Capsule Learner',
-        phone: localStorage.getItem('supro_phone') || 'Guest',
-        regNo: '300X8',
-        district: 'Tamil Nadu',
-        exam: 'CAPSULE_' + track,
+    async function mountCleanYtInto(containerId, videoUrl) {
+      destroyCleanYt();
+      const vid = extractYtId(videoUrl);
+      const wrap = document.getElementById(containerId);
+      if (!vid || !wrap) return;
+      wrap.innerHTML = `
+        <div id="testoYtBox" style="background:#050b16;border:1px solid rgba(56,189,248,.25);border-radius:14px;overflow:hidden;">
+          <div style="position:relative;padding-bottom:56.25%;height:0;background:#000;user-select:none;">
+            <div id="testoYtStage" style="position:absolute;inset:0;width:100%;height:100%;"></div>
+            <div style="position:absolute;top:0;left:0;right:0;height:54px;z-index:4;background:transparent;"></div>
+            <div style="position:absolute;bottom:0;right:0;width:110px;height:44px;z-index:4;background:transparent;"></div>
+            <div id="testoYtShield" style="position:absolute;inset:0;z-index:5;background:rgba(4,10,22,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;gap:10px;">
+              <span class="ver-pill">AISOLOGY FOCUS CLASSROOM</span>
+              <h4 id="testoYtTitle" style="margin:0;">▶ Watch Exam Discussion</h4>
+              <p class="sub" style="margin:0;">Zero suggested videos · Distraction-free learning</p>
+              <button type="button" class="btn btn-wa" id="testoYtPlayBtn" onclick="window._testoYtToggle?.()">▶ Play Video</button>
+            </div>
+          </div>
+          <div style="padding:10px;background:#0b1324;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="row" style="gap:6px;">
+              <button type="button" class="btn btn-wa" style="padding:5px 10px;font-size:12px;" onclick="window._testoYtToggle?.()">▶ / ⏸</button>
+              <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="window._testoYtSeek?.(-10)">↺ 10s</button>
+              <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="window._testoYtSeek?.(10)">10s ↻</button>
+              <span id="testoYtTimer" class="mono sub" style="font-size:11.5px;">0:00 / 0:00</span>
+            </div>
+            <select style="padding:4px 8px;border-radius:8px;background:#111c33;color:#e2e8f0;font-size:11.5px;" onchange="activeYtPlayer?.setPlaybackRate?.(Number(this.value)||1)">
+              <option value="0.75">0.75×</option><option value="1" selected>1.0×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2.0×</option>
+            </select>
+          </div>
+        </div>
+      `;
+      const YT = await loadYtApi();
+      if (!YT?.Player) return;
+      activeYtPlayer = new YT.Player('testoYtStage', {
+        host: 'https://www.youtube-nocookie.com',
+        videoId: vid,
+        playerVars: { controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1, fs: 0, disablekb: 1, origin: location.origin },
+        events: {
+          onStateChange: (ev) => {
+            const sh = document.getElementById('testoYtShield');
+            const ttl = document.getElementById('testoYtTitle');
+            if (!sh) return;
+            if (ev.data === YT.PlayerState.PLAYING) sh.style.display = 'none';
+            else {
+              sh.style.display = 'flex';
+              if (ttl) ttl.textContent = ev.data === YT.PlayerState.ENDED ? '🎉 Video Complete!' : '⏸ Paused · Focus Mode';
+            }
+          },
+        },
+      });
+      window._testoYtToggle = () => {
+        if (!activeYtPlayer?.getPlayerState) return;
+        const st = activeYtPlayer.getPlayerState();
+        if (st === 1) activeYtPlayer.pauseVideo();
+        else { if (st === 0) activeYtPlayer.seekTo(0, true); activeYtPlayer.playVideo(); }
       };
-      if (track === 'TNPSC') questions = TNPSC_QUESTIONS;
-      else if (track === 'NEET') questions = NEET_QUESTIONS;
-      else if (track === 'SCHOOL') questions = SCHOOL_QUESTIONS;
-      else if (track === 'SKILLS') questions = SKILLS_QUESTIONS;
-      else questions = NEWS_QUESTIONS;
-      initCbtSession(600);
-    }
-
-    function startFullExam(e) {
-      e.preventDefault();
-      studentData = {
-        name: document.getElementById('stuName').value,
-        phone: document.getElementById('stuPhone').value,
-        regNo: document.getElementById('stuRegNo')?.value || '12345',
-        district: document.getElementById('stuDistrict').value,
-        gender: document.getElementById('stuGender')?.value || '',
-        board: document.getElementById('stuBoard')?.value || '',
-        school: document.getElementById('stuSchool')?.value || '',
-        exam: currentExam,
+      window._testoYtSeek = (d) => {
+        if (!activeYtPlayer?.getCurrentTime) return;
+        activeYtPlayer.seekTo(Math.max(0, (activeYtPlayer.getCurrentTime() || 0) + d), true);
       };
-      if (currentExam === 'TNPSC') questions = TNPSC_QUESTIONS;
-      else if (currentExam === 'NEWS') questions = NEWS_QUESTIONS;
-      else questions = NEET_QUESTIONS;
-      initCbtSession(2700);
+      activeYtPoll = setInterval(() => {
+        if (!activeYtPlayer?.getCurrentTime) return;
+        const el = document.getElementById('testoYtTimer');
+        if (el) el.textContent = `${fmtTime(activeYtPlayer.getCurrentTime())} / ${fmtTime(activeYtPlayer.getDuration())}`;
+      }, 500);
     }
 
-    function initCbtSession(seconds) {
-      currentIdx = 0;
-      selectedAnswers = {};
-      markedForReview = new Set();
-      timeLeft = seconds;
-      tabSwitches = 0;
+    function shiftCbtDay(delta) {
+      const inp = document.getElementById('cbtDayInp');
+      inp.value = String(Math.max(1, Math.min(365, (Number(inp.value) || 1) + delta)));
+      loadScheduleFromServer();
+    }
 
-      document.getElementById('badgeStuName').textContent = studentData.name;
-      document.getElementById('badgeStuInfo').textContent = `Reg: ${studentData.regNo} · ${studentData.district.split(' ')[0]}`;
+    async function loadScheduleFromServer() {
+      const box = document.getElementById('scheduleGridBox');
+      const track = document.getElementById('cbtTrackSel').value || 'class_10';
+      const board = document.getElementById('cbtBoardSel').value || 'TNSB';
+      const day = Math.max(1, Math.min(365, Number(document.getElementById('cbtDayInp').value || 1)));
+      box.innerHTML = '<div class="tile"><p class="sub">Syncing 8-hour CBT schedule...</p></div>';
+      try {
+        const res = await fetch(`${API_BASE}/api/testo/schedule?track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&day=${day}`).then((r) => r.json());
+        const pat = res.pattern || {};
+        document.getElementById('patternLiveBadge').textContent = `${pat.patternName || 'Secure CBT'} · +${pat.positiveMark ?? 1} / -${pat.negativeMark ?? 0}`;
+        box.innerHTML = (res.slots || []).map((s) => {
+          const hasYt = Boolean(extractYtId(s.youtube_url || ''));
+          return `
+            <div class="tile" style="${s.is_admin_published ? 'border-color:rgba(16,185,129,.45);' : ''}">
+              <div class="between" style="gap:6px;">
+                <span class="badge ${s.has_custom_questions ? 'ok' : 'info'}">Hour ${s.hour_number}/8 · ${esc(s.slot_time)}</span>
+                <span class="badge amber">+${Number(s.positive_mark || 1)} / -${Number(s.negative_mark || 0)}</span>
+              </div>
+              <h3 style="margin:10px 0 4px;font-size:16px;">${esc(s.exam_title)}</h3>
+              <p class="sub" style="margin:0 0 12px;">${esc(s.subject)} · ${Number(s.question_count)} Qs · ${Number(s.duration_minutes)} Mins · 🛡️ Strict CBT</p>
+              <div class="row" style="gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-wa" style="flex:1;padding:8px;font-size:12.5px;" onclick='openPreExamBriefing(${day}, ${Number(s.hour_number)}, ${JSON.stringify(s.subject || "")})'>🛡️ Start Secure CBT →</button>
+                ${hasYt ? `<span class="badge ok">🎥 Video Sol.</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        box.innerHTML = `<div class="tile"><p class="sub">Unable to reach AISOLOGY API (${esc(e.message)}). Verify connection.</p></div>`;
+      }
+      loadRecentHistory();
+    }
+
+    async function loadRecentHistory() {
+      const box = document.getElementById('cbtHistoryBox');
+      const phone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').slice(-10);
+      if (phone.length < 10) {
+        box.textContent = 'Login via AISOLOGY Home once to sync verified CBT history across devices.';
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/testo/history?phone=${phone}&limit=6`).then((r) => r.json());
+        const list = res.history || [];
+        if (!list.length) { box.textContent = 'No completed CBT sessions yet. Launch Hour 1 above!'; return; }
+        box.innerHTML = list.map((h) => {
+          const sc = h.score_summary || {};
+          return `<div class="list-row" style="cursor:default;margin-bottom:6px;"><div class="between" style="flex-wrap:wrap;gap:6px;"><strong>${esc(h.exam_title)}</strong><span class="badge ${h.violation_count === 0 ? 'ok' : 'amber'}">${sc.net_marks ?? 0}/${sc.max_marks ?? 0} (${sc.accuracy_pct ?? 0}%) · ${h.violation_count === 0 ? 'Clean' : `${h.violation_count} Viol`}</span></div></div>`;
+        }).join('');
+      } catch {}
+    }
+
+    async function openPreExamBriefing(day, hour, subject) {
+      pendingExamConfig = { day, hour, subject };
+      const track = document.getElementById('cbtTrackSel').value || 'class_10';
+      const board = document.getElementById('cbtBoardSel').value || 'TNSB';
+      const phone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').slice(-10);
+      const name = localStorage.getItem('supro_name') || 'AISOLOGY Scholar';
 
       document.getElementById('phaseRegister').classList.add('hidden');
-      document.getElementById('phaseResult').classList.add('hidden');
+      document.getElementById('phaseBriefing').classList.remove('hidden');
+      document.getElementById('briefExamTitle').textContent = 'Initializing Encrypted Exam Session...';
+      document.getElementById('briefAgreeChk').checked = false;
+      document.getElementById('briefLaunchBtn').disabled = true;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/testo/cbt/start`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone, userName: name, track, board, dayNumber: day, hourNumber: hour, subject }),
+        }).then((r) => r.json());
+
+        activeSessionToken = res.session_token;
+        activeExamMeta = res.exam;
+        questions = res.questions || [];
+        responses = {};
+        questions.forEach((_, i) => { responses[i] = { answer: '', status: i === 0 ? 'NOT_ANSWERED' : 'NOT_VISITED', time_ms: 0, changed: false }; });
+
+        document.getElementById('briefExamTitle').textContent = activeExamMeta.exam_title;
+        document.getElementById('briefExamSub').textContent = `${activeExamMeta.track_label} (${activeExamMeta.board}) · Day ${activeExamMeta.day_number} Hour ${activeExamMeta.hour_number}`;
+        document.getElementById('briefQCount').textContent = String(questions.length);
+        document.getElementById('briefDuration').textContent = `${Math.round(activeExamMeta.duration_seconds / 60)} Mins`;
+        document.getElementById('briefMarks').textContent = `+${activeExamMeta.positive_mark} / -${activeExamMeta.negative_mark}`;
+        document.getElementById('briefViolMax').textContent = `${activeExamMeta.max_violations} Max`;
+        document.getElementById('briefInstList').innerHTML = (activeExamMeta.instructions || []).map((t) => `<li>${esc(t)}</li>`).join('');
+        document.getElementById('briefPreVideoBtn').classList.toggle('hidden', !extractYtId(activeExamMeta.youtube_url));
+        document.getElementById('briefVideoContainer').classList.add('hidden');
+      } catch (e) {
+        document.getElementById('briefExamTitle').textContent = `Error: ${e.message}`;
+      }
+    }
+
+    function toggleBriefVideoPreview() {
+      const box = document.getElementById('briefVideoContainer');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) mountCleanYtInto('briefVideoContainer', activeExamMeta.youtube_url);
+      else destroyCleanYt();
+    }
+
+    function cancelBriefing() {
+      destroyCleanYt();
+      document.getElementById('phaseBriefing').classList.add('hidden');
+      document.getElementById('phaseRegister').classList.remove('hidden');
+    }
+
+    function enterFullscreenSecureCbt() {
+      destroyCleanYt();
+      if (document.documentElement.requestFullscreen && activeExamMeta?.strict_cbt) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      currentIdx = 0;
+      violations = 0;
+      maxViolations = Number(activeExamMeta?.max_violations || 3);
+      timeLeft = Number(activeExamMeta?.duration_seconds || 1200);
+      qEnteredAt = Date.now();
+      cbtActive = true;
+
+      document.getElementById('calcToolWrap').classList.toggle('hidden', !activeExamMeta?.allow_calculator);
+      document.getElementById('badgeStuName').textContent = localStorage.getItem('supro_name') || 'Proctored Scholar';
+      document.getElementById('violationCountEl').textContent = `${violations}/${maxViolations}`;
+      document.getElementById('phaseBriefing').classList.add('hidden');
       document.getElementById('phaseActive').classList.remove('hidden');
       document.getElementById('headerControls').classList.remove('hidden');
       document.getElementById('hubHeaderActions').classList.add('hidden');
-      document.getElementById('hubHeaderNav').classList.add('hidden');
 
-      renderPalette();
+      renderSectionsRow();
       renderQuestion();
-      startTimer();
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!cbtActive) return clearInterval(timerInterval);
+        timeLeft--;
+        document.getElementById('timerDisplay').textContent = fmtTime(timeLeft);
+        if (timeLeft <= 0) submitExam('timeout_auto_submit');
+      }, 1000);
     }
 
-    function startTimer() {
-      if (timerInterval) clearInterval(timerInterval);
-      timerInterval = setInterval(() => {
-        timeLeft--;
-        const m = Math.floor(timeLeft / 60);
-        const s = timeLeft % 60;
-        document.getElementById('timerDisplay').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        if (timeLeft <= 0) {
-          clearInterval(timerInterval);
-          submitExam();
-        }
-      }, 1000);
+    function renderSectionsRow() {
+      const row = document.getElementById('sectionTabsRow');
+      const secs = Array.from(new Set(questions.map((q) => q.section || 'General')));
+      if (secs.length <= 1) { row.innerHTML = ''; return; }
+      row.innerHTML = secs.map((s) => `<button type="button" class="chip-btn" style="font-size:11px;" onclick="jumpSection(${JSON.stringify(s)})">${esc(s)}</button>`).join('');
+    }
+
+    function jumpSection(s) {
+      const i = questions.findIndex((q) => q.section === s);
+      if (i >= 0) { recordTime(); currentIdx = i; renderQuestion(); }
+    }
+
+    function recordTime() {
+      const now = Date.now();
+      const cur = responses[currentIdx] || { answer: '', status: 'NOT_ANSWERED', time_ms: 0, changed: false };
+      cur.time_ms = (cur.time_ms || 0) + Math.max(200, now - (qEnteredAt || now));
+      responses[currentIdx] = cur;
+      qEnteredAt = now;
+    }
+
+    function evalStandaloneCalc() {
+      const inp = document.getElementById('cbtCalcInp').value || '';
+      if (!/^[0-9+\-*/().\s%]+$/.test(inp)) { document.getElementById('cbtCalcOut').textContent = 'Invalid'; return; }
+      try { document.getElementById('cbtCalcOut').textContent = '= ' + Number(Function(`"use strict";return(${inp})`)()).toFixed(4).replace(/\.?0+$/, ''); }
+      catch { document.getElementById('cbtCalcOut').textContent = 'Error'; }
     }
 
     function renderQuestion() {
       const q = questions[currentIdx];
+      if (!q) return;
       const isTa = currentLang === 'ta';
-      document.getElementById('questionCategoryBadge').textContent = `வினா ${currentIdx + 1} / ${questions.length} · ${(isTa ? q.subject_ta : q.subject_en).toUpperCase()}`;
-      document.getElementById('qText').textContent = isTa ? q.q_ta : q.q_en;
-      const opts = isTa ? q.opts_ta : q.opts_en;
-      const optsCont = document.getElementById('optionsContainer');
-      optsCont.innerHTML = '';
-
-      ['A', 'B', 'C', 'D'].forEach((optKey) => {
-        if (!opts[optKey]) return;
-        const isSelected = selectedAnswers[currentIdx] === optKey;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = isSelected ? 'cbt-opt selected' : 'cbt-opt';
-        btn.onclick = () => selectOption(optKey);
-        const badge = document.createElement('span');
-        badge.className = 'key-badge';
-        badge.textContent = optKey;
-        const label = document.createElement('span');
-        label.textContent = opts[optKey];
-        btn.appendChild(badge);
-        btn.appendChild(label);
-        optsCont.appendChild(btn);
-      });
-
+      const cur = responses[currentIdx] || {};
+      if (cur.status === 'NOT_VISITED') cur.status = cur.answer ? 'ANSWERED' : 'NOT_ANSWERED';
+      document.getElementById('questionCategoryBadge').textContent = `Q ${currentIdx + 1} / ${questions.length} · ${q.section || 'General'}`;
+      document.getElementById('qText').textContent = (isTa && q.question_ta) ? q.question_ta : q.question_en;
+      const opts = (isTa && q.options_ta) ? q.options_ta : (q.options || {});
+      document.getElementById('optionsContainer').innerHTML = ['A', 'B', 'C', 'D'].filter((k) => opts[k]).map((k) =>
+        `<button type="button" class="cbt-opt ${cur.answer === k ? 'selected' : ''}" onclick="selectOption('${k}')"><span class="key-badge">${k}</span><span>${esc(opts[k])}</span></button>`
+      ).join('');
       document.getElementById('prevBtn').disabled = currentIdx === 0;
-      document.getElementById('nextBtn').textContent = currentIdx === questions.length - 1 ? 'Submit Exam →' : 'Next →';
-      const revBtn = document.getElementById('reviewBtn');
-      if (markedForReview.has(currentIdx)) {
-        revBtn.className = 'chip-btn chip-btn-cta';
-        revBtn.textContent = 'Marked for Review ✓';
-      } else {
-        revBtn.className = 'chip-btn';
-        revBtn.textContent = 'Mark for Review';
-      }
+      document.getElementById('nextBtn').textContent = currentIdx === questions.length - 1 ? 'Save & Submit →' : 'Save & Next →';
       renderPalette();
     }
 
-    function selectOption(key) { selectedAnswers[currentIdx] = key; renderQuestion(); }
-    function clearResponse() { delete selectedAnswers[currentIdx]; renderQuestion(); }
-    function toggleMarkForReview() {
-      if (markedForReview.has(currentIdx)) markedForReview.delete(currentIdx);
-      else markedForReview.add(currentIdx);
+    function selectOption(k) {
+      const cur = responses[currentIdx] || { answer: '', status: 'NOT_ANSWERED', time_ms: 0, changed: false };
+      if (cur.answer && cur.answer !== k) cur.changed = true;
+      cur.answer = k;
+      cur.status = (cur.status === 'REVIEW' || cur.status === 'ANSWERED_REVIEW') ? 'ANSWERED_REVIEW' : 'ANSWERED';
+      responses[currentIdx] = cur;
       renderQuestion();
     }
-    function prevQuestion() { if (currentIdx > 0) { currentIdx--; renderQuestion(); } }
-    function nextQuestion() { if (currentIdx < questions.length - 1) { currentIdx++; renderQuestion(); } else submitExam(); }
 
-    function renderPalette() {
-      const pGrid = document.getElementById('paletteGrid');
-      pGrid.innerHTML = '';
-      questions.forEach((_, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = String(idx + 1);
-        let cls = 'pal-btn';
-        if (idx === currentIdx) cls += ' cur';
-        else if (markedForReview.has(idx)) cls += ' mark';
-        else if (selectedAnswers[idx] !== undefined) cls += ' ans';
-        btn.className = cls;
-        btn.onclick = () => { currentIdx = idx; renderQuestion(); };
-        pGrid.appendChild(btn);
-      });
+    function clearResponse() {
+      const cur = responses[currentIdx] || {};
+      cur.answer = '';
+      cur.status = 'NOT_ANSWERED';
+      responses[currentIdx] = cur;
+      renderQuestion();
     }
 
-    function submitExam() {
-      if (timerInterval) clearInterval(timerInterval);
-      let correct = 0, wrong = 0, skipped = 0;
-      questions.forEach((q, idx) => {
-        const userAns = selectedAnswers[idx];
-        if (!userAns) skipped++;
-        else if (userAns === q.correct) correct++;
-        else wrong++;
-      });
-      const totalScore = Math.max(0, correct * 4 - wrong);
-      const maxMarks = questions.length * 4;
-      const accuracy = ((correct / (correct + wrong || 1)) * 100).toFixed(1);
-      const stateRank = Math.max(1, Math.round((1 - totalScore / maxMarks) * 1200) + 1);
-      const distRank = Math.max(1, Math.round(stateRank / 38) + 1);
+    function markReviewAndNext() {
+      recordTime();
+      const cur = responses[currentIdx] || {};
+      cur.status = cur.answer ? 'ANSWERED_REVIEW' : 'REVIEW';
+      responses[currentIdx] = cur;
+      if (currentIdx + 1 < questions.length) currentIdx++;
+      renderQuestion();
+    }
 
-      streakCount++;
-      userCoins += 50;
-      localStorage.setItem('supro_testo_streak', String(streakCount));
-      localStorage.setItem('supro_testo_coins', String(userCoins));
-      updateStreakDisplay();
+    function prevQuestion() { if (currentIdx > 0) { recordTime(); currentIdx--; renderQuestion(); } }
+    function saveAndNext() {
+      recordTime();
+      fetch(`${API_BASE}/api/testo/cbt/heartbeat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_token: activeSessionToken, responses }) }).catch(() => {});
+      if (currentIdx + 1 < questions.length) { currentIdx++; renderQuestion(); }
+      else submitExam('user_submit');
+    }
 
-      const savedPhone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').slice(-10);
-      if (savedPhone.length === 10) {
-        fetch('https://api.aisology.win/api/tuto/test/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            user_phone: savedPhone,
-            user_name: studentData.name || 'Student',
-            test_title: studentData.exam || 'TestO 300x8 Mock',
-            category: studentData.exam || 'General',
-            subject: 'ALL',
-            total_questions: questions.length,
-            correct_count: correct,
-            wrong_count: wrong,
-            skipped_count: skipped,
-            score: totalScore,
-            accuracy_percentage: Number(accuracy),
-          }),
-        }).catch(() => {});
-      }
+    function renderPalette() {
+      document.getElementById('paletteGrid').innerHTML = questions.map((_, idx) => {
+        const st = responses[idx]?.status || 'NOT_VISITED';
+        let cls = 'pal-btn';
+        if (idx === currentIdx) cls += ' cur';
+        else if (st === 'ANSWERED') cls += ' ans';
+        else if (st === 'REVIEW' || st === 'ANSWERED_REVIEW') cls += ' mark';
+        return `<button type="button" class="${cls}" onclick="recordTime();currentIdx=${idx};renderQuestion()">${idx + 1}${st === 'ANSWERED_REVIEW' ? '•' : ''}</button>`;
+      }).join('');
+    }
 
-      document.getElementById('resStuName').textContent = studentData.name;
-      document.getElementById('resSubDetails').textContent = `${studentData.exam} · Reg: ${studentData.regNo} · ${studentData.district}`;
-      document.getElementById('resScore').textContent = `${totalScore} / ${maxMarks}`;
-      document.getElementById('resAccuracy').textContent = `${accuracy}%`;
-      document.getElementById('resStateRank').textContent = `#${stateRank}`;
-      document.getElementById('resDistRank').textContent = `#${distRank}`;
-      document.getElementById('resCorrect').textContent = String(correct);
-      document.getElementById('resWrong').textContent = String(wrong);
-      document.getElementById('resSkipped').textContent = String(skipped);
+    async function logViolation(type, detail) {
+      if (!cbtActive || !activeExamMeta?.strict_cbt) return;
+      violations++;
+      document.getElementById('violationCountEl').textContent = `${violations}/${maxViolations}`;
+      const w = document.getElementById('tabWarningBadge');
+      if (w) { w.textContent = `🚨 Proctoring Alert (${type}): ${violations}/${maxViolations}`; w.classList.remove('hidden'); }
+      const r = await fetch(`${API_BASE}/api/testo/cbt/violation`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_token: activeSessionToken, violation_type: type, detail }),
+      }).then((x) => x.json()).catch(() => null);
+      if (r?.should_auto_submit || violations >= maxViolations) submitExam('violation_auto_submit');
+    }
 
-      const subMap = {};
-      questions.forEach((q, idx) => {
-        const sub = q.subject_ta || 'General';
-        if (!subMap[sub]) subMap[sub] = { total: 0, correct: 0 };
-        subMap[sub].total++;
-        if (selectedAnswers[idx] === q.correct) subMap[sub].correct++;
-      });
-      document.getElementById('subjectBreakdown').innerHTML = Object.keys(subMap).map((sub) => {
-        const s = subMap[sub];
-        const pct = Math.round((s.correct / s.total) * 100);
-        return `<div class="list-row" style="cursor:default;"><div class="between"><strong>${sub}</strong><span class="ver-pill">${s.correct}/${s.total} (${pct}%)</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>`;
+    document.addEventListener('visibilitychange', () => { if (document.hidden && cbtActive) logViolation('tab_switch', 'Hidden'); });
+    window.addEventListener('blur', () => { if (cbtActive) logViolation('window_blur', 'Focus lost'); });
+    document.addEventListener('keydown', (e) => {
+      if (!cbtActive) return;
+      if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'u', 'p', 's'].includes(String(e.key || '').toLowerCase())) {
+        e.preventDefault(); logViolation('copy_blocked', e.key);
+      } else if (e.key === 'F12' || e.key === 'PrintScreen') { e.preventDefault(); logViolation('restricted_key', e.key); }
+    }, true);
+    document.addEventListener('contextmenu', (e) => { if (cbtActive) e.preventDefault(); }, true);
+
+    async function submitExam(reason = 'user_submit') {
+      if (!cbtActive) return;
+      cbtActive = false;
+      clearInterval(timerInterval);
+      recordTime();
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+
+      const out = await fetch(`${API_BASE}/api/testo/cbt/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_token: activeSessionToken, responses, reason }),
+      }).then((r) => r.json()).catch((e) => ({ error: e.message }));
+
+      const s = out.score_summary || {};
+      const rev = out.review || [];
+      document.getElementById('resProctorBadge').textContent = s.proctor_status === 'verified_clean' ? '🛡️ VERIFIED CLEAN CBT (0 VIOLATIONS)' : `⚠️ PROCTOR FLAG (${s.violation_count || violations} VIOLATIONS)`;
+      document.getElementById('resProctorBadge').className = `badge ${s.proctor_status === 'verified_clean' ? 'ok' : 'amber'}`;
+      document.getElementById('resStuName').textContent = s.exam_title || 'AISOLOGY CBT';
+      document.getElementById('resSubDetails').textContent = `${activeExamMeta?.track_label || ''} · Day ${s.day_number || 1} Hour ${s.hour_number || 1}`;
+      document.getElementById('resScore').textContent = `${s.net_marks ?? 0} / ${s.max_marks ?? 0}`;
+      document.getElementById('resAccuracy').textContent = `${s.accuracy_pct ?? 0}%`;
+      document.getElementById('resNegLost').textContent = `-${s.negative_marks_deducted ?? 0}`;
+      document.getElementById('resTimeTaken').textContent = fmtTime(s.elapsed_seconds || 0);
+      document.getElementById('resCorrect').textContent = String(s.correct_count ?? 0);
+      document.getElementById('resWrong').textContent = String(s.wrong_count ?? 0);
+      document.getElementById('resSkipped').textContent = String(s.skipped_count ?? 0);
+
+      document.getElementById('subjectBreakdown').innerHTML = (s.section_breakdown || []).map((sb) => {
+        const pct = Math.round((sb.correct / Math.max(1, sb.total)) * 100);
+        return `<div class="list-row" style="cursor:default;"><div class="between"><strong>${esc(sb.section)}</strong><span class="ver-pill">${sb.correct}/${sb.total} (${pct}%)</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>`;
       }).join('');
 
-      const revCont = document.getElementById('reviewContainer');
-      revCont.innerHTML = questions.map((q, idx) => {
-        const userAns = selectedAnswers[idx];
-        const isCor = userAns === q.correct;
-        const badge = isCor ? '<span class="badge ok">Correct (+4)</span>' : userAns ? '<span class="badge amber">Wrong (-1)</span>' : '<span class="badge info">Skipped</span>';
-        return `<div class="tile"><div class="between"><strong>Q${idx + 1} · ${q.subject_ta}</strong>${badge}</div><p style="font-size:13.5px;font-weight:700;margin:8px 0;">${q.q_ta}</p><p class="sub">Your answer: ${userAns ? userAns + ' - ' + q.opts_ta[userAns] : 'None'}</p><p class="sub" style="color:var(--brand);margin-top:4px;">Correct: ${q.correct} - ${q.opts_ta[q.correct]}</p><div class="status-note" style="margin-top:8px;">${q.exp_ta}</div></div>`;
+      document.getElementById('reviewContainer').innerHTML = rev.map((r) => {
+        const badge = r.status === 'correct' ? '<span class="badge ok">Correct</span>' : r.status === 'wrong' ? '<span class="badge amber">Wrong</span>' : '<span class="badge info">Skipped</span>';
+        return `<div class="tile"><div class="between"><strong>Q${r.index + 1} · ${esc(r.section)}</strong>${badge}</div><p style="font-size:13.5px;font-weight:700;margin:8px 0;">${esc(currentLang === 'ta' && r.question_ta ? r.question_ta : r.question_en)}</p><p class="sub">Your Answer: ${esc(r.picked_option || '-')} | Correct: <strong style="color:var(--brand);">${esc(r.correct_option)}</strong></p><div class="status-note" style="margin-top:8px;">${esc(currentLang === 'ta' && r.explanation_ta ? r.explanation_ta : r.explanation_en)}</div></div>`;
       }).join('');
+
+      const ytUrl = out.youtube_url || activeExamMeta?.youtube_url || '';
+      const hasYt = Boolean(extractYtId(ytUrl));
+      document.getElementById('resVideoSection').classList.toggle('hidden', !hasYt);
+      if (hasYt) mountCleanYtInto('resYoutubePlayerMount', ytUrl);
 
       document.getElementById('phaseActive').classList.add('hidden');
       document.getElementById('phaseResult').classList.remove('hidden');
       document.getElementById('headerControls').classList.add('hidden');
       document.getElementById('hubHeaderActions').classList.remove('hidden');
-      document.getElementById('hubHeaderNav').classList.remove('hidden');
     }
 
-    function shareResultWhatsApp() {
-      const msg = `SuprO TestO Scorecard — ${studentData.name}\nScore: ${document.getElementById('resScore').textContent}\nAccuracy: ${document.getElementById('resAccuracy').textContent}\nState Rank: ${document.getElementById('resStateRank').textContent}\nPractice free: https://aisology.win/testo`;
-      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    function retakeExam() {
-      document.getElementById('phaseResult').classList.add('hidden');
-      document.getElementById('phaseRegister').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && !document.getElementById('phaseActive').classList.contains('hidden')) {
-        tabSwitches++;
-        const w = document.getElementById('tabWarningBadge');
-        if (w) { w.textContent = `Tab switch warning (${tabSwitches}x) logged during CBT.`; w.classList.remove('hidden'); }
-      }
-    });
-
-    window.addEventListener('DOMContentLoaded', () => {
-      updateStreakDisplay();
-      currentLang = localStorage.getItem('supro_lang') === 'ta' ? 'ta' : 'en';
+    function toggleLang() {
+      currentLang = currentLang === 'ta' ? 'en' : 'ta';
+      localStorage.setItem('supro_lang', currentLang);
       const lb = document.getElementById('langBtnText');
       if (lb) lb.textContent = currentLang === 'ta' ? 'தமிழ் ✓ · EN' : 'தமிழ் / EN';
       if (typeof window.applyPortalLanguageCopy === 'function') window.applyPortalLanguageCopy();
+      if (cbtActive) renderQuestion();
+    }
+
+    function retakeExam() {
+      destroyCleanYt();
+      document.getElementById('phaseResult').classList.add('hidden');
+      document.getElementById('phaseRegister').classList.remove('hidden');
+      loadRecentHistory();
+    }
+
+    function shareResultWhatsApp() {
+      const msg = `AISOLOGY TestO Secure CBT Scorecard\nExam: ${document.getElementById('resStuName').textContent}\nNet Score: ${document.getElementById('resScore').textContent}\nAccuracy: ${document.getElementById('resAccuracy').textContent}\nPractice free: https://aisology.win/testo`;
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const cachedTrack = localStorage.getItem('supro_edu_track');
+      if (cachedTrack && document.querySelector(`#cbtTrackSel option[value="${cachedTrack}"]`)) {
+        document.getElementById('cbtTrackSel').value = cachedTrack;
+      }
+      loadScheduleFromServer();
     });
   </script>
 </body>
