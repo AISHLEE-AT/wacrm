@@ -707,96 +707,54 @@
             </div>
           </div>
 
-          <!-- ══ VIEW 3: SECURE BANKING/NTA CBT & 365×8 TESTO LAB ═══════════════ -->
+          <!-- ══ VIEW 3: COURSE & PROFILE SPECIFIC TESTO CBT DASHBOARD ═══════════ -->
           <div id="viewEduMock" class="edu-view-pane hidden">
             <div class="bento-2">
               <div class="tile" style="grid-column:1 / -1;">
                 <div class="between" style="flex-wrap:wrap;gap:8px;">
                   <div>
-                    <span class="ver-pill" style="background:rgba(16,185,129,.14);color:#6ee7b7;border-color:rgba(16,185,129,.35);">🛡️ BANKING / NTA / BOARD SECURE CBT PORTAL</span>
-                    <h3 style="margin:6px 0 2px;">📝 Course-Wise 365×8 Secure CBT Assessments &amp; Solution Videos</h3>
-                    <p class="sub" style="margin:0;">Adapts automatically to your course (LKG to Banking / NEET / JEE / TNPSC). Fullscreen lock, anti-tab-switch &amp; server-graded scorecard.</p>
+                    <span class="ver-pill" style="background:rgba(16,185,129,.14);color:#6ee7b7;border-color:rgba(16,185,129,.35);">🛡️ COURSE &amp; PROFILE CBT PORTAL</span>
+                    <h3 style="margin:6px 0 2px;">📝 TestO CBT Dashboard (Selected Profile &amp; Course)</h3>
+                    <p class="sub" style="margin:0;">Switch profile or course below — only your selected course &amp; profile 365×8 CBT exams are shown.</p>
                   </div>
                   <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
-                    <button type="button" class="chip-btn" onclick="shiftTestoStudentDay(-1)">◀ Day</button>
-                    <input id="testoStuDay" type="number" min="1" max="365" value="1" style="width:70px;text-align:center;" onchange="loadTestoDailyCbtSchedule()" />
-                    <button type="button" class="chip-btn" onclick="shiftTestoStudentDay(1)">Day ▶</button>
+                    <span class="badge ok" id="testoActiveLearnerBadge">Primary · Class 10</span>
                     <a class="chip-btn" href="/testo">Full CBT Arena ↗</a>
                   </div>
                 </div>
+
+                <!-- Selected User Profile / Family Learner Selector -->
+                <div id="testoFamilyLearnersRow" class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap;align-items:center;"></div>
+
+                <!-- Course, Board & Day Selector -->
+                <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <select id="testoTrackSel" style="flex:1;min-width:210px;" onchange="onTestoTrackOrBoardChange()"></select>
+                  <select id="testoBoardSel" style="width:165px;" onchange="onTestoTrackOrBoardChange()">
+                    <option value="TNSB">📗 TNSB Samacheer</option>
+                    <option value="CBSE">📘 CBSE NCERT</option>
+                    <option value="INTL">🌍 International</option>
+                    <option value="ALL">🌐 All / National</option>
+                  </select>
+                  <button type="button" class="btn btn-wa" style="padding:7px 12px;" onclick="enrollExamTrackFromTesto()">🎓 Save Default</button>
+                  <button type="button" class="chip-btn" onclick="shiftTestoStudentDay(-1)">◀ Day</button>
+                  <input id="testoStuDay" type="number" min="1" max="365" value="1" style="width:70px;text-align:center;" onchange="loadTestoDailyCbtSchedule()" />
+                  <button type="button" class="chip-btn" onclick="shiftTestoStudentDay(1)">Day ▶</button>
+                </div>
+
+                <!-- Selected Course + Profile KPI Summary -->
+                <div id="testoProfileCourseStats" class="goal-stat-row" style="margin-top:10px;"></div>
+
+                <!-- 8-Hour CBT Dashboard Grid for Selected Course & Profile -->
                 <div id="eduTesto365Box" style="margin-top:12px;">Loading your course CBT exams...</div>
               </div>
 
+              <!-- Course + Profile Verified CBT Attempt History -->
               <div class="tile" style="grid-column:1 / -1;">
-                <div class="between" style="flex-wrap:wrap;gap:8px;">
-                  <div>
-                    <h3 style="margin:0;">📅 Calendar Test Series &amp; PYQ Bank</h3>
-                    <p class="sub" style="margin:2px 0 0;">Timed CBT practice for Boards, NEET, JEE, TNPSC &amp; UPSC.</p>
-                  </div>
-                  <div class="row" style="gap:6px;">
-                    <select id="pyqExamSel" style="width:155px;" onchange="loadPyqPracticeSet()">
-                      <option value="">🎯 PYQ Bank (All)</option>
-                      <option value="NEET_UG">NEET UG PYQ</option>
-                      <option value="TNPSC_G1">TNPSC G1/G4 PYQ</option>
-                      <option value="UPSC_CSE">UPSC CSE PYQ</option>
-                      <option value="CLASS_10_BOARD">Board Exam PYQ</option>
-                    </select>
-                    <button type="button" class="btn btn-blue" style="padding:7px 11px;font-size:12px;" onclick="loadPyqPracticeSet()">📚 Run PYQs</button>
-                  </div>
+                <div class="between" style="flex-wrap:wrap;gap:6px;">
+                  <h3 style="margin:0;">🏆 Verified CBT History · <span id="testoHistoryScopeBadge" class="sub" style="font-size:12px;font-weight:700;">Selected Course &amp; Profile</span></h3>
+                  <button type="button" class="chip-btn" style="padding:5px 10px;font-size:11.5px;" onclick="loadTestoDailyCbtSchedule()">🔄 Refresh</button>
                 </div>
-                <div id="eduTestSeriesBox" style="margin-top:10px;">Loading test series...</div>
-              </div>
-
-              <div class="tile" style="grid-column:1 / -1;">
-                <div class="between" style="flex-wrap:wrap;gap:8px;">
-                  <div>
-                    <h3 style="margin:0;">📝 Timed Inline CBT Mock Exam Simulator</h3>
-                    <p class="sub" style="margin:2px 0 0;">Speed telemetry &amp; negative-mark analysis with book citations.</p>
-                  </div>
-                  <a class="chip-btn" href="/testo">Full-Screen CBT ↗</a>
-                </div>
-                <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;">
-                  <select id="cbtSubjectSel" style="flex:1;min-width:170px;">
-                    <option value="General">🎯 Mixed Exam Pattern</option>
-                    <option value="Mathematics">📐 Mathematics</option>
-                    <option value="Physics">⚡ Physics</option>
-                    <option value="Chemistry">🧪 Chemistry</option>
-                    <option value="Biology">🩺 Biology</option>
-                    <option value="Science">🔬 Science</option>
-                    <option value="Tamil">📚 Tamil / General Tamil</option>
-                    <option value="General Studies">🏛️ General Studies / GK</option>
-                  </select>
-                  <select id="cbtCountSel" style="width:130px;">
-                    <option value="5" selected>5 Questions</option>
-                    <option value="10">10 Questions</option>
-                    <option value="15">15 Questions</option>
-                  </select>
-                  <button type="button" class="btn btn-wa" onclick="startInlineMockExam()">▶️ Start Timed Mock</button>
-                </div>
-                <div id="inlineCbtRunnerBox" class="inline-cbt-shell hidden" style="margin-top:12px;"></div>
-              </div>
-
-              <div class="tile">
-                <div class="between">
-                  <h3>⚡ Quick 1-Question Warmup</h3>
-                  <span class="badge ok" id="quizStreakBadge">🔥 Streak: 0</span>
-                </div>
-                <div class="row" style="margin-top:6px;gap:6px;">
-                  <select id="quizTopic" style="flex:1;" onchange="loadQuiz()">
-                    <option value="">🎯 All Study Topics</option>
-                    <option value="neet">🩺 NEET Biology/Chem</option>
-                    <option value="tnpsc">🏛️ TNPSC Group 2 &amp; 4</option>
-                    <option value="math">📐 Maths</option>
-                    <option value="physics">⚡ Physics</option>
-                  </select>
-                  <button class="btn btn-soft" style="padding:7px 10px;" onclick="loadQuiz()">🔄 Next</button>
-                </div>
-                <div id="quizCard" style="margin-top:8px;">Loading...</div>
-              </div>
-
-              <div class="tile">
-                <h3>🏆 Official Exam History</h3>
-                <div id="examReportRows" style="margin-top:8px;"></div>
+                <div id="testoCourseHistoryBox" style="margin-top:8px;">Loading CBT history...</div>
               </div>
             </div>
           </div>
@@ -1310,7 +1268,7 @@
     </div>
   </footer>
 
-  <script src="/assets/supro-2027-shell.js?v=202736"></script>
-  <script src="/assets/supro-os.js?v=202736"></script>
+  <script src="/assets/supro-2027-shell.js?v=202737"></script>
+  <script src="/assets/supro-os.js?v=202737"></script>
 </body>
 </html>

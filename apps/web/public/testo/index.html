@@ -24,8 +24,8 @@
   <script>
     (function(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){document.documentElement.classList.add('is-tg-mini');tg.ready();tg.expand();if(typeof tg.requestFullscreen==='function'&&!tg.isFullscreen){tg.requestFullscreen();}if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#060A14');if(tg.setBackgroundColor)tg.setBackgroundColor('#060A14');}}catch(_){}})();
   </script>
-  <link rel="stylesheet" href="/assets/supro-2027.css?v=202736" />
-  <link rel="stylesheet" href="/assets/supro-studio.css?v=202736" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202737" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202737" />
 </head>
 <body>
   <div class="shell" id="cbtShellRoot">
@@ -116,8 +116,10 @@
             <input id="cbtDayInp" type="number" min="1" max="365" value="1" style="width:72px;text-align:center;" onchange="loadScheduleFromServer()" />
             <button type="button" class="chip-btn" onclick="shiftCbtDay(1)">Day ▶</button>
           </div>
-          <button type="button" class="btn btn-soft" onclick="loadScheduleFromServer()">🔄 Refresh</button>
+          <button type="button" class="btn btn-soft" onclick="loadScheduleFromServer(false)">🔄 Refresh</button>
         </div>
+        <div id="standaloneFamilyRow" class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap;align-items:center;"></div>
+        <div id="standaloneStatsRow" class="goal-stat-row" style="margin-top:10px;"></div>
       </div>
 
       <section style="margin-top:16px;">
@@ -127,7 +129,7 @@
       </section>
 
       <section class="glass-card" style="padding:18px;margin-top:16px;">
-        <h3 style="margin:0 0 8px;">🏆 Recent Verified Secure CBT History</h3>
+        <h3 style="margin:0 0 8px;">🏆 Verified CBT History · <span id="standaloneHistoryScope" class="sub" style="font-size:12px;">Selected Course &amp; Profile</span></h3>
         <div id="cbtHistoryBox" class="sub">Loading recent attempts...</div>
       </section>
     </main>
@@ -282,7 +284,7 @@
     </footer>
   </div>
 
-  <script src="/assets/supro-2027-shell.js?v=202736"></script>
+  <script src="/assets/supro-2027-shell.js?v=202737"></script>
   <script>
     const API_BASE = localStorage.getItem('supro_api') ||
       ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8080' : 'https://api.aisology.win');
@@ -406,23 +408,85 @@
       }, 500);
     }
 
+    let activeLearnerKey = localStorage.getItem('supro_active_learner_key') || 'primary';
+    let lastScheduleMeta = null;
+
     function shiftCbtDay(delta) {
       const inp = document.getElementById('cbtDayInp');
       inp.value = String(Math.max(1, Math.min(365, (Number(inp.value) || 1) + delta)));
-      loadScheduleFromServer();
+      loadScheduleFromServer(false);
     }
 
-    async function loadScheduleFromServer() {
+    async function switchStandaloneProfile(learnerKey) {
+      const phone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').slice(-10);
+      if (phone.length < 10 || !learnerKey) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/edu/family-learners/switch`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone, learner_key: learnerKey }),
+        }).then((r) => r.json());
+        activeLearnerKey = res.active_learner_key || learnerKey;
+        localStorage.setItem('supro_active_learner_key', activeLearnerKey);
+        await loadScheduleFromServer(true);
+      } catch {}
+    }
+
+    async function loadScheduleFromServer(syncFromProfile = false) {
       const box = document.getElementById('scheduleGridBox');
-      const track = document.getElementById('cbtTrackSel').value || 'class_10';
-      const board = document.getElementById('cbtBoardSel').value || 'TNSB';
-      const day = Math.max(1, Math.min(365, Number(document.getElementById('cbtDayInp').value || 1)));
+      const phone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').slice(-10);
+      let track = document.getElementById('cbtTrackSel').value || 'class_10';
+      let board = document.getElementById('cbtBoardSel').value || 'TNSB';
+      let day = Math.max(1, Math.min(365, Number(document.getElementById('cbtDayInp').value || 1)));
       box.innerHTML = '<div class="tile"><p class="sub">Syncing 8-hour CBT schedule...</p></div>';
       try {
-        const res = await fetch(`${API_BASE}/api/testo/schedule?track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&day=${day}`).then((r) => r.json());
+        const qp = new URLSearchParams();
+        if (!syncFromProfile || phone.length < 10) {
+          qp.set('track', track);
+          qp.set('board', board);
+          qp.set('day', String(day));
+        }
+        if (phone.length >= 10) {
+          qp.set('phone', phone);
+          qp.set('learnerKey', activeLearnerKey);
+        }
+        const res = await fetch(`${API_BASE}/api/testo/schedule?${qp.toString()}`).then((r) => r.json());
+        lastScheduleMeta = res;
+        if (res.active_learner_key) {
+          activeLearnerKey = res.active_learner_key;
+          localStorage.setItem('supro_active_learner_key', activeLearnerKey);
+        }
+        if (syncFromProfile && res.track?.key) {
+          const tEl = document.getElementById('cbtTrackSel');
+          if (tEl.querySelector(`option[value="${res.track.key}"]`)) tEl.value = res.track.key;
+          if (res.board && document.getElementById('cbtBoardSel').querySelector(`option[value="${res.board}"]`)) {
+            document.getElementById('cbtBoardSel').value = res.board;
+          }
+          if (res.day_number) document.getElementById('cbtDayInp').value = String(res.day_number);
+        }
+
+        track = res.track?.key || document.getElementById('cbtTrackSel').value;
+        board = res.board || document.getElementById('cbtBoardSel').value;
+        day = Number(res.day_number || document.getElementById('cbtDayInp').value || 1);
+
+        const famRow = document.getElementById('standaloneFamilyRow');
+        const learners = res.family_learners || [];
+        const actLearner = learners.find((l) => l.learner_key === activeLearnerKey) || learners[0];
+        if (famRow) {
+          if (learners.length) {
+            famRow.innerHTML = `<span class="sub" style="font-size:11.5px;font-weight:700;">Profile:</span>` + learners.map((l) => {
+              const isAct = l.learner_key === activeLearnerKey;
+              return `<button type="button" class="chip-btn" style="${isAct ? 'background:rgba(16,185,129,0.22);border-color:#10b981;color:#fff;font-weight:700;' : ''}" onclick='switchStandaloneProfile(${JSON.stringify(l.learner_key)})'>${l.learner_key === 'primary' ? '👤' : '🎓'} ${esc(l.learner_name)} · ${esc(String(l.track_key || '').toUpperCase())} (${esc(l.school_board || 'TNSB')})</button>`;
+            }).join('');
+          } else {
+            famRow.innerHTML = `<span class="badge info">Guest Preview · Login on Study Home to switch family profiles</span>`;
+          }
+        }
+
         const pat = res.pattern || {};
+        const slots = res.slots || [];
         document.getElementById('patternLiveBadge').textContent = `${pat.patternName || 'Secure CBT'} · +${pat.positiveMark ?? 1} / -${pat.negativeMark ?? 0}`;
-        box.innerHTML = (res.slots || []).map((s) => {
+        box.innerHTML = slots.map((s) => {
           const hasYt = Boolean(extractYtId(s.youtube_url || ''));
           const isStrict = s.strict_cbt !== false;
           return `
@@ -440,26 +504,49 @@
             </div>
           `;
         }).join('');
+        await loadRecentHistory(track, res.track?.label || track, actLearner);
       } catch (e) {
         box.innerHTML = `<div class="tile"><p class="sub">Unable to reach AISOLOGY API (${esc(e.message)}). Verify connection.</p></div>`;
       }
-      loadRecentHistory();
     }
 
-    async function loadRecentHistory() {
+    async function loadRecentHistory(trackKey = '', trackLabel = '', actLearner = null) {
       const box = document.getElementById('cbtHistoryBox');
+      const statsEl = document.getElementById('standaloneStatsRow');
+      const scopeEl = document.getElementById('standaloneHistoryScope');
       const phone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').slice(-10);
+      const track = trackKey || document.getElementById('cbtTrackSel').value || 'class_10';
+      const slots = lastScheduleMeta?.slots || [];
+      const strictCount = slots.filter((s) => s.strict_cbt !== false).length;
+      if (scopeEl) scopeEl.textContent = `${actLearner?.learner_name || 'Primary'} · ${trackLabel || track}`;
+
       if (phone.length < 10) {
+        if (statsEl) {
+          statsEl.innerHTML =
+            `<div class="stat-tile"><strong>${esc(trackLabel || track)}</strong><span>Selected Course</span></div>` +
+            `<div class="stat-tile"><strong>Day ${Number(document.getElementById('cbtDayInp')?.value || 1)}</strong><span>Active Day</span></div>` +
+            `<div class="stat-tile"><strong>0</strong><span>Course Attempts</span></div>` +
+            `<div class="stat-tile"><strong>${strictCount === 0 ? 'Open' : 'Strict'}</strong><span>Security Mode</span></div>`;
+        }
         box.textContent = 'Login via AISOLOGY Home once to sync verified CBT history across devices.';
         return;
       }
       try {
-        const res = await fetch(`${API_BASE}/api/testo/history?phone=${phone}&limit=6`).then((r) => r.json());
+        const res = await fetch(`${API_BASE}/api/testo/history?phone=${encodeURIComponent(phone)}&track=${encodeURIComponent(track)}&learnerKey=${encodeURIComponent(activeLearnerKey)}&limit=8`).then((r) => r.json());
         const list = res.history || [];
-        if (!list.length) { box.textContent = 'No completed CBT sessions yet. Launch Hour 1 above!'; return; }
+        const sum = res.summary || {};
+        if (statsEl) {
+          statsEl.innerHTML =
+            `<div class="stat-tile"><strong>Day ${Number(actLearner?.unlocked_day || 1)} / 365</strong><span>Profile Progress</span></div>` +
+            `<div class="stat-tile"><strong>${Number(sum.attempts || 0)}</strong><span>Course Attempts</span></div>` +
+            `<div class="stat-tile"><strong>${Number(sum.avg_accuracy || 0)}%</strong><span>Avg Accuracy</span></div>` +
+            `<div class="stat-tile"><strong>${strictCount === 0 ? '🔓 Open' : (strictCount === slots.length ? '🔒 Strict' : `🛡️ ${strictCount}/8`)}</strong><span>Security Mode</span></div>`;
+        }
+        if (!list.length) { box.textContent = `No CBT attempts yet for ${actLearner?.learner_name || 'this profile'} in ${trackLabel || track}. Start Hour 1 above!`; return; }
         box.innerHTML = list.map((h) => {
           const sc = h.score_summary || {};
-          return `<div class="list-row" style="cursor:default;margin-bottom:6px;"><div class="between" style="flex-wrap:wrap;gap:6px;"><strong>${esc(h.exam_title)}</strong><span class="badge ${h.violation_count === 0 ? 'ok' : 'amber'}">${sc.net_marks ?? 0}/${sc.max_marks ?? 0} (${sc.accuracy_pct ?? 0}%) · ${h.violation_count === 0 ? 'Clean' : `${h.violation_count} Viol`}</span></div></div>`;
+          const badgeTxt = sc.proctor_status === 'open_practice' ? 'Open Practice' : (Number(h.violation_count || 0) === 0 ? 'Clean' : `${h.violation_count} Viol`);
+          return `<div class="list-row" style="cursor:default;margin-bottom:6px;"><div class="between" style="flex-wrap:wrap;gap:6px;"><strong>D${Number(h.day_number || 1)}·H${Number(h.hour_number || 1)} · ${esc(h.exam_title)}</strong><span class="badge ${h.violation_count === 0 ? 'ok' : 'amber'}">${sc.net_marks ?? 0}/${sc.max_marks ?? 0} (${sc.accuracy_pct ?? 0}%) · ${badgeTxt}</span></div></div>`;
         }).join('');
       } catch {}
     }
@@ -493,7 +580,7 @@
         const res = await fetch(`${API_BASE}/api/testo/cbt/start`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone, userName: name, track, board, dayNumber: day, hourNumber: hour, subject }),
+          body: JSON.stringify({ phone, learnerKey: activeLearnerKey, userName: name, track, board, dayNumber: day, hourNumber: hour, subject }),
         }).then((r) => r.json());
 
         activeSessionToken = res.session_token;
@@ -783,7 +870,8 @@
       if (cachedTrack && document.querySelector(`#cbtTrackSel option[value="${cachedTrack}"]`)) {
         document.getElementById('cbtTrackSel').value = cachedTrack;
       }
-      loadScheduleFromServer();
+      const hasPhone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').length >= 10;
+      loadScheduleFromServer(hasPhone);
     });
   </script>
 </body>

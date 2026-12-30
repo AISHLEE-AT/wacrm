@@ -9,23 +9,46 @@ const {
   reportCbtProctorViolation,
   submitSecureCbtSession,
   listStudentCbtHistory,
+  summarizeCbtHistory,
   findCoursesMissingNextDayTestoExams,
 } = require('../services/testoCbtService');
 const { resolveAdminGeminiKey } = require('../services/tutoHourlyPlanService');
 const { sendOneDayBeforeTestoAlerts } = require('../services/tutoAdminReminderService');
+const { listFamilyLearners } = require('../services/academicCalendarService');
 
 // 1. Course Catalog & 365x8 Hourly CBT Schedule for Students
 router.get('/schedule', async (req, res) => {
   try {
-    const trackInput = req.query.track || req.query.courseId || 'class_10';
-    const board = req.query.board || 'ALL';
-    const dayNumber = Math.max(1, Math.min(365, parseInt(req.query.day || '1', 10) || 1));
+    let trackInput = req.query.track || req.query.courseId || '';
+    let board = req.query.board || '';
+    let dayNumber = parseInt(req.query.day || '0', 10) || 0;
+    const phone = String(req.query.phone || '').trim();
+    let familyState = null;
+
+    if (phone) {
+      familyState = await listFamilyLearners(phone).catch(() => null);
+      const reqLearnerKey = String(req.query.learnerKey || req.query.learner_key || '').trim();
+      const chosen = (familyState?.learners || []).find((l) => l.learner_key === (reqLearnerKey || familyState?.active_learner_key))
+        || familyState?.learners?.[0];
+      if (chosen) {
+        if (!trackInput) trackInput = chosen.track_key || 'class_10';
+        if (!board) board = chosen.school_board || 'TNSB';
+        if (!dayNumber) dayNumber = Number(chosen.unlocked_day || 1);
+      }
+    }
+
+    trackInput = trackInput || 'class_10';
+    board = board || 'ALL';
+    dayNumber = Math.max(1, Math.min(365, dayNumber || 1));
+
     const schedule = await getTestoDaySchedule({ trackInput, board, dayNumber });
     const { EXAM_TRACK_CATALOG } = require('../services/waExamCoachingService');
 
     return res.json({
       success: true,
       ...schedule,
+      active_learner_key: familyState?.active_learner_key || 'primary',
+      family_learners: familyState?.learners || [],
       catalog: (EXAM_TRACK_CATALOG || []).map((t) => ({
         key: t.key,
         label: t.label,
@@ -107,11 +130,16 @@ router.post('/cbt/submit', async (req, res) => {
   }
 });
 
-// 6. Student Verified CBT Attempt History
+// 6. Student Verified CBT Attempt History (course & profile filtered when provided)
 router.get('/history', async (req, res) => {
   try {
-    const history = await listStudentCbtHistory(req.query.phone || '', req.query.limit || 20);
-    return res.json({ success: true, history });
+    const history = await listStudentCbtHistory({
+      phone: req.query.phone || '',
+      trackInput: req.query.track || req.query.track_key || '',
+      learnerKey: req.query.learnerKey || req.query.learner_key || '',
+      limit: req.query.limit || 20,
+    });
+    return res.json({ success: true, history, summary: summarizeCbtHistory(history) });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
   }

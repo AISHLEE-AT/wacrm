@@ -1672,6 +1672,14 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
     if (q.includes('FROM public.edu_family_learners') && q.includes('next_day')) {
       return { rows: [{ track_key: 'banking', school_board: 'ALL', next_day: 2, learner_count: 3 }] };
     }
+    if (q.includes('FROM public.edu_family_learners') && q.includes('WHERE family_phone = $1')) {
+      return {
+        rows: [
+          { learner_key: 'child_lkg', learner_name: 'Kavya', track_key: 'lkg', school_board: 'TNSB', course_id: 'lkg- foundational', unlocked_day: 4, is_active: true },
+          { learner_key: 'primary', learner_name: 'Primary Scholar', track_key: 'banking', school_board: 'ALL', course_id: 'banking-ibps', unlocked_day: 2, is_active: false },
+        ],
+      };
+    }
     if (q.includes('FROM public.testo_course_day_exams')) {
       const dayNum = Number(params[0]);
       const keys = Array.isArray(params[1]) ? params[1] : [params[1]];
@@ -1746,6 +1754,21 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
     if (q.includes('FROM public.testo_cbt_sessions') && q.includes('WHERE session_token')) {
       const s = cbtSessionsDb.get(String(params[0]));
       return { rows: s ? [s] : [] };
+    }
+    if (q.includes('FROM public.testo_cbt_sessions') && q.includes("status <> 'in_progress'")) {
+      const phoneArg = String(params[0] || '');
+      const hasTrack = q.includes('track_key = $2');
+      const hasLearner = q.includes('learner_key = $');
+      const trackArg = hasTrack ? String(params[1] || '') : '';
+      const learnerArg = hasLearner ? String(params[hasTrack ? 2 : 1] || '') : '';
+      const out = [];
+      for (const s of cbtSessionsDb.values()) {
+        if (s.user_phone !== phoneArg || s.status === 'in_progress') continue;
+        if (hasTrack && s.track_key !== trackArg) continue;
+        if (hasLearner && s.learner_key !== learnerArg) continue;
+        out.push(s);
+      }
+      return { rows: out };
     }
     if (q.includes('UPDATE public.testo_cbt_sessions') && q.includes('violation_count')) {
       const s = cbtSessionsDb.get(String(params[0]));
@@ -1977,7 +2000,26 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
     assert.strictEqual(tgSecFlip.action, 'tg_testo_sec_toggled');
     assert.strictEqual(tgSecFlip.strictCbt, true);
 
-    console.log('✅ TestO Banking/NTA Secure CBT, Configurable Security Toggles, Proctoring Lock, AI CBT Builder & Video Solution assertions passed!');
+    // 10. Selected Profile + Course schedule sync & strict course/profile history filtering
+    const profSched = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?phone=9876543210&learnerKey=child_lkg`).then((r) => r.json());
+    assert.strictEqual(profSched.track.key, 'lkg');
+    assert.strictEqual(profSched.day_number, 4);
+    assert.strictEqual(profSched.family_learners.length, 2);
+
+    const bankingHist = await fetch(`http://127.0.0.1:${port}/api/testo/history?phone=9876543210&track=banking&learnerKey=primary`).then((r) => r.json());
+    assert.strictEqual(bankingHist.history.length, 1);
+    assert.strictEqual(bankingHist.history[0].track_key, 'banking');
+    assert.strictEqual(bankingHist.summary.attempts, 1);
+
+    const lkgHist = await fetch(`http://127.0.0.1:${port}/api/testo/history?phone=9876543210&track=lkg&learnerKey=primary`).then((r) => r.json());
+    assert.strictEqual(lkgHist.history.length, 1);
+    assert.strictEqual(lkgHist.history[0].track_key, 'lkg');
+
+    const emptyChildHist = await fetch(`http://127.0.0.1:${port}/api/testo/history?phone=9876543210&track=lkg&learnerKey=child_lkg`).then((r) => r.json());
+    assert.strictEqual(emptyChildHist.history.length, 0);
+    assert.strictEqual(emptyChildHist.summary.attempts, 0);
+
+    console.log('✅ TestO Banking/NTA Secure CBT, Configurable Security Toggles, Profile/Course Filtering, AI CBT Builder & Video Solution assertions passed!');
   } finally {
     pool.query = origQuery;
     axios.post = origAxiosPost;

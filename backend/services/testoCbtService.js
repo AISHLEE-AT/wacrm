@@ -1293,20 +1293,66 @@ function buildPostExamReview(questions = [], responses = {}) {
   });
 }
 
-async function listStudentCbtHistory(phone = '', limit = 20) {
+async function listStudentCbtHistory(phoneOrOpts = '', limitArg = 20) {
   await ensureTestoCbtSchema();
-  const { clean10 } = normalizePhone(phone || '');
+  const opts = typeof phoneOrOpts === 'object' && phoneOrOpts !== null
+    ? phoneOrOpts
+    : { phone: phoneOrOpts, limit: limitArg };
+  const { clean10 } = normalizePhone(opts.phone || '');
   if (!clean10) return [];
+
+  const conds = [`user_phone = $1`, `status <> 'in_progress'`];
+  const params = [clean10];
+
+  const rawTrack = String(opts.trackInput || opts.trackKey || '').trim();
+  if (rawTrack) {
+    const resolvedTrack = resolvePlanStorageKeys({ trackInput: rawTrack }).track.key;
+    params.push(resolvedTrack);
+    conds.push(`track_key = $${params.length}`);
+  }
+
+  const rawLearner = String(opts.learnerKey || '').trim();
+  if (rawLearner) {
+    params.push(rawLearner);
+    conds.push(`learner_key = $${params.length}`);
+  }
+
+  params.push(Math.max(1, Math.min(50, Number(opts.limit ?? limitArg) || 20)));
   const res = await pool.query(
-    `SELECT session_token, exam_title, track_key, school_board, day_number, hour_number,
+    `SELECT session_token, exam_title, track_key, school_board, learner_key, day_number, hour_number,
             status, violation_count, score_summary, youtube_url, started_at, submitted_at
      FROM public.testo_cbt_sessions
-     WHERE user_phone = $1 AND status <> 'in_progress'
+     WHERE ${conds.join(' AND ')}
      ORDER BY submitted_at DESC NULLS LAST, started_at DESC
-     LIMIT $2`,
-    [clean10, Math.max(1, Math.min(50, Number(limit) || 20))]
+     LIMIT $${params.length}`,
+    params
   ).catch(() => ({ rows: [] }));
   return res.rows || [];
+}
+
+function summarizeCbtHistory(rows = []) {
+  const list = Array.isArray(rows) ? rows : [];
+  const attempts = list.length;
+  if (!attempts) {
+    return { attempts: 0, avg_accuracy: 0, best_accuracy: 0, verified_clean_count: 0 };
+  }
+  let accSum = 0;
+  let bestAcc = 0;
+  let cleanCount = 0;
+  for (const r of list) {
+    const acc = Number(r?.score_summary?.accuracy_pct || 0);
+    accSum += acc;
+    if (acc > bestAcc) bestAcc = acc;
+    if (Number(r?.violation_count || 0) === 0 && r?.score_summary?.proctor_status !== 'flagged') {
+      cleanCount += 1;
+    }
+  }
+  return {
+    attempts,
+    avg_accuracy: Number((accSum / attempts).toFixed(1)),
+    best_accuracy: Number(bestAcc.toFixed(1)),
+    verified_clean_count: cleanCount,
+  };
 }
 
 async function findCoursesMissingNextDayTestoExams({ maxCourses = 20, lookbackDays = 45 } = {}) {
@@ -1407,6 +1453,7 @@ module.exports = {
   reportCbtProctorViolation,
   submitSecureCbtSession,
   listStudentCbtHistory,
+  summarizeCbtHistory,
   findCoursesMissingNextDayTestoExams,
   normalizeQuestionItem,
 };

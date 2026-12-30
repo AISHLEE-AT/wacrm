@@ -300,7 +300,7 @@ async function loadAllData() {
 
   if (!STATE.phone) {
     renderProfileState({ phone: '', profile: STATE.sessionProfile || { full_name: 'Learner' } });
-    await Promise.allSettled([loadScholarshipsCatalog(), loadQuiz()]);
+    await Promise.allSettled([loadScholarshipsCatalog()]);
     return;
   }
 
@@ -314,7 +314,6 @@ async function loadAllData() {
     loadEduDashboard(),
     loadScholarshipsCatalog(),
     loadExamHubSummary(),
-    loadQuiz(),
   ]);
 }
 
@@ -470,8 +469,8 @@ function switchWorkspaceTileView(viewKey) {
   if (target === 'edu_settings' && STATE.phone) loadTelegramAlertSettingsUi();
   if (target === 'edu_feed') loadCurrentAffairsFeed();
   if (target === 'edu_mock') {
-    loadTestoDailyCbtSchedule();
-    loadTestSeriesAndPyq();
+    initTestoSelectors();
+    loadTestoDailyCbtSchedule(true);
   }
   if (target === 'edu_mains') loadMainsHistory();
   if (target === 'edu_analytics' && STATE.phone) loadPsychometricStats();
@@ -709,13 +708,21 @@ async function switchFamilyLearnerUi(learnerKey) {
     if (matched) {
       if (document.getElementById('v2DayTrack')) document.getElementById('v2DayTrack').value = matched.track_key || 'class_10';
       if (document.getElementById('v2DayBoard')) document.getElementById('v2DayBoard').value = matched.school_board || 'TNSB';
+      if (document.getElementById('testoTrackSel')) document.getElementById('testoTrackSel').value = matched.track_key || 'class_10';
+      if (document.getElementById('testoBoardSel')) document.getElementById('testoBoardSel').value = matched.school_board || 'TNSB';
       _tutoState.term = matched.exam_term && matched.exam_term !== 'auto' ? matched.exam_term : '';
       const unlockDay = Math.max(1, Number(matched.unlocked_day || 1));
+      if (document.getElementById('testoStuDay')) document.getElementById('testoStuDay').value = String(unlockDay);
       _calWindowStart = Math.floor((unlockDay - 1) / 30) * 30 + 1;
-      await load300x8Schedule(unlockDay);
+      if (window._activeTileView === 'edu_mock') {
+        await loadTestoDailyCbtSchedule();
+      } else {
+        await load300x8Schedule(unlockDay);
+      }
       return;
     }
-    await load300x8Schedule();
+    if (window._activeTileView === 'edu_mock') await loadTestoDailyCbtSchedule();
+    else await load300x8Schedule();
   } catch (e) {
     (window.suproToast || window.alert)(e.message, true);
   }
@@ -734,21 +741,26 @@ async function deleteFamilyLearnerUi(learnerKey) {
     const active = (res.learners || []).find((l) => l.learner_key === _tutoState.learnerKey);
     if (active && document.getElementById('v2DayTrack')) document.getElementById('v2DayTrack').value = active.track_key;
     if (active && document.getElementById('v2DayBoard')) document.getElementById('v2DayBoard').value = active.school_board;
-    await load300x8Schedule(active?.unlocked_day || 1);
+    if (active && document.getElementById('testoTrackSel')) document.getElementById('testoTrackSel').value = active.track_key;
+    if (active && document.getElementById('testoBoardSel')) document.getElementById('testoBoardSel').value = active.school_board;
+    if (window._activeTileView === 'edu_mock') await loadTestoDailyCbtSchedule();
+    else await load300x8Schedule(active?.unlocked_day || 1);
   } catch (e) {
     (window.suproToast || window.alert)(e.message, true);
   }
 }
 
 function renderTutoFamilyBar(learners, activeKey, tpl) {
-  const row = document.getElementById('tutoFamilyLearnersRow');
-  const badge = document.getElementById('tutoActiveLearnerBadge');
   const active = (learners || []).find((l) => l.learner_key === activeKey) || learners?.[0];
-  if (badge && active) {
-    badge.textContent = `${active.learner_name || 'Primary'} · ${tpl?.label || active.track_key} · Day ${active.unlocked_day || 1}/365`;
-  }
-  if (!row) return;
-  row.innerHTML = (learners || []).map((l) => {
+  const badgeText = active
+    ? `${active.learner_name || 'Primary'} · ${tpl?.label || active.track_key} · Day ${active.unlocked_day || 1}/365`
+    : 'Primary · Class 10';
+  ['tutoActiveLearnerBadge', 'testoActiveLearnerBadge'].forEach((id) => {
+    const bEl = document.getElementById(id);
+    if (bEl && active) bEl.textContent = badgeText;
+  });
+
+  const chipsHtml = (learners || []).map((l) => {
     const isAct = l.learner_key === activeKey;
     const activeStyle = isAct
       ? 'background:rgba(16,185,129,0.22);border-color:var(--brand);color:#fff;font-weight:700;'
@@ -758,7 +770,17 @@ function renderTutoFamilyBar(learners, activeKey, tpl) {
       : '';
     return `<button type="button" class="chip-btn" style="padding:6px 11px;font-size:12px;${activeStyle}" onclick="switchFamilyLearnerUi('${esc(l.learner_key)}')">` +
       `${l.learner_key === 'primary' ? '👤' : '🎓'} ${esc(l.learner_name)} · ${esc(String(l.track_key || '').toUpperCase())} (${esc(l.school_board || 'TNSB')}) · D${Number(l.unlocked_day || 1)}${delBtn}</button>`;
-  }).join('') || '<p class="sub">Primary learner active. Use "+ Add Learner / Child" to toggle multiple family profiles.</p>';
+  }).join('');
+
+  const tutoRow = document.getElementById('tutoFamilyLearnersRow');
+  if (tutoRow) {
+    tutoRow.innerHTML = chipsHtml || '<p class="sub">Primary learner active. Use "+ Add Learner / Child" to toggle multiple family profiles.</p>';
+  }
+  const testoRow = document.getElementById('testoFamilyLearnersRow');
+  if (testoRow) {
+    testoRow.innerHTML = (chipsHtml || '<span class="sub">Primary profile active</span>') +
+      `<button type="button" class="chip-btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(56,189,248,.45);color:#7dd3fc;" onclick="switchWorkspaceTileView('edu_lessons');toggleAddFamilyLearnerDrawer(true)">+ Manage / Add Profile</button>`;
+  }
 }
 
 function renderAdaptiveTutOTemplate(tpl) {
@@ -1019,16 +1041,13 @@ async function loadExamHubSummary() {
     if (document.getElementById('examTrackBadge')) {
       document.getElementById('examTrackBadge').textContent = `${p.school_board || 'TNSB'} • ${p.track?.label || p.academic_class || 'Class 10'} • ${p.tests_taken || 0} Tests`;
     }
-    if (p.track?.key && document.getElementById('v2DayTrack') && (_tutoState.learnerKey || 'primary') === 'primary') {
-      document.getElementById('v2DayTrack').value = p.track.key;
+    if (p.track?.key && (_tutoState.learnerKey || 'primary') === 'primary') {
+      if (document.getElementById('v2DayTrack')) document.getElementById('v2DayTrack').value = p.track.key;
+      if (document.getElementById('testoTrackSel')) document.getElementById('testoTrackSel').value = p.track.key;
     }
-    if (p.school_board && document.getElementById('v2DayBoard') && (_tutoState.learnerKey || 'primary') === 'primary') {
-      document.getElementById('v2DayBoard').value = p.school_board;
-    }
-    if (document.getElementById('examReportRows')) {
-      document.getElementById('examReportRows').innerHTML = (rep.recent_tests || []).slice(0, 3).map((t) =>
-        `<div class="list-row" style="cursor:default;"><h4>📊 ${esc(t.test_title)} — Score ${esc(t.score)} (${esc(t.accuracy_percentage)}%)</h4><p>Right: ${esc(t.correct_count)} • Wrong: ${esc(t.wrong_count)}</p></div>`
-      ).join('') || '<p class="sub">No exam history yet.</p>';
+    if (p.school_board && (_tutoState.learnerKey || 'primary') === 'primary') {
+      if (document.getElementById('v2DayBoard')) document.getElementById('v2DayBoard').value = p.school_board;
+      if (document.getElementById('testoBoardSel')) document.getElementById('testoBoardSel').value = p.school_board;
     }
   } catch {}
 }
@@ -1377,7 +1396,7 @@ function renderEduDashboard(d) {
   if (rtEl) {
     rtEl.innerHTML = (d.recent_tests || []).map((t) =>
       `<div class="list-row" style="cursor:default;"><div class="between"><h4>📝 ${esc(t.test_title)}</h4><span class="badge ok">${esc(t.accuracy_percentage)}% (${esc(t.score)} pts)</span></div><p>Correct: ${esc(t.correct_count)} · Wrong: ${esc(t.wrong_count)}</p></div>`
-    ).join('') || `<div class="list-row" style="cursor:pointer;" onclick="switchWorkspaceTileView('edu_mock');startInlineMockExam()"><h4>🚀 No mock tests yet</h4><p>Tap here to run a quick 5-question diagnostic &rarr;</p></div>`;
+    ).join('') || `<div class="list-row" style="cursor:pointer;" onclick="switchWorkspaceTileView('edu_mock');launchSecureCbtBriefing(Number(document.getElementById('testoStuDay')?.value||1),1,'')"><h4>🚀 No mock tests yet</h4><p>Open TestO Dashboard & start Hour 1 CBT &rarr;</p></div>`;
   }
 
   const dbEl = document.getElementById('eduDoubtsHistoryList');
@@ -1400,12 +1419,7 @@ window.practiceWeakestSubject = practiceWeakestSubject;
 
 function practiceSubject(subj) {
   switchWorkspaceTileView('edu_mock');
-  const sel = document.getElementById('cbtSubjectSel');
-  if (sel) {
-    const match = Array.from(sel.options).find((o) => o.value.toLowerCase() === String(subj).toLowerCase());
-    if (match) sel.value = match.value;
-  }
-  startInlineMockExam();
+  launchSecureCbtBriefing(Number(document.getElementById('testoStuDay')?.value || 1), 1, subj || '');
 }
 window.practiceSubject = practiceSubject;
 
@@ -2797,28 +2811,172 @@ function buildCleanYoutubePlayerMarkup(vid, sessionIdx = 0, showMarkDone = false
   `;
 }
 
+function initTestoSelectors() {
+  const src = document.getElementById('v2DayTrack');
+  const dst = document.getElementById('testoTrackSel');
+  if (src && dst && !dst.options.length) {
+    dst.innerHTML = src.innerHTML;
+    const initialTrack = src.value || _eduDashCache?.student?.exam_goal || 'class_10';
+    if (dst.querySelector(`option[value="${initialTrack}"]`)) dst.value = initialTrack;
+  }
+  const brdSrc = document.getElementById('v2DayBoard');
+  const brdDst = document.getElementById('testoBoardSel');
+  if (brdSrc && brdDst && brdSrc.value && !brdDst.dataset.userPicked) {
+    brdDst.value = brdSrc.value;
+  }
+}
+
+function getSelectedTestoTrack() {
+  const val = document.getElementById('testoTrackSel')?.value;
+  if (val) return val === 'intl' ? 'international' : val;
+  return getSelectedTutoTrack() || _eduDashCache?.student?.exam_goal || 'class_10';
+}
+
+function getSelectedTestoBoard() {
+  return document.getElementById('testoBoardSel')?.value || getSelectedTutoBoard() || _eduDashCache?.student?.school_board || 'TNSB';
+}
+
+function onTestoTrackOrBoardChange() {
+  const tSel = document.getElementById('testoTrackSel');
+  const bSel = document.getElementById('testoBoardSel');
+  if (bSel) bSel.dataset.userPicked = '1';
+  if (tSel && document.getElementById('v2DayTrack') && document.getElementById('v2DayTrack').querySelector(`option[value="${tSel.value}"]`)) {
+    document.getElementById('v2DayTrack').value = tSel.value;
+  }
+  if (bSel && document.getElementById('v2DayBoard') && document.getElementById('v2DayBoard').querySelector(`option[value="${bSel.value}"]`)) {
+    document.getElementById('v2DayBoard').value = bSel.value;
+  }
+  loadTestoDailyCbtSchedule(false);
+}
+
+async function enrollExamTrackFromTesto() {
+  if (!STATE.phone) return (window.suproToast || window.alert)('Sign in first');
+  const track = getSelectedTestoTrack();
+  const board = getSelectedTestoBoard();
+  invalidateCache('/api/edu/');
+  invalidateCache('/api/360/exam/');
+  if ((_tutoState.learnerKey || 'primary') === 'primary') {
+    await api('/api/360/exam/enroll', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, track, board }) });
+  } else {
+    await api('/api/edu/family-learners', {
+      method: 'POST',
+      body: JSON.stringify({
+        phone: STATE.phone,
+        learner_key: _tutoState.learnerKey,
+        track_key: track,
+        school_board: board,
+        set_active: true,
+      }),
+    });
+  }
+  (window.suproToast || window.alert)(`✅ Saved default TestO course: ${track.toUpperCase()} (${board})`);
+  loadExamHubSummary();
+  loadEduDashboard();
+  loadTestoDailyCbtSchedule(true);
+}
+
 function shiftTestoStudentDay(delta) {
   const inp = document.getElementById('testoStuDay');
   if (!inp) return;
   inp.value = String(Math.max(1, Math.min(365, (Number(inp.value) || 1) + Number(delta || 0))));
-  loadTestoDailyCbtSchedule();
+  loadTestoDailyCbtSchedule(false);
 }
 
-async function loadTestoDailyCbtSchedule() {
+async function loadTestoDailyCbtSchedule(syncFromProfile = false) {
   const box = document.getElementById('eduTesto365Box');
   if (!box) return;
-  const track = getSelectedTutoTrack() || _eduDashCache?.student?.exam_goal || 'class_10';
-  const board = getSelectedTutoBoard() || _eduDashCache?.student?.school_board || 'TNSB';
-  const day = Math.max(1, Math.min(365, Number(document.getElementById('testoStuDay')?.value || 1)));
-  box.innerHTML = '<p class="sub">Loading Course 365×8 CBT Assessments...</p>';
+  initTestoSelectors();
+  const learnerKey = _tutoState.learnerKey || localStorage.getItem('supro_active_learner_key') || 'primary';
+  let track = getSelectedTestoTrack();
+  let board = getSelectedTestoBoard();
+  let day = Math.max(1, Math.min(365, Number(document.getElementById('testoStuDay')?.value || 1)));
+
+  box.innerHTML = '<p class="sub">Loading Selected Course &amp; Profile CBT Dashboard...</p>';
   try {
-    const res = await api(`/api/testo/schedule?track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&day=${day}`);
+    const qsParams = new URLSearchParams();
+    if (!syncFromProfile || !STATE.phone) {
+      qsParams.set('track', track);
+      qsParams.set('board', board);
+      qsParams.set('day', String(day));
+    }
+    if (STATE.phone) {
+      qsParams.set('phone', STATE.phone);
+      qsParams.set('learnerKey', learnerKey);
+    }
+
+    const res = await api(`/api/testo/schedule?${qsParams.toString()}`);
+    if (res.active_learner_key) {
+      _tutoState.learnerKey = res.active_learner_key;
+      localStorage.setItem('supro_active_learner_key', _tutoState.learnerKey);
+    }
+    const learners = res.family_learners || [];
+    const activeLearner = learners.find((l) => l.learner_key === (_tutoState.learnerKey || 'primary')) || learners[0];
+
+    // Sync selectors with authoritative resolved track/board/day when loading active profile
+    if (syncFromProfile && res.track?.key) {
+      const tEl = document.getElementById('testoTrackSel');
+      const vKey = tEl?.querySelector(`option[value="${res.track.key}"]`) ? res.track.key : (res.track.key === 'international' ? 'intl' : res.track.key);
+      if (tEl && tEl.querySelector(`option[value="${vKey}"]`)) tEl.value = vKey;
+      const bEl = document.getElementById('testoBoardSel');
+      if (bEl && res.board && bEl.querySelector(`option[value="${res.board}"]`)) bEl.value = res.board;
+      const dEl = document.getElementById('testoStuDay');
+      if (dEl && res.day_number) dEl.value = String(res.day_number);
+    }
+
+    track = res.track?.key || track;
+    board = res.board || board;
+    day = Number(res.day_number || day);
+
+    if (learners.length) {
+      renderTutoFamilyBar(learners, _tutoState.learnerKey || 'primary', res.track);
+    } else if (document.getElementById('testoFamilyLearnersRow')) {
+      document.getElementById('testoFamilyLearnersRow').innerHTML =
+        `<span class="badge info">👤 ${esc(STATE.data?.profile?.full_name || 'Learner')} · ${esc(res.track?.label || track)}</span>`;
+    }
+
+    const histBox = document.getElementById('testoCourseHistoryBox');
+    const scopeBadge = document.getElementById('testoHistoryScopeBadge');
+    if (scopeBadge) {
+      scopeBadge.textContent = `${activeLearner?.learner_name || 'Primary'} · ${res.track?.label || track} (${board})`;
+    }
+
+    let histData = { history: [], summary: { attempts: 0, avg_accuracy: 0, best_accuracy: 0 } };
+    if (STATE.phone) {
+      histData = await api(
+        `/api/testo/history?phone=${encodeURIComponent(STATE.phone)}&track=${encodeURIComponent(track)}&learnerKey=${encodeURIComponent(_tutoState.learnerKey || 'primary')}&limit=8`
+      ).catch(() => histData);
+    }
+
     const slots = res.slots || [];
     const pat = res.pattern || {};
+    const strictCount = slots.filter((s) => s.strict_cbt !== false).length;
+    const statsEl = document.getElementById('testoProfileCourseStats');
+    if (statsEl) {
+      const hSum = histData.summary || {};
+      statsEl.innerHTML =
+        `<div class="goal-stat-pill"><small>Selected Profile Day</small><strong>Day ${Number(activeLearner?.unlocked_day || day)} / 365</strong></div>` +
+        `<div class="goal-stat-pill"><small>Course Attempts</small><strong>${Number(hSum.attempts || 0)}</strong></div>` +
+        `<div class="goal-stat-pill"><small>Course Accuracy</small><strong>${Number(hSum.avg_accuracy || 0)}%</strong></div>` +
+        `<div class="goal-stat-pill"><small>Security Mode</small><strong>${strictCount === 0 ? '🔓 Open Practice' : (strictCount === slots.length ? '🔒 Strict CBT' : `🛡️ Mixed (${strictCount}/8 Strict)`)}</strong></div>`;
+    }
+
+    if (histBox) {
+      const list = histData.history || [];
+      histBox.innerHTML = list.length
+        ? list.map((h) => {
+            const sc = h.score_summary || {};
+            const isOpen = sc.proctor_status === 'open_practice';
+            const badgeCls = isOpen ? 'info' : (Number(h.violation_count || 0) === 0 ? 'ok' : 'amber');
+            const badgeTxt = isOpen ? 'Open Practice' : (Number(h.violation_count || 0) === 0 ? 'Clean CBT' : `${Number(h.violation_count)} Viol`);
+            return `<div class="list-row" style="cursor:default;"><div class="between" style="gap:6px;flex-wrap:wrap;"><strong>Day ${Number(h.day_number || 1)} · H${Number(h.hour_number || 1)} · ${esc(h.exam_title)}</strong><span class="badge ${badgeCls}">${sc.net_marks ?? 0}/${sc.max_marks ?? 0} (${sc.accuracy_pct ?? 0}%) · ${badgeTxt}</span></div></div>`;
+          }).join('')
+        : `<p class="sub">No CBT attempts yet for <strong>${esc(activeLearner?.learner_name || 'this profile')}</strong> in <strong>${esc(res.track?.label || track)}</strong>. Start Hour 1 above!</p>`;
+    }
+
     box.innerHTML =
       `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;">` +
-      `<span class="badge ok">${esc(res.track?.label || track)} (${esc(res.board)})</span>` +
-      `<span class="badge info">Pattern: ${esc(pat.patternName || 'Secure CBT')}</span>` +
+      `<span class="badge ok">${esc(res.track?.label || track)} (${esc(board)})</span>` +
+      `<span class="badge info">Pattern: ${esc(pat.patternName || 'CBT')}</span>` +
       `<span class="badge amber">+${Number(pat.positiveMark || 1)} / -${Number(pat.negativeMark || 0)}</span>` +
       `</div>` +
       `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:10px;">` +
@@ -2905,8 +3063,8 @@ async function launchSecureCbtBriefing(day, hour, subject) {
   if (modal) modal.classList.remove('hidden');
   if (body) body.innerHTML = '<p class="sub">Initializing encrypted CBT session from server...</p>';
   try {
-    const track = getSelectedTutoTrack() || _eduDashCache?.student?.exam_goal || 'class_10';
-    const board = getSelectedTutoBoard() || _eduDashCache?.student?.school_board || 'TNSB';
+    const track = getSelectedTestoTrack();
+    const board = getSelectedTestoBoard();
     const res = await api('/api/testo/cbt/start', {
       method: 'POST',
       body: JSON.stringify({
@@ -3232,6 +3390,7 @@ async function finalizeSecureCbt(reason = 'user_submit') {
     renderSecureCbtScorecard(out);
     invalidateCache('/api/edu/');
     if (STATE.phone) { loadEduDashboard(); loadExamHubSummary(); }
+    if (window._activeTileView === 'edu_mock') loadTestoDailyCbtSchedule(false);
   } catch (e) {
     if (body) body.innerHTML = `<p class="sub">${esc(e.message)}</p><button class="btn btn-soft" onclick="closeSecureCbtModal()">Close</button>`;
   }
@@ -3305,6 +3464,8 @@ window.aiGenerateAdminTestoHour = aiGenerateAdminTestoHour;
 window.saveAdminTestoHour = saveAdminTestoHour;
 window.previewAdminVideoUrl = previewAdminVideoUrl;
 window.shiftTestoStudentDay = shiftTestoStudentDay;
+window.onTestoTrackOrBoardChange = onTestoTrackOrBoardChange;
+window.enrollExamTrackFromTesto = enrollExamTrackFromTesto;
 window.loadTestoDailyCbtSchedule = loadTestoDailyCbtSchedule;
 window.launchSecureCbtBriefing = launchSecureCbtBriefing;
 window.beginActiveSecureCbt = beginActiveSecureCbt;
