@@ -690,4 +690,194 @@ class TutoOciService {
       return {'success': false, 'error': e.toString()};
     }
   }
+
+  static Future<List<Map<String, dynamic>>> fetchUnifiedCatalog() async {
+    try {
+      final res = await http
+          .get(Uri.parse('$baseUrl/api/testo/courses'))
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+        final raw = data['courses'] ?? data['tracks'] ?? [];
+        if (raw is List) {
+          return raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        }
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  static Future<Map<String, dynamic>> saveAdminAdhocCourse({
+    String trackKey = '',
+    required String label,
+    String labelTa = '',
+    String category = 'Custom / Special',
+    String recommendedBoard = 'ALL',
+    String description = '',
+    String phone = '',
+  }) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/testo/admin/course/save'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          if (trackKey.isNotEmpty) 'trackKey': trackKey,
+          'label': label,
+          if (labelTa.isNotEmpty) 'labelTa': labelTa,
+          'category': category,
+          'recommendedBoard': recommendedBoard,
+          'description': description,
+          'phone': phone.replaceAll(RegExp(r'\D'), ''),
+        }),
+      ).timeout(const Duration(seconds: 12));
+      return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> syncTutoTopicsToTesto({
+    required String track,
+    String board = 'ALL',
+    required int dayNumber,
+    String phone = '',
+  }) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/testo/admin/sync-from-tuto'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'track': track,
+          'board': board,
+          'dayNumber': dayNumber,
+          'phone': phone.replaceAll(RegExp(r'\D'), ''),
+        }),
+      ).timeout(const Duration(seconds: 12));
+      return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> listSeparateTestSeries(String track) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/testo/series').replace(queryParameters: {'track': track});
+      final res = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+        final list = (data['series'] as List?) ?? [];
+        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  static Future<Map<String, dynamic>> saveAdminSeparateSeries({
+    required String trackKey,
+    required String title,
+    String seriesType = 'mock_series',
+    String description = '',
+    bool isStrict = true,
+    String phone = '',
+  }) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/testo/admin/series/save'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'trackKey': trackKey,
+          'title': title,
+          'seriesType': seriesType,
+          'description': description,
+          'strictCbt': isStrict,
+          'isPublished': true,
+          'phone': phone.replaceAll(RegExp(r'\D'), ''),
+        }),
+      ).timeout(const Duration(seconds: 12));
+      return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> aiGenerateSeriesItem({
+    required int seriesId,
+    required String trackKey,
+    required String testTitle,
+    String subject = 'Mixed',
+    String sourceText = '',
+    int questionCount = 10,
+    bool strictCbt = true,
+    String phone = '',
+  }) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/testo/admin/series/item/ai-generate'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'seriesId': seriesId,
+          'trackKey': trackKey,
+          'testTitle': testTitle,
+          'subject': subject,
+          'sourceText': sourceText,
+          'questionCount': questionCount,
+          'strictCbt': strictCbt,
+          'phone': phone.replaceAll(RegExp(r'\D'), ''),
+        }),
+      ).timeout(const Duration(seconds: 35));
+      return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> listCourseResources(String track) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/testo/resources').replace(queryParameters: {'track': track});
+      final res = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+        final list = (data['resources'] as List?) ?? [];
+        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  static Future<Map<String, dynamic>> generateAdminMediaAiContent({
+    required String track,
+    String board = 'ALL',
+    required int dayNumber,
+    required int hourNumber,
+    required String outputMode,
+    String sourceUrl = '',
+    String rawText = '',
+    String imageBase64 = '',
+    String imageMimeType = 'image/jpeg',
+    String googleFormUrl = '',
+    String phone = '',
+  }) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/testo/admin/resource/ai-generate'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'track': track,
+          'board': board,
+          'dayNumber': dayNumber,
+          'hourNumber': hourNumber,
+          'outputMode': outputMode,
+          'sourceUrl': sourceUrl,
+          'rawText': rawText,
+          if (imageBase64.isNotEmpty) 'imageBase64': imageBase64,
+          if (imageBase64.isNotEmpty) 'imageMimeType': imageMimeType,
+          if (googleFormUrl.isNotEmpty) 'googleFormUrl': googleFormUrl,
+          'phone': phone.replaceAll(RegExp(r'\D'), ''),
+        }),
+      ).timeout(const Duration(seconds: 40));
+      return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
 }

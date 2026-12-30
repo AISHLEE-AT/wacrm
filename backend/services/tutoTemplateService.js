@@ -1,4 +1,9 @@
-const { resolveExamTrack, EXAM_TRACK_CATALOG, getHourlySlotsForTrack } = require('./waExamCoachingService');
+const {
+  resolveExamTrack,
+  EXAM_TRACK_CATALOG,
+  getAllKnownCatalogEntries,
+  getHourlySlotsForTrack,
+} = require('./waExamCoachingService');
 
 const SCHOOL_TERM_WINDOWS = [
   {
@@ -302,32 +307,43 @@ function buildAdaptiveTutOTemplate({
 }
 
 function getAllTracksGroupedForPicker() {
-  return [
+  const all = typeof getAllKnownCatalogEntries === 'function' ? getAllKnownCatalogEntries(false) : EXAM_TRACK_CATALOG;
+  const customItems = all.filter((t) => Boolean(t.is_adhoc));
+  const groups = [
     {
       group_id: 'school',
       group_title: 'School Curriculum (Quarterly · Half-Yearly · Annual / Boards)',
       group_title_ta: 'பள்ளிப் பாடத்திட்டம் (LKG முதல் 12-ஆம் வகுப்பு வரை)',
-      items: EXAM_TRACK_CATALOG.filter((t) => resolveLevelDomain(t.key) === 'school'),
+      items: all.filter((t) => !t.is_adhoc && resolveLevelDomain(t.key) === 'school'),
     },
     {
       group_id: 'college',
       group_title: 'College Semesters & Campus Placement',
       group_title_ta: 'கல்லூரி செமஸ்டர் & வேலைவாய்ப்பு',
-      items: EXAM_TRACK_CATALOG.filter((t) => resolveLevelDomain(t.key) === 'college'),
+      items: all.filter((t) => !t.is_adhoc && resolveLevelDomain(t.key) === 'college'),
     },
     {
       group_id: 'entrance',
       group_title: 'All-India & TN Entrance Examinations',
       group_title_ta: 'நுழைவுத் தேர்வுகள் (NEET / JEE / GATE / NDA / CUET / CLAT)',
-      items: EXAM_TRACK_CATALOG.filter((t) => resolveLevelDomain(t.key) === 'entrance'),
+      items: all.filter((t) => !t.is_adhoc && resolveLevelDomain(t.key) === 'entrance'),
     },
     {
       group_id: 'career',
       group_title: 'TN & Central Career / Competitive Exams',
       group_title_ta: 'போட்டி மற்றும் அரசுத் தேர்வுகள் (TNPSC / UPSC / Banking / SSC / Police / TRB)',
-      items: EXAM_TRACK_CATALOG.filter((t) => resolveLevelDomain(t.key) === 'career'),
+      items: all.filter((t) => !t.is_adhoc && resolveLevelDomain(t.key) === 'career'),
     },
   ];
+  if (customItems.length > 0) {
+    groups.push({
+      group_id: 'custom',
+      group_title: 'Ad-Hoc & Special Admin Courses',
+      group_title_ta: 'சிறப்பு & கூடுதல் பாடத்திட்டங்கள்',
+      items: customItems,
+    });
+  }
+  return groups;
 }
 
 module.exports = {

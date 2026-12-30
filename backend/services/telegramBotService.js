@@ -114,6 +114,50 @@ async function sendTelegramMessage(chatId, text, extra = {}) {
   });
 }
 
+async function sendTelegramDocumentBuffer(chatId, filename, buffer, caption = '') {
+  const { token } = getTelegramConfig();
+  if (!token || !chatId || !buffer) return { ok: false, skipped: 'missing_params' };
+
+  try {
+    const boundary = `----AisologyPdf${Date.now()}`;
+    const safeFile = String(filename || 'aisology_study_sheet.pdf').replace(/[^a-zA-Z0-9_.-]+/g, '_');
+    const parts = [
+      `--${boundary}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n${String(chatId)}\r\n`,
+      caption ? `--${boundary}\r\nContent-Disposition: form-data; name="caption"\r\n\r\n${String(caption).slice(0, 1000)}\r\n` : '',
+      `--${boundary}\r\nContent-Disposition: form-data; name="document"; filename="${safeFile}"\r\nContent-Type: application/pdf\r\n\r\n`,
+    ].join('');
+    const tail = `\r\n--${boundary}--\r\n`;
+    const body = Buffer.concat([Buffer.from(parts, 'utf8'), buffer, Buffer.from(tail, 'utf8')]);
+    const res = await axios.post(`https://api.telegram.org/bot${token}/sendDocument`, body, {
+      headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
+      timeout: 15000,
+    });
+    return res.data;
+  } catch (err) {
+    console.warn('[TELEGRAM SEND DOCUMENT WARN]', err.response?.data || err.message);
+    return { ok: false, error: err.message };
+  }
+}
+
+async function downloadTelegramFileBase64(fileId) {
+  const { token } = getTelegramConfig();
+  if (!token || !fileId) return null;
+  try {
+    const gf = await callTelegramApi('getFile', { file_id: String(fileId) });
+    const filePath = gf?.result?.file_path;
+    if (!filePath) return null;
+    const dl = await axios.get(`https://api.telegram.org/file/bot${token}/${filePath}`, {
+      responseType: 'arraybuffer',
+      timeout: 12000,
+    });
+    const ext = String(filePath).split('.').pop()?.toLowerCase() || 'jpg';
+    const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    return { base64: Buffer.from(dl.data).toString('base64'), mimeType: mime };
+  } catch {
+    return null;
+  }
+}
+
 async function sendTelegramQuizPoll(chatId, q) {
   if (!chatId || !q) return { ok: false };
   const optsMap = q.options || {};
@@ -545,6 +589,184 @@ async function handleTelegramUpdate(update) {
       await sendTelegramMessage(chatId, '🔕 *Study reminders paused for today (IST).* Your class-wise 365×8 alerts will resume automatically tomorrow morning.');
       return { action: 'tg_pause_today' };
     }
+    if (data === 'admd_courses') {
+      const { isTelegramAdminChat, buildAdminTelegramCoursePicker } = require('./tutoAdminReminderService');
+      const { listUnifiedCourses } = require('./testoCbtService');
+      const adminInfo = await isTelegramAdminChat(chatId);
+      if (!adminInfo) return { action: 'tg_adm_forbidden' };
+      const courses = await listUnifiedCourses({ includeUnpublished: false });
+      const card = buildAdminTelegramCoursePicker(courses);
+      await sendTelegramMessage(chatId, card.text, { parse_mode: 'HTML', reply_markup: card.replyMarkup });
+      return { action: 'tg_admd_courses' };
+    }
+    if (data.startsWith('admd_trk:')) {
+      const [, trk, brd] = data.split(':');
+      const { isTelegramAdminChat, setAdminTgDraft, buildAdminIdeaStudioMessage } = require('./tutoAdminReminderService');
+      const adminInfo = await isTelegramAdminChat(chatId);
+      if (!adminInfo) return { action: 'tg_adm_forbidden' };
+      const { session, draft } = await setAdminTgDraft(chatId, {}, { adminPhone: adminInfo.phone, trackKey: trk || 'class_10', board: brd || 'ALL' });
+      const card = buildAdminIdeaStudioMessage({ session, draft });
+      await sendTelegramMessage(chatId, card.text, { parse_mode: 'HTML', reply_markup: card.replyMarkup });
+      return { action: 'tg_admd_track_set', trackKey: session.track_key };
+    }
+    if (data === 'admd_nextd' || data === 'admd_nexth') {
+      const { isTelegramAdminChat, getAdminTgSession, setAdminTgDraft, buildAdminIdeaStudioMessage } = require('./tutoAdminReminderService');
+      const adminInfo = await isTelegramAdminChat(chatId);
+      if (!adminInfo) return { action: 'tg_adm_forbidden' };
+      const cur = await getAdminTgSession(chatId);
+      const nextDay = data === 'admd_nextd' ? ((Number(cur?.day_number || 1) % 365) + 1) : Number(cur?.day_number || 1);
+      const nextHour = data === 'admd_nexth' ? ((Number(cur?.hour_index || 1) % 8) + 1) : Number(cur?.hour_index || 1);
+      const { session, draft } = await setAdminTgDraft(chatId, {}, { adminPhone: adminInfo.phone, dayNumber: nextDay, hourIndex: nextHour });
+      const card = buildAdminIdeaStudioMessage({ session, draft });
+      await sendTelegramMessage(chatId, card.text, { parse_mode: 'HTML', reply_markup: card.replyMarkup });
+      return { action: 'tg_admd_slot_shifted', dayNumber: nextDay, hourIndex: nextHour };
+    }
+    if (data.startsWith('admd_pub:')) {
+      const mode = data.split(':')[1] || 'all_in_one';
+      const { isTelegramAdminChat, getAdminTgSession, clearAllTutoReadCaches } = require('./tutoAdminReminderService');
+      const {
+        saveAdminResource,
+        saveAdminTestoHourExam,
+        generateAiContentFromAdminMedia,
+      } = require('./testoCbtService');
+      const { saveAdminHourlyPlan } = require('./tutoHourlyPlanService');
+      const { buildMergedHourlySlots } = require('./tutoHourlyPlanService');
+      const { buildStudySheetPdfBuffer } = require('./studyPdfGenerator');
+
+      const adminInfo = await isTelegramAdminChat(chatId);
+      if (!adminInfo) return { action: 'tg_adm_forbidden' };
+      const sess = await getAdminTgSession(chatId);
+      const draft = sess?.draft_payload && typeof sess.draft_payload === 'object' ? sess.draft_payload : {};
+      const trackKey = sess?.track_key || 'class_10';
+      const board = sess?.school_board || 'TNSB';
+      const dayNum = Number(sess?.day_number || 1);
+      const hourNum = Number(sess?.hour_index || 1);
+
+      try {
+        if (mode === 'save_only') {
+          const savedRes = await saveAdminResource({
+            trackInput: trackKey,
+            board,
+            dayNumber: dayNum,
+            hourNumber: hourNum,
+            targetApp: draft.kind === 'google_form' ? 'testo' : 'both',
+            resourceKind: draft.kind || '',
+            title: draft.title || draft.fetched_title || draft.caption || `Shared ${draft.kind || 'Study'} Resource`,
+            url: draft.url || '',
+            imageDataUrl: draft.image_base64 ? `data:${draft.image_mime || 'image/jpeg'};base64,${draft.image_base64}` : '',
+            notes: draft.caption || draft.fetched_description || '',
+            updatedBy: `telegram:${adminInfo.phone || chatId}`,
+          });
+          if (draft.url && ['youtube', 'facebook', 'instagram', 'article'].includes(draft.kind || '')) {
+            const merged = await buildMergedHourlySlots({ trackInput: trackKey, board, dayNumber: dayNum });
+            const nextSlots = (merged.slots || []).map((s, i) =>
+              Number(s.hour_number || i + 1) === hourNum
+                ? {
+                    ...s,
+                    topic_title: savedRes.title || s.topic_title,
+                    ...(draft.kind === 'youtube' ? { youtube_url: draft.url } : { content_url: draft.url }),
+                  }
+                : s
+            );
+            await saveAdminHourlyPlan({ trackInput: trackKey, board, dayNumber: dayNum, hourlySlots: nextSlots, updatedBy: `telegram:${adminInfo.phone}` }).catch(() => {});
+          }
+          clearAllTutoReadCaches();
+          await sendTelegramMessage(
+            chatId,
+            `✅ <b>Published "${String(savedRes.title || '')}"!</b>\nCourse: <b>${trackKey.toUpperCase()}</b> · Day ${dayNum} · Hour ${hourNum}\nStudents see this live on TutO &amp; TestO!`,
+            { parse_mode: 'HTML' }
+          );
+          return { action: 'tg_admd_saved_only', resourceId: savedRes.id };
+        }
+
+        if (mode === 'google_form') {
+          await saveAdminTestoHourExam({
+            trackInput: trackKey,
+            board,
+            dayNumber: dayNum,
+            hourNumber: hourNum,
+            examTitle: draft.title || draft.caption || `Day ${dayNum} Hour ${hourNum} Form Test`,
+            googleFormUrl: draft.url || '',
+            updatedBy: `telegram:${adminInfo.phone || chatId}`,
+          });
+          const resRec = await saveAdminResource({
+            trackInput: trackKey,
+            board,
+            dayNumber: dayNum,
+            hourNumber: hourNum,
+            targetApp: 'testo',
+            resourceKind: 'google_form',
+            title: draft.title || draft.caption || `Google Form Test (D${dayNum}·H${hourNum})`,
+            url: draft.url || '',
+            updatedBy: `telegram:${adminInfo.phone || chatId}`,
+          });
+          await sendTelegramMessage(
+            chatId,
+            `✅ <b>Google Form Test Published to TestO!</b>\nCourse: <b>${trackKey.toUpperCase()}</b> · Day ${dayNum} Hour ${hourNum}\n🔗 Form: ${draft.url}`,
+            { parse_mode: 'HTML' }
+          );
+          return { action: 'tg_admd_google_form_saved', resourceId: resRec.id };
+        }
+
+        const aiOut = await generateAiContentFromAdminMedia({
+          trackInput: trackKey,
+          board,
+          dayNumber: dayNum,
+          hourNumber: hourNum,
+          mode,
+          title: draft.title || draft.fetched_title || '',
+          promptText: draft.caption || draft.fetched_description || '',
+          sourceUrl: draft.url || '',
+          imageBase64: draft.image_base64 || '',
+          imageMimeType: draft.image_mime || 'image/jpeg',
+          questionCount: 8,
+          phone: adminInfo.phone,
+          autoPublish: true,
+          updatedBy: `telegram:${adminInfo.phone || chatId}`,
+        });
+        clearAllTutoReadCaches();
+
+        const apiBase = (process.env.PUBLIC_API_BASE || 'https://api.aisology.win').replace(/\/+$/, '');
+        const printUrl = aiOut.print_sheet_path ? `${apiBase}${aiOut.print_sheet_path}` : '';
+        const pdfUrl = aiOut.pdf_download_path ? `${apiBase}${aiOut.pdf_download_path}` : '';
+
+        if (['pdf_oneliner', 'all_in_one'].includes(mode)) {
+          const pdfBuf = buildStudySheetPdfBuffer({
+            title: aiOut.title_en,
+            courseLabel: `${trackKey.toUpperCase()} (${board}) · Day ${dayNum} Hour ${hourNum}`,
+            subject: aiOut.subject,
+            sourceUrl: draft.url || '',
+            summaryEn: aiOut.summary_en,
+            oneLiners: aiOut.one_liners || [],
+            questions: aiOut.questions || [],
+          });
+          await sendTelegramDocumentBuffer(
+            chatId,
+            `AISOLOGY_${trackKey}_D${dayNum}_H${hourNum}.pdf`,
+            pdfBuf,
+            `📄 ${aiOut.title_en} — One-Liners + ${aiOut.questions?.length || 0} MCQs & Answer Key`
+          );
+        }
+
+        const olPreview = (aiOut.one_liners || []).slice(0, 3).map((x, idx) => `${idx + 1}. ${typeof x === 'object' ? (x.en || '') : x}`).join('\n');
+        await sendTelegramMessage(
+          chatId,
+          `✨ <b>AI Created &amp; Published (${mode.toUpperCase()})!</b>\n` +
+            `📚 <b>${aiOut.title_en}</b>\n` +
+            `🎯 ${trackKey.toUpperCase()} (${board}) · Day ${dayNum} · Hour ${hourNum}\n` +
+            (aiOut.saved_tuto_plan ? `✅ Updated TutO Hourly Class\n` : '') +
+            (aiOut.saved_testo_exam ? `✅ Published TestO CBT (${aiOut.questions?.length || 0} MCQs)\n` : '') +
+            (olPreview ? `\n<b>⚡ One-Liners Sample:</b>\n${olPreview}\n` : '') +
+            (printUrl ? `\n🖨️ Bilingual Tamil+EN Sheet: ${printUrl}` : '') +
+            (pdfUrl ? `\n📥 PDF Link: ${pdfUrl}` : ''),
+          { parse_mode: 'HTML' }
+        );
+        return { action: 'tg_admd_ai_published', mode, resourceId: aiOut.saved_resource?.id || null };
+      } catch (err) {
+        await sendTelegramMessage(chatId, `⚠️ AI Publish error: ${err.message}`);
+        return { action: 'tg_admd_ai_error', error: err.message };
+      }
+    }
     return { action: 'tg_callback_ignored' };
   }
 
@@ -554,6 +776,31 @@ async function handleTelegramUpdate(update) {
   const chatId = String(msg.chat.id);
   const username = msg.from?.username || '';
   const firstName = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(' ').trim();
+
+  // Admin photo / image share -> capture image & show AI Creation Studio menu
+  if (Array.isArray(msg.photo) && msg.photo.length > 0) {
+    const { isTelegramAdminChat, setAdminTgDraft, buildAdminIdeaStudioMessage } = require('./tutoAdminReminderService');
+    const adminInfo = await isTelegramAdminChat(chatId);
+    if (adminInfo) {
+      const largest = msg.photo[msg.photo.length - 1];
+      const imgData = await downloadTelegramFileBase64(largest.file_id);
+      const caption = String(msg.caption || '').trim();
+      const { session, draft } = await setAdminTgDraft(
+        chatId,
+        {
+          kind: 'image',
+          title: caption.slice(0, 100) || 'Shared Educational Visual / Worksheet',
+          caption,
+          image_base64: imgData?.base64 || '',
+          image_mime: imgData?.mimeType || 'image/jpeg',
+        },
+        { adminPhone: adminInfo.phone }
+      );
+      const card = buildAdminIdeaStudioMessage({ session, draft });
+      await sendTelegramMessage(chatId, card.text, { parse_mode: 'HTML', reply_markup: card.replyMarkup });
+      return { action: 'tg_adm_photo_captured' };
+    }
+  }
 
   // 1. Contact sharing (links Telegram Chat ID AND activates any pending first-time OTP session!)
   if (msg.contact?.phone_number) {
@@ -891,24 +1138,111 @@ async function handleTelegramUpdate(update) {
     return { action: 'tg_admintesto_picker' };
   }
 
-  // Intercept YouTube share links ONLY from verified Admin Telegram chats
+  // Admin quick ad-hoc course creation via Telegram: `/addcourse Spoken English Pro | ALL | 1/0`
+  if (lower.startsWith('/addcourse')) {
+    const { isTelegramAdminChat, setAdminTgDraft, buildAdminIdeaStudioMessage } = require('./tutoAdminReminderService');
+    const { saveAdminAdhocCourse } = require('./testoCbtService');
+    const adminInfo = await isTelegramAdminChat(chatId);
+    if (!adminInfo) return { action: 'tg_adm_forbidden' };
+    const rawArgs = text.replace(/^\/addcourse\s*/i, '').trim();
+    if (!rawArgs) {
+      await sendTelegramMessage(
+        chatId,
+        `➕ <b>Create / Edit Course via Telegram:</b>\nSend:\n<code>/addcourse Spoken English Mastery | ALL | 1/0</code>`,
+        { parse_mode: 'HTML' }
+      );
+      return { action: 'tg_addcourse_help' };
+    }
+    const segs = rawArgs.split('|').map((x) => x.trim());
+    const cTitle = segs[0] || 'Custom Course';
+    const cBoard = (segs[1] || 'ALL').toUpperCase();
+    const markParts = (segs[2] || '1/0').split('/');
+    const mRight = Number(markParts[0] || 1) || 1;
+    const mWrong = Number(markParts[1] || 0) || 0;
+    const saved = await saveAdminAdhocCourse({
+      label: cTitle,
+      boardDefault: cBoard,
+      marksRight: mRight,
+      marksWrong: mWrong,
+      updatedBy: `telegram:${adminInfo.phone || chatId}`,
+    });
+    const { session, draft } = await setAdminTgDraft(
+      chatId,
+      { kind: 'ai_lesson', title: cTitle },
+      { adminPhone: adminInfo.phone, trackKey: saved.catalog_entry.key, board: cBoard, dayNumber: 1, hourIndex: 1 }
+    );
+    const card = buildAdminIdeaStudioMessage({ session, draft });
+    await sendTelegramMessage(
+      chatId,
+      `🎓 <b>Ad-Hoc Course Live: "${cTitle}" (${saved.catalog_entry.key})!</b>\nAlready selected below — create Day 1 classes, One-Liner PDFs &amp; CBTs right now:\n\n${card.text}`,
+      { parse_mode: 'HTML', reply_markup: card.replyMarkup }
+    );
+    return { action: 'tg_addcourse_saved', trackKey: saved.catalog_entry.key };
+  }
+
+  // Admin AI Idea / Studio command: `/ai <topic or caption>` or `/adminstudio`
+  if (lower.startsWith('/ai ') || lower === '/adminstudio') {
+    const { isTelegramAdminChat, setAdminTgDraft, buildAdminIdeaStudioMessage } = require('./tutoAdminReminderService');
+    const adminInfo = await isTelegramAdminChat(chatId);
+    if (adminInfo) {
+      const idea = text.replace(/^\/(?:ai|adminstudio)\s*/i, '').trim();
+      const { session, draft } = await setAdminTgDraft(
+        chatId,
+        { kind: 'ai_lesson', title: idea.slice(0, 110) || 'Admin AI Study Plan', caption: idea },
+        { adminPhone: adminInfo.phone }
+      );
+      const card = buildAdminIdeaStudioMessage({ session, draft });
+      await sendTelegramMessage(chatId, card.text, { parse_mode: 'HTML', reply_markup: card.replyMarkup });
+      return { action: 'tg_adm_idea_captured' };
+    }
+  }
+
+  // Intercept YouTube share links ONLY from verified Admin Telegram chats (fast-path + AI capture)
   if (text && /https?:\/\/(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\//i.test(text)) {
     const {
       isTelegramAdminChat,
       applyAdminTelegramYouTubeLinks,
+      setAdminTgDraft,
       buildAdminSlotPromptMessage,
+      buildAdminTestoSlotPromptMessage,
       findCoursesMissingNextDayVideos,
       buildMissingVideosTelegramCard,
+      buildAdminIdeaStudioMessage,
+      extractYouTubeInfo,
     } = require('./tutoAdminReminderService');
+    const { fetchUrlMetadataSafe } = require('./testoCbtService');
     const adminInfo = await isTelegramAdminChat(chatId);
     if (adminInfo) {
+      const ytParsed = extractYouTubeInfo(text, 1);
+      const firstYtUrl = ytParsed.singleVideo?.canonicalUrl || '';
+      const meta = firstYtUrl ? await fetchUrlMetadataSafe(firstYtUrl).catch(() => ({})) : {};
       const updateRes = await applyAdminTelegramYouTubeLinks({
         chatId,
         adminPhone: adminInfo.phone,
         text,
       });
+      await setAdminTgDraft(
+        chatId,
+        {
+          kind: 'youtube',
+          url: firstYtUrl,
+          title: meta.fetched_title || ytParsed.singleVideo?.title || 'YouTube Lesson Video',
+          fetched_title: meta.fetched_title || '',
+          fetched_description: meta.fetched_description || '',
+          caption: text.replace(firstYtUrl, '').trim(),
+        },
+        updateRes.session
+          ? {
+              adminPhone: adminInfo.phone,
+              targetApp: updateRes.targetApp || updateRes.session.target_app,
+              trackKey: updateRes.session.track_key,
+              board: updateRes.session.school_board,
+              dayNumber: updateRes.session.day_number,
+              hourIndex: updateRes.appliedHours?.[0] || updateRes.session.hour_index,
+            }
+          : { adminPhone: adminInfo.phone }
+      );
       if (updateRes.handled) {
-        const { buildAdminTestoSlotPromptMessage } = require('./tutoAdminReminderService');
         const prompt = updateRes.targetApp === 'testo'
           ? buildAdminTestoSlotPromptMessage({
               session: updateRes.session,
@@ -921,6 +1255,9 @@ async function handleTelegramUpdate(update) {
               slots: updateRes.slots,
             });
         const labelApp = updateRes.targetApp === 'testo' ? 'TestO CBT Video' : 'TutO Lesson';
+        prompt.replyMarkup.inline_keyboard.unshift([
+          { text: '🚀 AI Notes + CBT + PDF from this Video', callback_data: 'admd_pub:all_in_one' },
+        ]);
         await sendTelegramMessage(
           chatId,
           `✅ <b>Updated ${labelApp} Hour(s) ${updateRes.appliedHours.join(', ')}!</b>\nSynced immediately to every logged-in <b>${updateRes.trackLabel}</b> learner.\n\n${prompt.text}`,
@@ -929,33 +1266,50 @@ async function handleTelegramUpdate(update) {
         return { action: updateRes.targetApp === 'testo' ? 'tg_testo_video_saved' : 'tg_adm_video_saved', appliedHours: updateRes.appliedHours };
       }
       if (updateRes.needsCourseSelection) {
+        const sess = await require('./tutoAdminReminderService').getAdminTgSession(chatId);
+        const ideaCard = buildAdminIdeaStudioMessage({ session: sess || {}, draft: sess?.draft_payload || { kind: 'youtube', url: firstYtUrl } });
         const missing = await findCoursesMissingNextDayVideos();
         if (missing.length > 0) {
           const card = buildMissingVideosTelegramCard(missing);
           await sendTelegramMessage(
             chatId,
-            `🎥 <b>YouTube link received!</b> First tap which Course &amp; Day to update, then paste your link:\n\n${card.text}`,
-            { parse_mode: 'HTML', reply_markup: card.replyMarkup }
+            `${ideaCard.text}\n\n<b>Or update a Missing Video course:</b>`,
+            { parse_mode: 'HTML', reply_markup: { inline_keyboard: [...ideaCard.replyMarkup.inline_keyboard, ...card.replyMarkup.inline_keyboard.slice(0, 3)] } }
           );
         } else {
-          await sendTelegramMessage(
-            chatId,
-            `🎥 <b>YouTube link received!</b> Tap a course below first, then paste your link:`,
-            {
-              parse_mode: 'HTML',
-              reply_markup: {
-                inline_keyboard: [
-                  [{ text: '🎬 Class 10 (TNSB) Day 1 · H1', callback_data: 'adm_p:class_10:TNSB:1:1' }],
-                  [{ text: '🎬 Class 12 (TNSB) Day 1 · H1', callback_data: 'adm_p:class_12:TNSB:1:1' }],
-                  [{ text: '🎬 NEET UG (ALL) Day 1 · H1', callback_data: 'adm_p:neet_ug:ALL:1:1' }],
-                  [{ text: '🎬 TNPSC Gr4 (TNSB) Day 1 · H1', callback_data: 'adm_p:tnpsc_gr4:TNSB:1:1' }],
-                ],
-              },
-            }
-          );
+          await sendTelegramMessage(chatId, ideaCard.text, { parse_mode: 'HTML', reply_markup: ideaCard.replyMarkup });
         }
         return { action: 'tg_adm_select_course_first' };
       }
+    }
+  }
+
+  // Intercept ANY Facebook, Instagram, Google Form, PDF, or Social/Web URL shared by verified Admin!
+  if (text && /https?:\/\/[^\s<>()]+/i.test(text)) {
+    const { isTelegramAdminChat, setAdminTgDraft, buildAdminIdeaStudioMessage } = require('./tutoAdminReminderService');
+    const { detectResourceKind, fetchUrlMetadataSafe } = require('./testoCbtService');
+    const adminInfo = await isTelegramAdminChat(chatId);
+    if (adminInfo) {
+      const urlMatch = text.match(/https?:\/\/[^\s<>()]+/i);
+      const sharedUrl = urlMatch ? urlMatch[0] : '';
+      const caption = text.replace(sharedUrl, '').trim();
+      const kind = detectResourceKind(sharedUrl);
+      const meta = await fetchUrlMetadataSafe(sharedUrl).catch(() => ({ fetched_title: '', fetched_description: '' }));
+      const { session, draft } = await setAdminTgDraft(
+        chatId,
+        {
+          kind,
+          url: sharedUrl,
+          title: caption.slice(0, 110) || meta.fetched_title || `${kind.toUpperCase()} Shared Study Post`,
+          fetched_title: meta.fetched_title || '',
+          fetched_description: meta.fetched_description || '',
+          caption,
+        },
+        { adminPhone: adminInfo.phone }
+      );
+      const card = buildAdminIdeaStudioMessage({ session, draft });
+      await sendTelegramMessage(chatId, card.text, { parse_mode: 'HTML', reply_markup: card.replyMarkup });
+      return { action: 'tg_adm_media_captured', kind, url: sharedUrl };
     }
   }
 
@@ -1022,6 +1376,7 @@ module.exports = {
   verifyTelegramInitData,
   callTelegramApi,
   sendTelegramMessage,
+  sendTelegramDocumentBuffer,
   sendTelegramQuizPoll,
   syncTelegramMenuButton,
   handleTelegramUpdate,

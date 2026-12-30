@@ -21,10 +21,12 @@ function ensureAdminReminderSchema() {
           course_id VARCHAR(64) NOT NULL DEFAULT 'tnsb-ta-10',
           day_number INTEGER NOT NULL DEFAULT 1,
           hour_index INTEGER NOT NULL DEFAULT 1,
+          draft_payload JSONB NOT NULL DEFAULT '{}'::jsonb,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
         ALTER TABLE IF EXISTS public.tuto_admin_tg_sessions
-          ADD COLUMN IF NOT EXISTS target_app VARCHAR(16) NOT NULL DEFAULT 'tuto';
+          ADD COLUMN IF NOT EXISTS target_app VARCHAR(16) NOT NULL DEFAULT 'tuto',
+          ADD COLUMN IF NOT EXISTS draft_payload JSONB NOT NULL DEFAULT '{}'::jsonb;
 
         CREATE TABLE IF NOT EXISTS public.tuto_admin_telegram_alerts (
           id SERIAL PRIMARY KEY,
@@ -792,6 +794,121 @@ async function sendOneDayBeforeTestoAlerts({
   return { ok: true, istDate, recipientCount: recipients.length, alertedCount, courses: missingCourses };
 }
 
+async function setAdminTgDraft(chatId, draftObj = {}, targetMeta = {}) {
+  await ensureAdminReminderSchema();
+  let cur = await getAdminTgSession(chatId);
+  if (!cur || targetMeta.trackKey || targetMeta.board || targetMeta.dayNumber || targetMeta.hourIndex) {
+    cur = await setAdminTgSession({
+      chatId,
+      adminPhone: targetMeta.adminPhone || cur?.admin_phone || '',
+      targetApp: targetMeta.targetApp || cur?.target_app || 'tuto',
+      trackKey: targetMeta.trackKey || cur?.track_key || 'class_10',
+      board: targetMeta.board || cur?.school_board || 'TNSB',
+      dayNumber: targetMeta.dayNumber || cur?.day_number || 1,
+      hourIndex: targetMeta.hourIndex || cur?.hour_index || 1,
+    });
+  }
+  const mergedDraft = {
+    ...(cur?.draft_payload && typeof cur.draft_payload === 'object' ? cur.draft_payload : {}),
+    ...(draftObj && typeof draftObj === 'object' ? draftObj : {}),
+    updated_at: new Date().toISOString(),
+  };
+  await pool.query(
+    `UPDATE public.tuto_admin_tg_sessions SET draft_payload = $2::jsonb, updated_at = NOW() WHERE chat_id = $1`,
+    [String(chatId), JSON.stringify(mergedDraft)]
+  ).catch(() => {});
+  return { session: { ...cur, draft_payload: mergedDraft }, draft: mergedDraft };
+}
+
+function buildAdminIdeaStudioMessage({ session = {}, draft = {} }) {
+  const { resolveExamTrack } = require('./waExamCoachingService');
+  const resolved = resolveExamTrack(session.track_key || 'class_10', session.school_board || 'TNSB');
+  const kindEmoji = {
+    youtube: '🎬 YouTube Video',
+    facebook: '📘 Facebook Share',
+    instagram: '📸 Instagram Post/Reel',
+    google_form: '📋 Google Form Test',
+    image: '🖼️ Shared Photo / Sheet',
+    pdf: '📄 PDF Document',
+    article: '🌐 Web Link',
+    ai_lesson: '💡 Topic / Idea',
+  }[draft.kind || 'article'] || '💡 Shared Idea';
+
+  const previewTitle = draft.title || draft.fetched_title || draft.caption || (draft.url ? draft.url : 'Ready for AI Creation');
+  const lines = [
+    `🤖 <b>AISOLOGY Admin AI Creator Studio</b>`,
+    `📥 <b>Captured:</b> ${escapeTgHtml(kindEmoji)}`,
+    `📝 <b>Context:</b> ${escapeTgHtml(String(previewTitle).slice(0, 140))}`,
+    draft.url ? `🔗 ${escapeTgHtml(String(draft.url).slice(0, 120))}` : '',
+    ``,
+    `🎯 <b>Target:</b> ${escapeTgHtml(resolved.label)} (${escapeTgHtml(session.school_board || 'ALL')}) · <b>Day ${Number(session.day_number || 1)} · Hour ${Number(session.hour_index || 1)}/8</b>`,
+    ``,
+    `Tap how AI should turn this content into live material for your learners:`,
+  ].filter((x) => x !== '');
+
+  const rows = [
+    [
+      { text: `✨ Class of H${Number(session.hour_index || 1)} (TutO)`, callback_data: 'admd_pub:tuto_hour' },
+      { text: `🗓️ Full 8-Hour Day Plan`, callback_data: 'admd_pub:full_day_8h' },
+    ],
+    [
+      { text: `📄 One-Liner + MCQ PDF`, callback_data: 'admd_pub:pdf_oneliner' },
+      { text: `📝 Online CBT Test (TestO)`, callback_data: 'admd_pub:testo_cbt' },
+    ],
+    [
+      { text: `🚀 ALL-IN-ONE (TutO Class + CBT + PDF)`, callback_data: 'admd_pub:all_in_one' },
+    ],
+  ];
+
+  if (draft.kind === 'google_form') {
+    rows.push([
+      { text: `📋 Attach Google Form -> TestO H${Number(session.hour_index || 1)}`, callback_data: 'admd_pub:google_form' },
+      { text: `📌 Save Media Resource Only`, callback_data: 'admd_pub:save_only' },
+    ]);
+  } else {
+    rows.push([
+      { text: `📌 Attach Resource Only (No AI)`, callback_data: 'admd_pub:save_only' },
+    ]);
+  }
+
+  rows.push([
+    { text: `🎯 Course`, callback_data: 'admd_courses' },
+    { text: `📅 Day ${Number(session.day_number || 1)} ▶`, callback_data: 'admd_nextd' },
+    { text: `⏰ H${Number(session.hour_index || 1)} ▶`, callback_data: 'admd_nexth' },
+  ]);
+
+  return { text: lines.join('\n'), replyMarkup: { inline_keyboard: rows } };
+}
+
+function buildAdminTelegramCoursePicker(courses = []) {
+  const priorityKeys = [
+    'lkg', 'ukg', 'class_5', 'class_10', 'class_12',
+    'neet', 'jee', 'tnpsc_4', 'tnpsc_2', 'banking', 'upsc', 'college_engg',
+  ];
+  const byKey = new Map((courses || []).map((c) => [c.key, c]));
+  const picked = [];
+  for (const k of priorityKeys) {
+    if (byKey.has(k)) picked.push(byKey.get(k));
+  }
+  for (const c of courses || []) {
+    if (c.is_adhoc && !picked.some((p) => p.key === c.key)) {
+      picked.unshift(c);
+    }
+  }
+  const rows = [];
+  for (let i = 0; i < picked.length && i < 16; i += 2) {
+    const chunk = picked.slice(i, i + 2).map((c) => ({
+      text: `${c.is_adhoc ? '⭐ ' : ''}${String(c.short || c.label || c.key).slice(0, 20)}`,
+      callback_data: `admd_trk:${c.key}:${c.board_default || 'ALL'}`.slice(0, 64),
+    }));
+    rows.push(chunk);
+  }
+  return {
+    text: `🎯 <b>Select Target Course for Your Shared Content / Idea:</b>`,
+    replyMarkup: { inline_keyboard: rows },
+  };
+}
+
 module.exports = {
   ensureAdminReminderSchema,
   extractYouTubeVideoId,
@@ -801,11 +918,14 @@ module.exports = {
   findCoursesMissingNextDayVideos,
   setAdminTgSession,
   getAdminTgSession,
+  setAdminTgDraft,
   clearAdminTgSession,
   buildMissingVideosTelegramCard,
   buildAdminSlotPromptMessage,
   buildMissingTestoTelegramCard,
   buildAdminTestoSlotPromptMessage,
+  buildAdminIdeaStudioMessage,
+  buildAdminTelegramCoursePicker,
   sendOneDayBeforeMissingVideoAlerts,
   sendOneDayBeforeTestoAlerts,
   applyAdminTelegramYouTubeLinks,

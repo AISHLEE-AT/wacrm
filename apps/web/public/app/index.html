@@ -703,6 +703,7 @@
                 </div>
                 <div id="v5CalendarOverviewBox" style="margin-top:10px;"></div>
                 <div id="v2Day300Box" style="margin-top:8px;"></div>
+                <div id="tutoCuratedResourcesBox" style="margin-top:12px;"></div>
               </div>
             </div>
           </div>
@@ -715,7 +716,7 @@
                   <div>
                     <span class="ver-pill" style="background:rgba(16,185,129,.14);color:#6ee7b7;border-color:rgba(16,185,129,.35);">🛡️ COURSE &amp; PROFILE CBT PORTAL</span>
                     <h3 style="margin:6px 0 2px;">📝 TestO CBT Dashboard (Selected Profile &amp; Course)</h3>
-                    <p class="sub" style="margin:0;">Switch profile or course below — only your selected course &amp; profile 365×8 CBT exams are shown.</p>
+                    <p class="sub" style="margin:0;">Linked directly with your TuTo coaching day plan + Admin Separate Test Series.</p>
                   </div>
                   <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
                     <span class="badge ok" id="testoActiveLearnerBadge">Primary · Class 10</span>
@@ -746,8 +747,29 @@
                 <!-- Selected Course + Profile KPI Summary -->
                 <div id="testoProfileCourseStats" class="goal-stat-row" style="margin-top:10px;"></div>
 
+                <!-- TuTo <-> TestO Integrity Coach Strip -->
+                <div id="testoIntegrityBanner" class="status-note hidden" style="margin-top:10px;"></div>
+
                 <!-- 8-Hour CBT Dashboard Grid for Selected Course & Profile -->
                 <div id="eduTesto365Box" style="margin-top:12px;">Loading your course CBT exams...</div>
+              </div>
+
+              <!-- Admin Separate Test Series (Strictly Selected Course) -->
+              <div class="tile" style="grid-column:1 / -1;">
+                <div class="between" style="flex-wrap:wrap;gap:6px;">
+                  <div>
+                    <h3 style="margin:0;">📚 Separate Test Series · <span id="testoSeriesScopeBadge" class="sub" style="font-size:12px;font-weight:700;">Course Series</span></h3>
+                    <p class="sub" style="margin:2px 0 0;">Weekly, Special, Olympiad, Previous-Year &amp; Admin-curated Mock Series for your course.</p>
+                  </div>
+                  <button type="button" class="chip-btn" style="padding:5px 10px;font-size:11.5px;" onclick="loadTestoDailyCbtSchedule(false)">🔄 Sync</button>
+                </div>
+                <div id="testoSeparateSeriesBox" style="margin-top:10px;"></div>
+              </div>
+
+              <!-- Curated Social Media / PDF / Google Form / Visual Resources for Selected Course -->
+              <div id="testoCourseResourcesCard" class="tile hidden" style="grid-column:1 / -1;">
+                <h3 style="margin:0 0 8px;">📣 Course Test Resources, Google Forms &amp; One-Liner PDFs</h3>
+                <div id="testoCourseResourcesBox"></div>
               </div>
 
               <!-- Course + Profile Verified CBT Attempt History -->
@@ -1132,8 +1154,10 @@
 
               <div class="between" style="margin-top:10px;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line);">
                 <div class="row" style="gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-wa" style="padding:6px 12px;font-size:12px;" id="admSubTabTutO" onclick="switchAdminStudioSubTab('tuto')">📘 TutO 365×8 Teaching Studio</button>
-                  <button type="button" class="btn btn-soft" style="padding:6px 12px;font-size:12px;" id="admSubTabTestO" onclick="switchAdminStudioSubTab('testo')">📝 TestO 365×8 Secure CBT &amp; AI Builder</button>
+                  <button type="button" class="btn btn-wa" style="padding:6px 12px;font-size:12px;" id="admSubTabTutO" onclick="switchAdminStudioSubTab('tuto')">📘 TutO 365×8 Teaching</button>
+                  <button type="button" class="btn btn-soft" style="padding:6px 12px;font-size:12px;" id="admSubTabTestO" onclick="switchAdminStudioSubTab('testo')">📝 TestO 365×8 CBT</button>
+                  <button type="button" class="btn btn-soft" style="padding:6px 12px;font-size:12px;" id="admSubTabSeries" onclick="switchAdminStudioSubTab('series')">📚 Test Series &amp; Courses</button>
+                  <button type="button" class="btn btn-soft" style="padding:6px 12px;font-size:12px;" id="admSubTabMedia" onclick="switchAdminStudioSubTab('media')">📣 Media / Social / AI Studio</button>
                 </div>
                 <div class="row" style="gap:5px;flex-wrap:wrap;">
                   <button type="button" class="chip-btn" style="font-size:11px;" onclick="setAdminDayPreset(1)">D1 Quarterly</button>
@@ -1159,8 +1183,9 @@
 
               <div id="admTestOPane" class="hidden">
                 <div class="between" style="margin-top:10px;gap:8px;flex-wrap:wrap;">
-                  <span class="sub">🛡️ Configure TestO 365×8 CBT Security (Strict Proctoring vs Open Practice), AI MCQs &amp; Solution Videos:</span>
+                  <span class="sub">🛡️ Configure TestO 365×8 CBT Security, AI MCQs, Google Forms &amp; Solution Videos:</span>
                   <div class="row" style="gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-blue" style="padding:7px 11px;" onclick="syncAdminTutoTopicsToTestoUi()">🔗 Sync 8 Topics from TuTo</button>
                     <button type="button" class="chip-btn" onclick="openAdminTestoTelegramCommand()">📲 Telegram /admintesto</button>
                     <button type="button" class="chip-btn" style="border-color:rgba(245,158,11,.45);color:#fde68a;" id="admTestoAlertBtn" onclick="triggerAdminTestoMissingAlertUi()">📢 Alert Missing Next-Day TestO</button>
                     <button type="button" class="btn btn-soft" style="padding:7px 11px;" onclick="loadAdminTestoStudio()">🔄 Refresh CBT Slots</button>
@@ -1175,6 +1200,108 @@
                 <div id="admTestoCardsBox" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;">
                   <p class="sub">Click Refresh CBT Slots above to manage TestO 8-hour exams.</p>
                 </div>
+              </div>
+
+              <!-- Separate Test Series + Ad-Hoc Course Manager -->
+              <div id="admSeriesPane" class="hidden" style="margin-top:12px;">
+                <div class="bento-2">
+                  <div class="list-row" style="cursor:default;padding:12px;">
+                    <h4 style="margin:0 0 8px;">🎓 Add / Edit Ad-Hoc Course (Reflects Live Across TutO &amp; TestO)</h4>
+                    <div class="row" style="gap:6px;flex-wrap:wrap;">
+                      <input id="admCourseTitleInp" type="text" placeholder="Course Title (e.g. Spoken English / Tally / CUET Math)" style="flex:2;min-width:180px;font-size:12px;" />
+                      <input id="admCourseKeyInp" type="text" placeholder="track_key (optional slug)" style="flex:1;min-width:120px;font-size:12px;" />
+                    </div>
+                    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px;">
+                      <select id="admCourseBoardInp" style="width:130px;font-size:12px;">
+                        <option value="ALL">🌐 All Boards</option>
+                        <option value="TNSB">📗 TNSB</option>
+                        <option value="CBSE">📘 CBSE</option>
+                        <option value="INTL">🌍 INTL</option>
+                      </select>
+                      <select id="admCourseDomainInp" style="width:130px;font-size:12px;">
+                        <option value="career">Career / Skill</option>
+                        <option value="school">School Track</option>
+                        <option value="college">College Sem</option>
+                        <option value="entrance">Entrance Exam</option>
+                      </select>
+                      <input id="admCoursePosInp" type="number" step="0.25" value="1" title="+Mark" style="width:65px;font-size:12px;" />
+                      <input id="admCourseNegInp" type="number" step="0.25" value="0" title="-Negative" style="width:65px;font-size:12px;" />
+                      <button type="button" class="btn btn-wa" style="padding:6px 12px;font-size:12px;" onclick="saveAdminAdhocCourseUi()">💾 Save Course</button>
+                    </div>
+                    <div id="admCustomCoursesList" style="margin-top:8px;"></div>
+                  </div>
+
+                  <div class="list-row" style="cursor:default;padding:12px;">
+                    <h4 style="margin:0 0 8px;">📚 Create Separate Test Series (For Selected Track Above)</h4>
+                    <div class="row" style="gap:6px;flex-wrap:wrap;">
+                      <input id="admSerTitleEn" type="text" placeholder="Series Title (e.g. Weekend Mega Mock Series)" style="flex:2;min-width:180px;font-size:12px;" />
+                      <select id="admSerTypeSel" style="width:140px;font-size:12px;">
+                        <option value="custom_series">Custom Series</option>
+                        <option value="weekly_mock">Weekly Mock</option>
+                        <option value="term_special">Term Special</option>
+                        <option value="pyq_archive">PYQ Archive</option>
+                        <option value="olympiad">Olympiad</option>
+                      </select>
+                    </div>
+                    <input id="admSerTitleTa" type="text" placeholder="Tamil Title (தமிழ் தலைப்பு — விருப்பம்)" style="margin-top:6px;font-size:12px;" />
+                    <input id="admSerDescInp" type="text" placeholder="Description / Syllabus coverage..." style="margin-top:6px;font-size:12px;" />
+                    <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+                      <input id="admSerStartInp" type="date" style="width:145px;font-size:12px;" />
+                      <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;"><input id="admSerPubChk" type="checkbox" checked /> Published Live</label>
+                      <button type="button" class="btn btn-wa" style="padding:6px 14px;font-size:12px;" onclick="saveAdminSeparateSeriesUi()">➕ Create / Publish Series</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="between" style="margin-top:12px;gap:6px;flex-wrap:wrap;">
+                  <strong style="font-size:13px;">Published &amp; Custom Separate Test Series</strong>
+                  <button type="button" class="chip-btn" onclick="loadAdminSeriesManager()">🔄 Refresh Series</button>
+                </div>
+                <div id="admSeriesManagerBox" style="margin-top:8px;">Loading test series...</div>
+              </div>
+
+              <!-- Universal Social / YouTube / Google Form / Image -> AI Studio -->
+              <div id="admMediaPane" class="hidden" style="margin-top:12px;">
+                <div class="list-row" style="cursor:default;padding:14px;">
+                  <div class="between" style="gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                    <div>
+                      <h4 style="margin:0;">📣 Universal Link / Social / Image / Google Form → AI Content Creator</h4>
+                      <p class="sub" style="margin:2px 0 0;">Share any Facebook, Instagram, YouTube, Google Form link or textbook photo — AI generates Hour Classes, 8-Hour Plans, Online CBTs &amp; Downloadable One-Liner + MCQ PDFs! (Same workflow also works via @Aishleetech_bot on Telegram.)</p>
+                    </div>
+                    <button type="button" class="chip-btn" onclick="openAdminTelegramLink()">📲 Share via Telegram Bot</button>
+                  </div>
+                  <div class="row" style="gap:6px;flex-wrap:wrap;">
+                    <input id="admMediaTitle" type="text" placeholder="Topic / Title (optional — AI can infer from link/image)" style="flex:2;min-width:200px;font-size:12px;" />
+                    <select id="admMediaHour" style="width:120px;font-size:12px;">
+                      <option value="1">Hour 1</option><option value="2">Hour 2</option><option value="3">Hour 3</option><option value="4">Hour 4</option>
+                      <option value="5">Hour 5</option><option value="6">Hour 6</option><option value="7">Hour 7</option><option value="8">Hour 8</option>
+                    </select>
+                    <select id="admMediaMode" style="width:210px;font-size:12px;">
+                      <option value="all_in_one">🚀 ALL-IN-ONE (TutO + CBT + PDF)</option>
+                      <option value="tuto_hour">✨ Class of the Hour (TutO)</option>
+                      <option value="full_day_8h">🗓️ Full 8-Hour Day Plan (TutO)</option>
+                      <option value="pdf_oneliner">📄 One-Liner + MCQ Study PDF</option>
+                      <option value="testo_cbt">📝 Online CBT Test (TestO)</option>
+                      <option value="save_only">📌 Attach Link / Image Only (No AI)</option>
+                    </select>
+                  </div>
+                  <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px;">
+                    <input id="admMediaUrl" type="url" placeholder="Paste YouTube / Facebook / Instagram / Google Form (forms.gle) / Article URL..." style="flex:2;min-width:220px;font-size:12px;" />
+                    <input id="admMediaImgFile" type="file" accept="image/*" class="hidden" onchange="onAdminMediaImagePicked(this)" />
+                    <button type="button" class="chip-btn" onclick="document.getElementById('admMediaImgFile').click()">🖼️ Attach Photo / Worksheet</button>
+                    <span id="admMediaImgBadge" class="badge info hidden">📷 Image ready</span>
+                  </div>
+                  <textarea id="admMediaPrompt" rows="2" placeholder="Optional idea, instructions, caption from FB/IG, or question count..." style="margin-top:6px;font-size:12px;"></textarea>
+                  <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-wa" id="admMediaRunBtn" onclick="runAdminMediaStudioUi()">✨ Generate &amp; Publish to Course →</button>
+                  </div>
+                  <div id="admMediaResultBox" class="status-note hidden" style="margin-top:10px;"></div>
+                </div>
+                <div class="between" style="margin-top:12px;">
+                  <strong style="font-size:13px;">Published Resources &amp; Study PDFs for Course</strong>
+                  <button type="button" class="chip-btn" onclick="loadAdminMediaResourcesList()">🔄 Refresh</button>
+                </div>
+                <div id="admMediaResourcesList" style="margin-top:8px;">Loading resources...</div>
               </div>
             </div>
           </div>
@@ -1270,7 +1397,7 @@
     </div>
   </footer>
 
-  <script src="/assets/supro-2027-shell.js?v=202738"></script>
-  <script src="/assets/supro-os.js?v=202738"></script>
+  <script src="/assets/supro-2027-shell.js?v=202739"></script>
+  <script src="/assets/supro-os.js?v=202739"></script>
 </body>
 </html>

@@ -445,7 +445,10 @@ router.get('/tuto/template', async (req, res) => {
   try {
     const { buildAdaptiveTutOTemplate, getAllTracksGroupedForPicker } = require('../services/tutoTemplateService');
     const { listFamilyLearners, get365YearCalendarOverview } = require('../services/academicCalendarService');
-    const { get300x8DaySchedule } = require('../services/waExamCoachingService');
+    const { get300x8DaySchedule, ensureAdhocCoursesLoaded } = require('../services/waExamCoachingService');
+    const { listCourseResources } = require('../services/testoCbtService');
+
+    await ensureAdhocCoursesLoaded().catch(() => {});
 
     const phone = String(req.query.phone || '').trim();
     const fam = phone ? await listFamilyLearners(phone).catch(() => ({ active_learner_key: 'primary', learners: [] })) : { active_learner_key: 'primary', learners: [] };
@@ -464,7 +467,7 @@ router.get('/tuto/template', async (req, res) => {
       dayNumber: effDay,
     });
     const startWindow = Math.max(1, Math.min(336, Number(req.query.cal_start || (Math.floor((effDay - 1) / 30) * 30 + 1))));
-    const [schedule, yearOverview] = await Promise.all([
+    const [schedule, yearOverview, courseResources] = await Promise.all([
       get300x8DaySchedule({
         phone,
         trackInput: template.track_key,
@@ -479,6 +482,13 @@ router.get('/tuto/template', async (req, res) => {
         count: 30,
         learnerKey: requestedLearnerKey,
       }),
+      listCourseResources({
+        trackInput: template.track_key,
+        board: template.school_board,
+        targetApp: 'tuto',
+        includeUnpublished: false,
+        limit: 20,
+      }).catch(() => []),
     ]);
 
     res.json({
@@ -489,6 +499,7 @@ router.get('/tuto/template', async (req, res) => {
       active_learner_key: requestedLearnerKey,
       schedule,
       year_overview: yearOverview,
+      course_resources: courseResources,
     });
   } catch (err) {
     res.status(500).json({ status: 'error', error: err.message });

@@ -935,6 +935,10 @@ async function load300x8Schedule(dayOverride) {
     _tutoState.currentSessions = res.sessions || [];
     _tutoState.lastCourseId = res.course_id || 'school-std-10';
     _tutoState.lastDayNumber = Number(res.day_number || 1);
+    if (Array.isArray(data.catalog_groups)) {
+      const customGrp = data.catalog_groups.find((g) => g.group_id === 'custom');
+      if (customGrp?.items?.length) syncDynamicCatalogSelectors(customGrp.items);
+    }
     const box = document.getElementById('v2Day300Box');
     const isLockedView = Boolean(res.day_locked);
     if (box) {
@@ -948,24 +952,31 @@ async function load300x8Schedule(dayOverride) {
           const ytUrl = String(s.youtube_url || '').trim();
           const cUrl = String(s.content_url || '').trim();
           const hasAi = Boolean(s.has_ai_content || s.ai_content_markdown || s.ai_content_json);
+          const tl = s.testo_link || null;
+          const tAtt = tl?.attempt || null;
+          const hrNum = Number(s.session_number || idx + 1);
           return `
           <div class="list-row" style="cursor:default;${s.is_admin_customized ? 'border-color:rgba(16,185,129,0.42);' : ''}">
             <div class="between" style="gap:6px;flex-wrap:wrap;">
-              <h4>Hour ${esc(s.session_number)} (${esc(s.time_window || s.slot_time)}) • ${esc(s.subject)} — ${esc(s.mode)} ${s.is_admin_customized ? '<span class="badge ok" style="font-size:10px;margin-left:4px;">☁️ Curated</span>' : ''}</h4>
-              ${(s.completed || doneSet.has(Number(s.session_number)))
+              <h4>Hour ${esc(hrNum)} (${esc(s.time_window || s.slot_time)}) • ${esc(s.subject)} — ${esc(s.mode)} ${s.is_admin_customized ? '<span class="badge ok" style="font-size:10px;margin-left:4px;">☁️ Curated</span>' : ''}</h4>
+              ${(s.completed || doneSet.has(hrNum))
                 ? '<span class="badge ok">✓ Completed</span>'
-                : `<button class="btn btn-soft" style="padding:4px 9px;font-size:11px;" onclick="complete300x8SessionUI('${esc(res.course_id)}', ${Number(res.day_number)}, ${Number(s.session_number)})">✓ Complete (+20 XP)</button>`}
+                : `<button class="btn btn-soft" style="padding:4px 9px;font-size:11px;" onclick="complete300x8SessionUI('${esc(res.course_id)}', ${Number(res.day_number)}, ${hrNum})">✓ Complete (+20 XP)</button>`}
             </div>
             <p>${esc(s.topic_title)} — ${esc(s.micro_note)}</p>
             <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap;">
               ${ytUrl ? `<button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;border-color:rgba(244,63,94,0.45);color:#fda4af;" onclick="openTutOHourViewer(${idx}, 'youtube')">▶ Watch YouTube</button>` : ''}
               ${cUrl ? `<a href="${esc(cUrl)}" target="_blank" rel="noopener" class="chip-btn" style="padding:4px 9px;font-size:11px;text-decoration:none;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">📄 Study Content ↗</a>` : ''}
               ${hasAi ? `<button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;border-color:rgba(16,185,129,0.45);color:#6ee7b7;" onclick="openTutOHourViewer(${idx}, 'ai')">🤖 Open AI Lesson &amp; Quiz</button>` : ''}
+              ${tAtt
+                ? `<button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;border-color:rgba(16,185,129,0.6);background:rgba(16,185,129,0.14);color:#6ee7b7;font-weight:700;" onclick="openSubmittedCbtReview(${JSON.stringify(tAtt.session_token)})">✅ CBT ${Number(tAtt.net_marks)}/${Number(tAtt.max_marks)} (${Number(tAtt.accuracy_pct)}%) · Review</button>`
+                : `<button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;border-color:rgba(245,158,11,0.5);color:#fde68a;font-weight:700;" onclick="jumpFromTutoToTesto(${JSON.stringify(res.track_key || track)}, ${JSON.stringify(res.school_board || board)}, ${Number(res.day_number || day)}, ${hrNum})">📝 Take Hour ${hrNum} CBT →</button>`}
             </div>
           </div>`;
         }).join('');
       }
     }
+    renderCuratedResourcesInto('tutoCuratedResourcesBox', data.course_resources || [], '📣 Course Media, Social Posts & Study PDFs (FB / IG / YT / AI)');
   } catch {}
 }
 window.load300x8Schedule = load300x8Schedule;
@@ -2478,16 +2489,51 @@ async function triggerAdminMissingVideosAlertUi() {
 
 let _admSubTab = 'tuto';
 const _admTestoState = { slots: [], track: 'class_10', board: 'ALL', day: 1 };
+let _admMediaImgB64 = '';
+let _admMediaImgMime = 'image/jpeg';
+
+function syncDynamicCatalogSelectors(customItems = []) {
+  const adhoc = (customItems || []).filter((c) => Boolean(c && c.key));
+  if (!adhoc.length) return;
+  ['v2DayTrack', 'testoTrackSel', 'admHourTrack', 'newLearnerTrack'].forEach((id) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const prev = sel.value;
+    let grp = sel.querySelector('optgroup[data-custom-group="1"]');
+    if (!grp) {
+      grp = document.createElement('optgroup');
+      grp.label = '⭐ Custom & Ad-Hoc Courses';
+      grp.dataset.customGroup = '1';
+      sel.appendChild(grp);
+    }
+    grp.innerHTML = adhoc
+      .map((c) => `<option value="${esc(c.key)}">${esc(c.label || c.key)}</option>`)
+      .join('');
+    if (prev && sel.querySelector(`option[value="${prev}"]`)) sel.value = prev;
+  });
+}
 
 function switchAdminStudioSubTab(tab) {
-  _admSubTab = tab === 'testo' ? 'testo' : 'tuto';
+  const allowed = ['tuto', 'testo', 'series', 'media'];
+  _admSubTab = allowed.includes(tab) ? tab : 'tuto';
   document.getElementById('admTutOPane')?.classList.toggle('hidden', _admSubTab !== 'tuto');
   document.getElementById('admTestOPane')?.classList.toggle('hidden', _admSubTab !== 'testo');
-  const bTutO = document.getElementById('admSubTabTutO');
-  const bTestO = document.getElementById('admSubTabTestO');
-  if (bTutO) bTutO.className = `btn ${_admSubTab === 'tuto' ? 'btn-wa' : 'btn-soft'}`;
-  if (bTestO) bTestO.className = `btn ${_admSubTab === 'testo' ? 'btn-wa' : 'btn-soft'}`;
+  document.getElementById('admSeriesPane')?.classList.toggle('hidden', _admSubTab !== 'series');
+  document.getElementById('admMediaPane')?.classList.toggle('hidden', _admSubTab !== 'media');
+
+  const btnMap = {
+    tuto: 'admSubTabTutO',
+    testo: 'admSubTabTestO',
+    series: 'admSubTabSeries',
+    media: 'admSubTabMedia',
+  };
+  Object.entries(btnMap).forEach(([k, id]) => {
+    const b = document.getElementById(id);
+    if (b) b.className = `btn ${_admSubTab === k ? 'btn-wa' : 'btn-soft'}`;
+  });
   if (_admSubTab === 'testo') loadAdminTestoStudio();
+  else if (_admSubTab === 'series') loadAdminSeriesManager();
+  else if (_admSubTab === 'media') loadAdminMediaResourcesList();
   else loadAdminHourlyStudio();
 }
 
@@ -2591,10 +2637,12 @@ function renderAdminTestoCards() {
           <label style="font-size:10.5px;display:flex;align-items:center;gap:4px;"><input id="admTestoShufO_${h}" type="checkbox" ${isShufO ? 'checked' : ''} /> 🎲 Shuf Opt</label>
         </div>
         <label style="font-size:11px;">🎥 Exam Explainer / Solution YouTube Link</label>
-        <div class="row" style="gap:5px;margin-bottom:8px;">
+        <div class="row" style="gap:5px;margin-bottom:6px;">
           <input id="admTestoYt_${h}" type="url" value="${esc(s.youtube_url || '')}" placeholder="https://youtu.be/... or https://youtube.com/watch?v=..." style="flex:1;font-size:12px;" />
           <button type="button" class="chip-btn" style="padding:5px 8px;font-size:11px;" onclick="const u=document.getElementById('admTestoYt_${h}').value.trim();if(u)previewAdminVideoUrl(u,'Hour ${h} TestO Video')">▶</button>
         </div>
+        <label style="font-size:11px;">📋 Google Form Exam Link (Optional)</label>
+        <input id="admTestoForm_${h}" type="url" value="${esc(s.google_form_url || '')}" placeholder="https://docs.google.com/forms/... or https://forms.gle/..." style="margin-bottom:8px;font-size:12px;" />
         <div class="between" style="gap:6px;flex-wrap:wrap;">
           <span class="sub" style="font-size:11px;">Pattern: ${esc(s.mode || 'Standard')} · Pass ${Number(s.passing_pct || 40)}%</span>
           <button type="button" class="btn btn-wa" style="padding:5px 12px;font-size:11.5px;" onclick="saveAdminTestoHour(${h})">💾 Save &amp; Publish Hour ${h}</button>
@@ -2698,6 +2746,7 @@ async function applyAdminTestoSecurityPreset(preset) {
             syllabusScope: document.getElementById(`admTestoScope_${h}`)?.value?.trim() || s.syllabus_scope || '',
             ...sec,
             youtubeUrl: document.getElementById(`admTestoYt_${h}`)?.value?.trim() || s.youtube_url || '',
+            googleFormUrl: document.getElementById(`admTestoForm_${h}`)?.value?.trim() || s.google_form_url || '',
             questions: s.questions || [],
             updatedBy: STATE.phone || 'admin',
           }),
@@ -2758,6 +2807,7 @@ async function saveAdminTestoHour(h) {
         syllabusScope: document.getElementById(`admTestoScope_${h}`)?.value?.trim() || '',
         ...sec,
         youtubeUrl: document.getElementById(`admTestoYt_${h}`)?.value?.trim() || '',
+        googleFormUrl: document.getElementById(`admTestoForm_${h}`)?.value?.trim() || '',
         questions: existing.questions || [],
         updatedBy: STATE.phone || 'admin',
       }),
@@ -2767,6 +2817,416 @@ async function saveAdminTestoHour(h) {
   } catch (e) {
     (window.suproToast || window.alert)(e.message || 'Save failed', true);
   }
+}
+
+async function syncAdminTutoTopicsToTestoUi() {
+  try {
+    const track = document.getElementById('admHourTrack')?.value || 'class_10';
+    const board = document.getElementById('admHourBoard')?.value || 'ALL';
+    const dayNumber = Math.max(1, Math.min(365, Number(document.getElementById('admHourDay')?.value || 1)));
+    const res = await api('/api/testo/admin/sync-from-tuto', {
+      method: 'POST',
+      body: JSON.stringify({ track, board, dayNumber, updatedBy: STATE.phone || 'admin' }),
+    });
+    (window.suproToast || window.alert)(`🔗 Synced ${res.synced_hours || 8} TutO Hour topics into TestO CBTs for Day ${dayNumber}!`);
+    await loadAdminTestoStudio();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message || 'Sync failed', true);
+  }
+}
+
+async function loadAdminSeriesManager() {
+  const track = document.getElementById('admHourTrack')?.value || 'class_10';
+  const board = document.getElementById('admHourBoard')?.value || 'ALL';
+  const box = document.getElementById('admSeriesManagerBox');
+  const coursesBox = document.getElementById('admCustomCoursesList');
+  if (!box) return;
+  box.innerHTML = '<p class="sub">Loading Separate Test Series &amp; Custom Courses...</p>';
+  try {
+    const [serRes, courseRes] = await Promise.all([
+      api(`/api/testo/admin/series?track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&allTracks=1&phone=${encodeURIComponent(STATE.phone || '')}`),
+      api('/api/testo/courses?includeUnpublished=1').catch(() => ({ courses: [] })),
+    ]);
+    const customCourses = (courseRes.courses || []).filter((c) => c.is_adhoc);
+    syncDynamicCatalogSelectors(customCourses);
+    if (coursesBox) {
+      coursesBox.innerHTML = customCourses.length
+        ? `<div class="row" style="gap:5px;flex-wrap:wrap;">${customCourses.map((c) => `<span class="badge info">⭐ ${esc(c.label)} (${esc(c.key)}) <button type="button" style="border:0;background:transparent;color:#fda4af;cursor:pointer;margin-left:4px;" onclick="deleteAdminAdhocCourseUi(${JSON.stringify(c.key)})">✕</button></span>`).join('')}</div>`
+        : '<span class="sub" style="font-size:11px;">No custom ad-hoc courses added yet.</span>';
+    }
+    const list = serRes.series || [];
+    if (!list.length) {
+      box.innerHTML = '<p class="sub">No test series found. Create one above!</p>';
+      return;
+    }
+    box.innerHTML = list.map((ser) => {
+      const itemsHtml = (ser.items || []).map((it) => `
+        <div class="list-row" style="cursor:default;margin-top:6px;padding:9px;background:rgba(15,23,42,.55);">
+          <div class="between" style="gap:6px;flex-wrap:wrap;">
+            <strong>#${Number(it.test_number)} · ${esc(it.title_en)} <span class="badge ${it.has_custom_questions ? 'ok' : 'info'}" style="font-size:10px;">${Number(it.question_count)} Qs</span> <span class="badge ${it.strict_cbt ? 'amber' : 'info'}" style="font-size:10px;">${it.strict_cbt ? '🔒 Strict' : '🔓 Open'}</span></strong>
+            <div class="row" style="gap:5px;">
+              <button type="button" class="btn btn-blue" style="padding:3px 8px;font-size:10.5px;" onclick="aiGenerateSeriesItemUi(${JSON.stringify(ser.id)}, ${JSON.stringify(it.id)}, ${Number(it.test_number)}, ${JSON.stringify(it.title_en)}, ${JSON.stringify(it.subject_filter || '')})">✨ AI Qs</button>
+              <button type="button" class="chip-btn" style="padding:3px 8px;font-size:10.5px;color:#fda4af;" onclick="deleteAdminSeriesItemUi(${JSON.stringify(it.id)})">🗑️</button>
+            </div>
+          </div>
+          <p class="sub" style="margin:3px 0 0;font-size:11px;">${esc(it.syllabus_scope || '')} · ${Number(it.duration_minutes)}m · +${Number(it.positive_mark)}/-${Number(it.negative_mark)} · Unlock ${esc(it.unlock_date)}${it.google_form_url ? ' · 📋 Google Form Linked' : ''}</p>
+        </div>
+      `).join('');
+      return `
+        <div class="list-row" style="cursor:default;margin-bottom:10px;padding:12px;">
+          <div class="between" style="gap:6px;flex-wrap:wrap;">
+            <div>
+              <strong>📚 ${esc(ser.title_en)} <span class="badge info" style="font-size:10px;">${esc(ser.track_key)} · ${esc(ser.school_board)}</span> <span class="badge ok" style="font-size:10px;">${esc(ser.series_type)}</span></strong>
+              <p class="sub" style="margin:2px 0 0;font-size:11px;">${esc(ser.description || '')}</p>
+            </div>
+            <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;color:#fda4af;" onclick="deleteAdminSeriesUi(${JSON.stringify(ser.id)})">🗑️ Delete Series</button>
+          </div>
+          ${itemsHtml}
+          <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line);">
+            <div class="row" style="gap:6px;flex-wrap:wrap;">
+              <input id="serNewTitle_${esc(ser.id)}" type="text" placeholder="New Test Paper Title..." style="flex:2;min-width:160px;font-size:11.5px;" />
+              <input id="serNewSubj_${esc(ser.id)}" type="text" placeholder="Subject" style="width:105px;font-size:11.5px;" />
+              <input id="serNewMin_${esc(ser.id)}" type="number" min="3" max="180" value="20" style="width:60px;font-size:11.5px;" title="Mins" />
+              <input id="serNewPos_${esc(ser.id)}" type="number" step="0.25" value="1" style="width:55px;font-size:11.5px;" title="+Mark" />
+              <input id="serNewNeg_${esc(ser.id)}" type="number" step="0.25" value="0" style="width:55px;font-size:11.5px;" title="-Neg" />
+              <label style="font-size:11px;display:flex;align-items:center;gap:4px;"><input id="serNewStrict_${esc(ser.id)}" type="checkbox" checked /> 🔒 Strict</label>
+            </div>
+            <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px;">
+              <input id="serNewYt_${esc(ser.id)}" type="url" placeholder="YouTube Solution URL (optional)" style="flex:1;min-width:150px;font-size:11.5px;" />
+              <input id="serNewForm_${esc(ser.id)}" type="url" placeholder="Google Form Exam URL (optional)" style="flex:1;min-width:150px;font-size:11.5px;" />
+              <button type="button" class="btn btn-blue" style="padding:5px 10px;font-size:11px;" onclick="addSeriesItemUi(${JSON.stringify(ser.id)}, ${Number((ser.items || []).length + 1)}, true)">✨ AI Create &amp; Add Test</button>
+              <button type="button" class="btn btn-wa" style="padding:5px 10px;font-size:11px;" onclick="addSeriesItemUi(${JSON.stringify(ser.id)}, ${Number((ser.items || []).length + 1)}, false)">➕ Add Test Paper</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    box.innerHTML = `<p class="sub">${esc(e.message)}</p>`;
+  }
+}
+
+async function saveAdminAdhocCourseUi() {
+  const label = document.getElementById('admCourseTitleInp')?.value?.trim() || '';
+  if (!label) return (window.suproToast || window.alert)('Enter a Course Title first', true);
+  try {
+    const res = await api('/api/testo/admin/course/save', {
+      method: 'POST',
+      body: JSON.stringify({
+        trackKey: document.getElementById('admCourseKeyInp')?.value?.trim() || '',
+        label,
+        boardDefault: document.getElementById('admCourseBoardInp')?.value || 'ALL',
+        domain: document.getElementById('admCourseDomainInp')?.value || 'career',
+        marksRight: Number(document.getElementById('admCoursePosInp')?.value || 1),
+        marksWrong: Number(document.getElementById('admCourseNegInp')?.value || 0),
+        updatedBy: STATE.phone || 'admin',
+      }),
+    });
+    if (document.getElementById('admCourseTitleInp')) document.getElementById('admCourseTitleInp').value = '';
+    if (document.getElementById('admCourseKeyInp')) document.getElementById('admCourseKeyInp').value = '';
+    syncDynamicCatalogSelectors([res.catalog_entry]);
+    (window.suproToast || window.alert)(`✅ Course "${label}" (${res.catalog_entry?.key}) is now live across TutO & TestO!`);
+    await loadAdminSeriesManager();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+async function deleteAdminAdhocCourseUi(trackKey) {
+  if (!trackKey) return;
+  try {
+    await api(`/api/testo/admin/course/${encodeURIComponent(trackKey)}`, { method: 'DELETE' });
+    (window.suproToast || window.alert)(`Removed ad-hoc course "${trackKey}"`);
+    await loadAdminSeriesManager();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+async function saveAdminSeparateSeriesUi() {
+  const titleEn = document.getElementById('admSerTitleEn')?.value?.trim() || '';
+  if (!titleEn) return (window.suproToast || window.alert)('Enter a Test Series Title', true);
+  try {
+    await api('/api/testo/admin/series/save', {
+      method: 'POST',
+      body: JSON.stringify({
+        track: document.getElementById('admHourTrack')?.value || 'class_10',
+        board: document.getElementById('admHourBoard')?.value || 'ALL',
+        titleEn,
+        titleTa: document.getElementById('admSerTitleTa')?.value?.trim() || '',
+        seriesType: document.getElementById('admSerTypeSel')?.value || 'custom_series',
+        description: document.getElementById('admSerDescInp')?.value?.trim() || '',
+        scheduleStart: document.getElementById('admSerStartInp')?.value || '',
+        isPublished: Boolean(document.getElementById('admSerPubChk')?.checked),
+        updatedBy: STATE.phone || 'admin',
+      }),
+    });
+    document.getElementById('admSerTitleEn').value = '';
+    if (document.getElementById('admSerTitleTa')) document.getElementById('admSerTitleTa').value = '';
+    if (document.getElementById('admSerDescInp')) document.getElementById('admSerDescInp').value = '';
+    (window.suproToast || window.alert)(`✅ Test Series "${titleEn}" created!`);
+    await loadAdminSeriesManager();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+async function addSeriesItemUi(seriesId, nextNum, useAi = false) {
+  const titleEn = document.getElementById(`serNewTitle_${seriesId}`)?.value?.trim() || `Mock Test #${nextNum}`;
+  const subjectFilter = document.getElementById(`serNewSubj_${seriesId}`)?.value?.trim() || 'General';
+  const durationMinutes = Number(document.getElementById(`serNewMin_${seriesId}`)?.value || 20);
+  const positiveMark = Number(document.getElementById(`serNewPos_${seriesId}`)?.value || 1);
+  const negativeMark = Number(document.getElementById(`serNewNeg_${seriesId}`)?.value || 0);
+  const strictCbt = Boolean(document.getElementById(`serNewStrict_${seriesId}`)?.checked);
+  const youtubeUrl = document.getElementById(`serNewYt_${seriesId}`)?.value?.trim() || '';
+  const googleFormUrl = document.getElementById(`serNewForm_${seriesId}`)?.value?.trim() || '';
+  try {
+    const endpoint = useAi ? '/api/testo/admin/series/item/ai-generate' : '/api/testo/admin/series/item/save';
+    await api(endpoint, {
+      method: 'POST',
+      timeoutMs: 32000,
+      body: JSON.stringify({
+        seriesId,
+        testNumber: nextNum,
+        titleEn,
+        subjectFilter,
+        durationMinutes,
+        positiveMark,
+        negativeMark,
+        strictCbt,
+        enforceFullscreen: strictCbt,
+        blockCopyPaste: strictCbt,
+        trackTabSwitches: strictCbt,
+        youtubeUrl,
+        googleFormUrl,
+        questionCount: 10,
+        phone: STATE.phone || '',
+      }),
+    });
+    (window.suproToast || window.alert)(useAi ? `✨ AI Test "${titleEn}" generated & published!` : `✅ Test "${titleEn}" added to Series!`);
+    await loadAdminSeriesManager();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+async function aiGenerateSeriesItemUi(seriesId, itemId, testNumber, titleEn, subjectFilter) {
+  try {
+    const res = await api('/api/testo/admin/series/item/ai-generate', {
+      method: 'POST',
+      timeoutMs: 32000,
+      body: JSON.stringify({
+        seriesId,
+        itemId,
+        testNumber,
+        titleEn,
+        subjectFilter: subjectFilter || 'General',
+        questionCount: 10,
+        phone: STATE.phone || '',
+      }),
+    });
+    (window.suproToast || window.alert)(`✨ Generated ${res.question_count} MCQs for "${titleEn}" via ${res.model}!`);
+    await loadAdminSeriesManager();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+async function deleteAdminSeriesUi(seriesId) {
+  try {
+    await api(`/api/testo/admin/series/${encodeURIComponent(seriesId)}`, { method: 'DELETE' });
+    (window.suproToast || window.alert)('Deleted Test Series');
+    await loadAdminSeriesManager();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+async function deleteAdminSeriesItemUi(itemId) {
+  try {
+    await api(`/api/testo/admin/series/item/${encodeURIComponent(itemId)}`, { method: 'DELETE' });
+    (window.suproToast || window.alert)('Deleted Test Item');
+    await loadAdminSeriesManager();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+async function onAdminMediaImagePicked(input) {
+  const f = input?.files?.[0];
+  if (!f) return;
+  _admMediaImgMime = f.type || 'image/jpeg';
+  _admMediaImgB64 = await fileToBase64(f);
+  const b = document.getElementById('admMediaImgBadge');
+  if (b) {
+    b.classList.remove('hidden');
+    b.textContent = `📷 ${f.name}`;
+  }
+}
+
+async function runAdminMediaStudioUi() {
+  const btn = document.getElementById('admMediaRunBtn');
+  const outBox = document.getElementById('admMediaResultBox');
+  const track = document.getElementById('admHourTrack')?.value || 'class_10';
+  const board = document.getElementById('admHourBoard')?.value || 'ALL';
+  const dayNumber = Math.max(1, Math.min(365, Number(document.getElementById('admHourDay')?.value || 1)));
+  const hourNumber = Math.max(1, Math.min(8, Number(document.getElementById('admMediaHour')?.value || 1)));
+  const mode = document.getElementById('admMediaMode')?.value || 'all_in_one';
+  const title = document.getElementById('admMediaTitle')?.value?.trim() || '';
+  const sourceUrl = document.getElementById('admMediaUrl')?.value?.trim() || '';
+  const promptText = document.getElementById('admMediaPrompt')?.value?.trim() || '';
+  if (!title && !sourceUrl && !promptText && !_admMediaImgB64) {
+    return (window.suproToast || window.alert)('Paste a URL, attach a photo, or enter a topic first', true);
+  }
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Creating & Publishing...'; }
+  try {
+    if (mode === 'save_only') {
+      const res = await api('/api/testo/admin/resource/save', {
+        method: 'POST',
+        body: JSON.stringify({
+          track, board, dayNumber, hourNumber, title, url: sourceUrl,
+          imageDataUrl: _admMediaImgB64 ? `data:${_admMediaImgMime};base64,${_admMediaImgB64}` : '',
+          notes: promptText, targetApp: 'both', updatedBy: STATE.phone || 'admin',
+        }),
+      });
+      if (outBox) {
+        outBox.classList.remove('hidden');
+        outBox.innerHTML = `✅ Saved resource <strong>${esc(res.resource?.title)}</strong> for learners.`;
+      }
+    } else {
+      const res = await api('/api/testo/admin/resource/ai-generate', {
+        method: 'POST',
+        timeoutMs: 36000,
+        body: JSON.stringify({
+          track, board, dayNumber, hourNumber, mode, title, sourceUrl, promptText,
+          imageBase64: _admMediaImgB64, imageMimeType: _admMediaImgMime,
+          questionCount: 8, phone: STATE.phone || '', autoPublish: true,
+        }),
+      });
+      const pdfUrl = res.pdf_download_path ? `${API_BASE}${res.pdf_download_path}` : '';
+      const printUrl = res.print_sheet_path ? `${API_BASE}${res.print_sheet_path}` : '';
+      if (outBox) {
+        outBox.classList.remove('hidden');
+        outBox.innerHTML =
+          `✅ <strong>${esc(res.title_en)}</strong> (${esc(res.model)})` +
+          (res.one_liners?.length ? `<div style="margin-top:6px;">⚡ ${res.one_liners.length} One-Liners · 📝 ${res.questions?.length || 0} MCQs</div>` : '') +
+          `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;">` +
+          (pdfUrl ? `<a class="btn btn-wa" href="${esc(pdfUrl)}" target="_blank" style="padding:5px 10px;font-size:11.5px;text-decoration:none;">📥 Download Study PDF</a>` : '') +
+          (printUrl ? `<a class="btn btn-blue" href="${esc(printUrl)}" target="_blank" style="padding:5px 10px;font-size:11.5px;text-decoration:none;">🖨️ Bilingual Print Sheet</a>` : '') +
+          `</div>`;
+      }
+    }
+    _admMediaImgB64 = '';
+    document.getElementById('admMediaImgBadge')?.classList.add('hidden');
+    await loadAdminMediaResourcesList();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✨ Generate & Publish to Course →'; }
+  }
+}
+
+async function loadAdminMediaResourcesList() {
+  const box = document.getElementById('admMediaResourcesList');
+  if (!box) return;
+  const track = document.getElementById('admHourTrack')?.value || 'class_10';
+  const board = document.getElementById('admHourBoard')?.value || 'ALL';
+  try {
+    const res = await api(`/api/testo/resources?track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&includeUnpublished=1`);
+    const list = res.resources || [];
+    box.innerHTML = list.length
+      ? list.map((r) => `
+          <div class="list-row" style="cursor:default;padding:10px;margin-bottom:6px;">
+            <div class="between" style="gap:6px;flex-wrap:wrap;">
+              <strong>${esc(r.resource_kind?.toUpperCase())} · ${esc(r.title)} <span class="badge info" style="font-size:10px;">D${r.day_number || '-'}·H${r.hour_number || '-'}</span></strong>
+              <div class="row" style="gap:6px;">
+                ${r.study_payload?.one_liners?.length || r.study_payload?.questions?.length ? `<a class="chip-btn" href="${esc(API_BASE)}/api/testo/resources/${esc(r.id)}/pdf" target="_blank" style="font-size:11px;text-decoration:none;">📥 PDF</a><a class="chip-btn" href="${esc(API_BASE)}/api/testo/resources/${esc(r.id)}/print" target="_blank" style="font-size:11px;text-decoration:none;">🖨️ Print</a>` : ''}
+                ${r.url ? `<a class="chip-btn" href="${esc(r.url)}" target="_blank" rel="noopener" style="font-size:11px;text-decoration:none;">🔗 Open</a>` : ''}
+                <button type="button" class="chip-btn" style="font-size:11px;color:#fda4af;" onclick="deleteAdminResourceUi(${JSON.stringify(r.id)})">🗑️</button>
+              </div>
+            </div>
+            ${r.ai_summary_en ? `<p class="sub" style="margin:4px 0 0;font-size:11.5px;">${esc(r.ai_summary_en)}</p>` : ''}
+          </div>
+        `).join('')
+      : '<p class="sub">No shared social/media resources published for this course yet.</p>';
+  } catch (e) {
+    box.innerHTML = `<p class="sub">${esc(e.message)}</p>`;
+  }
+}
+
+async function deleteAdminResourceUi(id) {
+  try {
+    await api(`/api/testo/admin/resource/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    (window.suproToast || window.alert)('Deleted Resource');
+    await loadAdminMediaResourcesList();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+function renderCuratedResourcesInto(boxId, resources = [], headingText = '') {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  const list = Array.isArray(resources) ? resources : [];
+  if (!list.length) {
+    box.innerHTML = '';
+    if (boxId === 'testoCourseResourcesBox') document.getElementById('testoCourseResourcesCard')?.classList.add('hidden');
+    return;
+  }
+  if (boxId === 'testoCourseResourcesBox') document.getElementById('testoCourseResourcesCard')?.classList.remove('hidden');
+  const iconMap = {
+    youtube: '🎬',
+    facebook: '📘',
+    instagram: '📸',
+    google_form: '📋',
+    image: '🖼️',
+    pdf: '📄',
+    article: '🌐',
+    ai_lesson: '🤖',
+  };
+  box.innerHTML =
+    (headingText ? `<h4 style="margin:0 0 8px;">${esc(headingText)}</h4>` : '') +
+    list.map((r) => {
+      const ico = iconMap[r.resource_kind] || '📌';
+      const hasSheet = Boolean(r.study_payload?.one_liners?.length || r.study_payload?.questions?.length);
+      return `
+        <div class="list-row" style="cursor:default;margin-bottom:8px;padding:10px;">
+          <div class="between" style="gap:6px;flex-wrap:wrap;">
+            <strong>${ico} ${esc(r.title)} ${r.day_number ? `<span class="badge info" style="font-size:10px;">D${r.day_number}${r.hour_number ? `·H${r.hour_number}` : ''}</span>` : ''}</strong>
+            <div class="row" style="gap:5px;flex-wrap:wrap;">
+              ${r.url ? `<a class="btn btn-blue" href="${esc(r.url)}" target="_blank" rel="noopener" style="padding:4px 9px;font-size:11px;text-decoration:none;">Open ${esc(r.resource_kind === 'google_form' ? 'Form Test' : 'Link')} ↗</a>` : ''}
+              ${hasSheet ? `<a class="chip-btn" href="${esc(API_BASE)}/api/testo/resources/${esc(r.id)}/pdf" target="_blank" style="padding:4px 9px;font-size:11px;text-decoration:none;">📥 PDF</a><a class="chip-btn" href="${esc(API_BASE)}/api/testo/resources/${esc(r.id)}/print" target="_blank" style="padding:4px 9px;font-size:11px;text-decoration:none;">🖨️ Bilingual Sheet</a>` : ''}
+            </div>
+          </div>
+          ${r.image_data_url ? `<img src="${esc(r.image_data_url)}" alt="${esc(r.title)}" style="max-height:150px;border-radius:8px;margin-top:6px;object-fit:contain;" />` : ''}
+          ${r.ai_summary_en ? `<p class="sub" style="margin:5px 0 0;font-size:12px;">${esc(r.ai_summary_en)}</p>` : ''}
+        </div>
+      `;
+    }).join('');
+}
+
+function jumpFromTutoToTesto(track, board, day, hour) {
+  if (track && document.getElementById('testoTrackSel')) document.getElementById('testoTrackSel').value = track;
+  if (board && document.getElementById('testoBoardSel')) document.getElementById('testoBoardSel').value = board;
+  if (day && document.getElementById('testoStuDay')) document.getElementById('testoStuDay').value = String(day);
+  switchWorkspaceTileView('edu_mock');
+  loadTestoDailyCbtSchedule(false, false);
+}
+
+function openLinkedTutoLessonFromTesto(day, hour) {
+  const dEl = document.getElementById('v2DayNum');
+  if (dEl) dEl.value = String(day || 1);
+  if (document.getElementById('v2DayTrack') && document.getElementById('testoTrackSel')?.value) {
+    document.getElementById('v2DayTrack').value = document.getElementById('testoTrackSel').value;
+  }
+  switchWorkspaceTileView('edu_lessons');
+  load300x8Schedule(day || 1).then(() => {
+    const idx = Math.max(0, Math.min(7, Number(hour || 1) - 1));
+    const slot = (_tutoState.currentSessions || [])[idx];
+    if (slot && (slot.youtube_url || slot.has_ai_content || slot.content_url)) {
+      openTutOHourViewer(idx, slot.youtube_url ? 'youtube' : 'ai');
+    }
+  });
 }
 
 function buildCleanYoutubePlayerMarkup(vid, sessionIdx = 0, showMarkDone = false) {
@@ -3006,6 +3466,9 @@ async function loadTestoDailyCbtSchedule(syncFromProfile = false, trackJustChang
 
     const slots = res.slots || [];
     const pat = res.pattern || {};
+    if (Array.isArray(res.catalog)) {
+      syncDynamicCatalogSelectors(res.catalog.filter((c) => c.is_adhoc));
+    }
     const doneDayHours = Number(res.day_completed_hours || slots.filter((s) => Boolean(s.attempt)).length);
     const strictCount = slots.filter((s) => s.strict_cbt !== false).length;
     const statsEl = document.getElementById('testoProfileCourseStats');
@@ -3016,6 +3479,24 @@ async function loadTestoDailyCbtSchedule(syncFromProfile = false, trackJustChang
         `<div class="goal-stat-pill"><small>Course Attempts</small><strong>${Number(hSum.attempts || 0)}</strong></div>` +
         `<div class="goal-stat-pill"><small>Course Accuracy</small><strong>${Number(hSum.avg_accuracy || 0)}%</strong></div>` +
         `<div class="goal-stat-pill"><small>Security Mode</small><strong>${strictCount === 0 ? '🔓 Open Practice' : (strictCount === slots.length ? '🔒 Strict CBT' : `🛡️ Mixed (${strictCount}/8 Strict)`)}</strong></div>`;
+    }
+
+    const intBanner = document.getElementById('testoIntegrityBanner');
+    const intSum = res.integrity_summary || {};
+    if (intBanner && intSum.recommended_next_step) {
+      const ns = intSum.recommended_next_step;
+      intBanner.classList.remove('hidden');
+      intBanner.innerHTML =
+        `<div class="between" style="gap:8px;flex-wrap:wrap;align-items:center;">` +
+        `<span>🎓 <strong>TuTo ↔ TestO Path:</strong> TuTo ${Number(intSum.tuto_completed_hours || 0)}/8 Studied · CBT ${Number(intSum.cbt_completed_hours || 0)}/8 Done — ${esc(ns.message || '')}</span>` +
+        (ns.action === 'study_tuto'
+          ? `<button type="button" class="chip-btn" style="padding:4px 10px;font-size:11px;" onclick="openLinkedTutoLessonFromTesto(${Number(day)}, ${Number(ns.hour_number || 1)})">📚 Open TuTo H${Number(ns.hour_number || 1)} →</button>`
+          : (ns.action === 'take_cbt'
+              ? `<button type="button" class="btn btn-wa" style="padding:4px 10px;font-size:11px;" onclick="launchSecureCbtBriefing(${Number(day)}, ${Number(ns.hour_number || 1)}, ${JSON.stringify(ns.subject || '')})">🛡️ Start H${Number(ns.hour_number || 1)} CBT →</button>`
+              : '')) +
+        `</div>`;
+    } else if (intBanner) {
+      intBanner.classList.add('hidden');
     }
 
     if (histBox) {
@@ -3041,7 +3522,9 @@ async function loadTestoDailyCbtSchedule(syncFromProfile = false, trackJustChang
       `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:10px;">` +
       slots.map((s) => {
         const hasYt = Boolean(extractYoutubeVideoId(s.youtube_url || ''));
+        const hasForm = Boolean(s.google_form_url);
         const att = s.attempt || null;
+        const tLink = s.tuto_link || null;
         const borderStyle = att
           ? 'border-color:rgba(16,185,129,.75);background:rgba(16,185,129,.05);'
           : (s.is_admin_published ? 'border-color:rgba(56,189,248,.45);' : '');
@@ -3052,17 +3535,55 @@ async function loadTestoDailyCbtSchedule(syncFromProfile = false, trackJustChang
               <span>${att ? `<span class="badge ok" style="font-size:10px;">✅ ${Number(att.net_marks)}/${Number(att.max_marks)} (${Number(att.accuracy_pct)}%)</span>` : (s.has_custom_questions ? '<span class="badge ok" style="font-size:10px;">☁️ Admin CBT</span>' : '<span class="badge info" style="font-size:10px;">QBank CBT</span>')} ${s.strict_cbt !== false ? '<span class="badge amber" style="font-size:10px;">🔒 Strict</span>' : '<span class="badge info" style="font-size:10px;">🔓 Open</span>'}</span>
             </div>
             <h4 style="margin:2px 0;font-size:13.5px;">${esc(s.exam_title)}</h4>
-            <p class="sub" style="margin:0 0 8px;font-size:11.5px;">${esc(s.subject)} · ${Number(s.question_count)} Qs · ${Number(s.duration_minutes)}m · ${s.strict_cbt !== false ? '🛡️ Strict Proctored CBT' : '🔓 Open Practice Mode'}</p>
+            <p class="sub" style="margin:0 0 6px;font-size:11.5px;">${esc(s.subject)} · ${Number(s.question_count)} Qs · ${Number(s.duration_minutes)}m · ${s.strict_cbt !== false ? '🛡️ Strict Proctored CBT' : '🔓 Open Practice Mode'}</p>
+            ${tLink ? `<div class="sub" style="font-size:11px;margin-bottom:8px;padding:4px 7px;border-radius:7px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.2);">📘 TuTo: ${esc(tLink.topic_title)} · ${tLink.tuto_completed ? '<strong style="color:#6ee7b7;">✓ Studied</strong>' : '<span>Study first</span>'} <button type="button" style="border:0;background:transparent;color:#7dd3fc;font-weight:700;cursor:pointer;padding:0 4px;" onclick="openLinkedTutoLessonFromTesto(${Number(day)}, ${Number(s.hour_number)})">Open Lesson ↗</button></div>` : ''}
             <div class="row" style="gap:6px;flex-wrap:wrap;">
               ${att
                 ? `<button type="button" class="btn btn-blue" style="padding:5px 11px;font-size:11.5px;" onclick="openSubmittedCbtReview(${JSON.stringify(att.session_token)})">📊 Review Scorecard</button><button type="button" class="chip-btn" style="padding:5px 9px;font-size:11.5px;" onclick="launchSecureCbtBriefing(${Number(day)}, ${Number(s.hour_number)}, ${JSON.stringify(s.subject || '')})">↺ Retake</button>`
                 : `<button type="button" class="btn btn-wa" style="padding:5px 11px;font-size:11.5px;" onclick="launchSecureCbtBriefing(${Number(day)}, ${Number(s.hour_number)}, ${JSON.stringify(s.subject || '')})">${s.strict_cbt !== false ? '🛡️ Start Secure CBT →' : '📝 Start Practice CBT →'}</button>`}
+              ${hasForm ? `<a href="${esc(s.google_form_url)}" target="_blank" rel="noopener" class="chip-btn" style="padding:5px 9px;font-size:11.5px;text-decoration:none;border-color:rgba(168,85,247,.5);color:#d8b4fe;">📋 Google Form ↗</a>` : ''}
               ${hasYt ? `<button type="button" class="chip-btn" style="padding:5px 9px;font-size:11.5px;border-color:rgba(244,63,94,.4);color:#fda4af;" onclick="previewAdminVideoUrl(${JSON.stringify(s.youtube_url)}, ${JSON.stringify(`Hour ${s.hour_number} Solution: ${s.exam_title}`)})">🎥 Video Solution</button>` : ''}
             </div>
           </div>
         `;
       }).join('') +
       `</div>`;
+
+    const serBox = document.getElementById('testoSeparateSeriesBox');
+    const serScope = document.getElementById('testoSeriesScopeBadge');
+    if (serScope) serScope.textContent = `${res.track?.label || track} (${board})`;
+    if (serBox) {
+      const seriesList = Array.isArray(res.separate_series) ? res.separate_series : [];
+      serBox.innerHTML = seriesList.length
+        ? seriesList.map((ser) => {
+            const itemsHtml = (ser.items || []).map((it) => {
+              const sAtt = it.attempt || null;
+              const sYt = Boolean(extractYoutubeVideoId(it.youtube_url || ''));
+              return `
+                <div class="list-row" style="cursor:default;padding:10px;margin-top:6px;${sAtt ? 'border-color:rgba(16,185,129,.7);background:rgba(16,185,129,.05);' : ''}">
+                  <div class="between" style="gap:6px;flex-wrap:wrap;">
+                    <strong>#${Number(it.test_number)} · ${esc(it.title_en)} <span class="badge ${sAtt ? 'ok' : (it.has_custom_questions ? 'ok' : 'info')}" style="font-size:10px;">${sAtt ? `✅ ${Number(sAtt.net_marks)}/${Number(sAtt.max_marks)} (${Number(sAtt.accuracy_pct)}%)` : `${Number(it.question_count)} Qs`}</span> <span class="badge ${it.strict_cbt !== false ? 'amber' : 'info'}" style="font-size:10px;">${it.strict_cbt !== false ? '🔒 Strict' : '🔓 Open'}</span></strong>
+                    <span class="sub" style="font-size:11px;">${Number(it.duration_minutes)}m · +${Number(it.positive_mark)}/-${Number(it.negative_mark)}</span>
+                  </div>
+                  ${it.syllabus_scope ? `<p class="sub" style="margin:3px 0 6px;font-size:11.5px;">${esc(it.syllabus_scope)}</p>` : ''}
+                  <div class="row" style="gap:6px;flex-wrap:wrap;">
+                    ${it.is_locked
+                      ? `<span class="badge amber">🔒 Unlocks ${esc(it.unlock_date)}</span>`
+                      : (sAtt
+                          ? `<button type="button" class="btn btn-blue" style="padding:5px 10px;font-size:11px;" onclick="openSubmittedCbtReview(${JSON.stringify(sAtt.session_token)})">📊 Review Scorecard</button><button type="button" class="chip-btn" style="padding:5px 9px;font-size:11px;" onclick="launchSecureSeriesCbtBriefing(${JSON.stringify(it.id)}, ${JSON.stringify(it.subject_filter || '')})">↺ Retake</button>`
+                          : `<button type="button" class="btn btn-wa" style="padding:5px 10px;font-size:11px;" onclick="launchSecureSeriesCbtBriefing(${JSON.stringify(it.id)}, ${JSON.stringify(it.subject_filter || '')})">${it.strict_cbt !== false ? '🛡️ Start Series CBT →' : '📝 Start Practice →'}</button>`)}
+                    ${it.google_form_url ? `<a href="${esc(it.google_form_url)}" target="_blank" rel="noopener" class="chip-btn" style="padding:5px 9px;font-size:11px;text-decoration:none;">📋 Google Form ↗</a>` : ''}
+                    ${sYt ? `<button type="button" class="chip-btn" style="padding:5px 9px;font-size:11px;border-color:rgba(244,63,94,.4);color:#fda4af;" onclick="previewAdminVideoUrl(${JSON.stringify(it.youtube_url)}, ${JSON.stringify(it.title_en)})">🎥 Solution Video</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('');
+            return `<div style="padding:12px;border-radius:12px;border:1px solid var(--line);margin-bottom:10px;"><div class="between" style="gap:6px;flex-wrap:wrap;"><strong>${ser.is_admin_created ? '⭐ ' : ''}${esc(ser.title_en)}</strong><span class="badge ok">${esc(ser.series_type)} · ${(ser.items || []).length} Tests</span></div>${ser.description ? `<p class="sub" style="margin:3px 0 0;font-size:11.5px;">${esc(ser.description)}</p>` : ''}${itemsHtml}</div>`;
+          }).join('')
+        : '<p class="sub">No separate test series posted for this course yet.</p>';
+    }
+
+    renderCuratedResourcesInto('testoCourseResourcesBox', res.course_resources || [], '');
   } catch (e) {
     box.innerHTML = `<p class="sub">${esc(e.message)}</p>`;
   }
@@ -3120,6 +3641,32 @@ function openSecureCbtModalWithData(startPayload) {
 
   modal.classList.remove('hidden');
   renderSecureCbtInstructions();
+}
+
+async function launchSecureSeriesCbtBriefing(seriesItemId, subject = '') {
+  const modal = document.getElementById('modalSecureCbt');
+  const body = document.getElementById('secureCbtBody');
+  if (modal) modal.classList.remove('hidden');
+  if (body) body.innerHTML = '<p class="sub">Initializing Test Series CBT session from server...</p>';
+  try {
+    const track = getSelectedTestoTrack();
+    const board = getSelectedTestoBoard();
+    const res = await api('/api/testo/cbt/start', {
+      method: 'POST',
+      body: JSON.stringify({
+        phone: STATE.phone || '',
+        learnerKey: _tutoState.learnerKey || 'primary',
+        userName: STATE.data?.profile?.full_name || 'AISOLOGY Scholar',
+        track,
+        board,
+        seriesItemId,
+        subject,
+      }),
+    });
+    openSecureCbtModalWithData(res);
+  } catch (e) {
+    if (body) body.innerHTML = `<p class="sub">${esc(e.message)}</p><button class="btn btn-soft" onclick="closeSecureCbtModal()">Close</button>`;
+  }
 }
 
 async function launchSecureCbtBriefing(day, hour, subject) {
@@ -3482,6 +4029,7 @@ function renderSecureCbtScorecard(out) {
       <div class="goal-stat-pill"><small>Correct / Wrong</small><strong>${s.correct_count}✅ / ${s.wrong_count}❌</strong></div>
       <div class="goal-stat-pill"><small>Negative Lost</small><strong style="color:#fda4af;">-${s.negative_marks_deducted}</strong></div>
     </div>
+    ${(!s.passed || Number(s.wrong_count || 0) > 0) && (out.exam?.session_kind || _secCbt.exam?.session_kind || 'hourly') === 'hourly' ? `<div class="status-note" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>📘 <strong>Weak Concept Remediation:</strong> Revise Day ${Number(s.day_number || out.exam?.day_number || 1)} Hour ${Number(s.hour_number || out.exam?.hour_number || 1)} in TuTo to strengthen missed concepts.</span><button type="button" class="btn btn-blue" style="padding:5px 11px;font-size:11.5px;" onclick="closeSecureCbtModal();openLinkedTutoLessonFromTesto(${Number(s.day_number || out.exam?.day_number || 1)}, ${Number(s.hour_number || out.exam?.hour_number || 1)})">📚 Revise TuTo Lesson →</button></div>` : ''}
     ${ytVid ? `<h4>🎥 Exam Discussion &amp; Solution Video</h4>${buildCleanYoutubePlayerMarkup(ytVid, 0, false)}` : ''}
     <h4>📝 Solution &amp; Explanation Review</h4>
     <div style="display:grid;gap:8px;margin-top:8px;">
@@ -3527,6 +4075,22 @@ window.syncAdminTestoStrictCheckbox = syncAdminTestoStrictCheckbox;
 window.applyAdminTestoSecurityPreset = applyAdminTestoSecurityPreset;
 window.aiGenerateAdminTestoHour = aiGenerateAdminTestoHour;
 window.saveAdminTestoHour = saveAdminTestoHour;
+window.syncAdminTutoTopicsToTestoUi = syncAdminTutoTopicsToTestoUi;
+window.loadAdminSeriesManager = loadAdminSeriesManager;
+window.saveAdminAdhocCourseUi = saveAdminAdhocCourseUi;
+window.deleteAdminAdhocCourseUi = deleteAdminAdhocCourseUi;
+window.saveAdminSeparateSeriesUi = saveAdminSeparateSeriesUi;
+window.addSeriesItemUi = addSeriesItemUi;
+window.aiGenerateSeriesItemUi = aiGenerateSeriesItemUi;
+window.deleteAdminSeriesUi = deleteAdminSeriesUi;
+window.deleteAdminSeriesItemUi = deleteAdminSeriesItemUi;
+window.onAdminMediaImagePicked = onAdminMediaImagePicked;
+window.runAdminMediaStudioUi = runAdminMediaStudioUi;
+window.loadAdminMediaResourcesList = loadAdminMediaResourcesList;
+window.deleteAdminResourceUi = deleteAdminResourceUi;
+window.jumpFromTutoToTesto = jumpFromTutoToTesto;
+window.openLinkedTutoLessonFromTesto = openLinkedTutoLessonFromTesto;
+window.launchSecureSeriesCbtBriefing = launchSecureSeriesCbtBriefing;
 window.previewAdminVideoUrl = previewAdminVideoUrl;
 window.shiftTestoStudentDay = shiftTestoStudentDay;
 window.onTestoTrackOrBoardChange = onTestoTrackOrBoardChange;

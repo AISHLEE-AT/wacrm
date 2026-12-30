@@ -1,6 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../core/env.dart';
 import '../data/curriculum365_engine.dart';
 import '../services/tuto_oci_service.dart';
 
@@ -51,6 +55,24 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
   final TextEditingController _sheetTabController = TextEditingController(text: 'Sheet1');
   bool _isSyncingSheet = false;
 
+  // ─── Tab 4: Courses, Separate Series & Universal AI Media Studio ───
+  final TextEditingController _adhocLabelCtrl = TextEditingController();
+  final TextEditingController _adhocCatCtrl = TextEditingController(text: 'Custom / Special');
+  final TextEditingController _seriesTitleCtrl = TextEditingController();
+  final TextEditingController _seriesTestTitleCtrl = TextEditingController();
+  final TextEditingController _mediaUrlCtrl = TextEditingController();
+  final TextEditingController _mediaFormCtrl = TextEditingController();
+  final TextEditingController _mediaIdeaCtrl = TextEditingController();
+  String _mediaOutputMode = 'all_in_one';
+  int _mediaHour = 1;
+  String _pickedImageB64 = '';
+  String _pickedImageLabel = '';
+  bool _busyStudio = false;
+  String _studioStatusMsg = '';
+  int? _lastResourceId;
+  List<Map<String, dynamic>> _adminSeriesList = [];
+  List<Map<String, dynamic>> _courseResources = [];
+
   final List<Map<String, String>> _coursesList = [
     {'id': 'lkg', 'name': 'LKG'},
     {'id': 'ukg', 'name': 'UKG'},
@@ -99,7 +121,28 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
   Future<void> _initAdminAndLoad() async {
     final prefs = await SharedPreferences.getInstance();
     _adminPhone = prefs.getString('user-phone') ?? prefs.getString('user_phone') ?? '';
-    await _loadDayPlan();
+    await Future.wait([_loadDayPlan(), _refreshDynamicCoursesAndStudio()]);
+  }
+
+  Future<void> _refreshDynamicCoursesAndStudio() async {
+    final catalog = await TutoOciService.fetchUnifiedCatalog();
+    final ser = await TutoOciService.listSeparateTestSeries(_selectedCourseId);
+    final res = await TutoOciService.listCourseResources(_selectedCourseId);
+    if (!mounted) return;
+    setState(() {
+      if (catalog.isNotEmpty) {
+        final existing = _coursesList.map((e) => e['id']).toSet();
+        for (final c in catalog) {
+          final k = '${c['key'] ?? ''}';
+          if (k.isNotEmpty && !existing.contains(k)) {
+            _coursesList.add({'id': k, 'name': '${c['label'] ?? k}'});
+            existing.add(k);
+          }
+        }
+      }
+      _adminSeriesList = ser;
+      _courseResources = res;
+    });
   }
 
   void _disposeHourControllers() {
@@ -390,6 +433,8 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
                   _buildTabBtn('submissions', LucideIcons.award, 'Teacher Submissions (${_submissions.length})'),
                   const SizedBox(width: 8),
                   _buildTabBtn('google_sheets', LucideIcons.layers, 'Google Sheet Sync'),
+                  const SizedBox(width: 8),
+                  _buildTabBtn('series_media', LucideIcons.sparkles, 'Series & AI Media Studio'),
                 ],
               ),
             ),
@@ -401,7 +446,9 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
                 ? _buildDayPlanStudio()
                 : _activeTab == 'submissions'
                     ? _buildSubmissionsStudio()
-                    : _buildGoogleSheetSync(),
+                    : _activeTab == 'series_media'
+                        ? _buildSeriesAndMediaStudio()
+                        : _buildGoogleSheetSync(),
           ),
         ],
       ),
@@ -524,6 +571,26 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
                         ),
                       );
                     }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final out = await TutoOciService.syncTutoTopicsToTesto(
+                        track: _selectedCourseId,
+                        board: _selectedBoard,
+                        dayNumber: _dayNumber,
+                        phone: _adminPhone,
+                      );
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(out['success'] == true ? '🔗 Synced 8 TuTo topics to TestO CBT!' : 'Sync note: ${out['error'] ?? 'failed'}')),
+                      );
+                    },
+                    icon: const Icon(LucideIcons.link2, size: 13, color: Color(0xFF38BDF8)),
+                    label: const Text('Sync 8 TuTo Topics → TestO CBT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8))),
                   ),
                 ),
               ],
@@ -1168,6 +1235,252 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSeriesAndMediaStudio() {
+    final apiBase = AppEnv.apiUrl.isNotEmpty ? AppEnv.apiUrl : 'https://api.aisology.win';
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: const Color(0xFF0E172A), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFA855F7).withOpacity(0.4))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('🤖 Universal Link / Social / Photo → AI Studio ($_selectedCourseTitle · D$_dayNumber)', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _mediaUrlCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Facebook / Instagram / YouTube / Article URL...',
+                    hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                    filled: true,
+                    fillColor: const Color(0xFF1E293B),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _mediaFormCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Optional Google Form URL...',
+                    hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                    filled: true,
+                    fillColor: const Color(0xFF1E293B),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _mediaIdeaCtrl,
+                  maxLines: 3,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Paste idea, caption, or notes for AI generation...',
+                    hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                    filled: true,
+                    fillColor: const Color(0xFF1E293B),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    DropdownButton<String>(
+                      value: _mediaOutputMode,
+                      dropdownColor: const Color(0xFF1E293B),
+                      style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                      items: const [
+                        DropdownMenuItem(value: 'all_in_one', child: Text('🚀 All-in-One (TutO+CBT+PDF)')),
+                        DropdownMenuItem(value: 'tuto_hour', child: Text('🎓 Class of Hour')),
+                        DropdownMenuItem(value: 'full_day_8h', child: Text('📆 Full 8-Hr Plan')),
+                        DropdownMenuItem(value: 'pdf_oneliner', child: Text('📄 One-Liner + PDF')),
+                        DropdownMenuItem(value: 'testo_cbt', child: Text('📝 Online CBT Test')),
+                      ],
+                      onChanged: (v) => setState(() => _mediaOutputMode = v ?? 'all_in_one'),
+                    ),
+                    const Spacer(),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picker = ImagePicker();
+                        final xfile = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1400, imageQuality: 85);
+                        if (xfile == null) return;
+                        final bytes = await xfile.readAsBytes();
+                        setState(() {
+                          _pickedImageB64 = base64Encode(bytes);
+                          _pickedImageLabel = xfile.name;
+                        });
+                      },
+                      icon: const Icon(LucideIcons.image, size: 13),
+                      label: Text(_pickedImageLabel.isEmpty ? 'Photo' : '✓ Photo', style: const TextStyle(fontSize: 11)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFA855F7), foregroundColor: Colors.white),
+                    onPressed: _busyStudio
+                        ? null
+                        : () async {
+                            setState(() { _busyStudio = true; _studioStatusMsg = 'Generating AI educational bundle...'; });
+                            final out = await TutoOciService.generateAdminMediaAiContent(
+                              track: _selectedCourseId,
+                              board: _selectedBoard,
+                              dayNumber: _dayNumber,
+                              hourNumber: _mediaHour,
+                              outputMode: _mediaOutputMode,
+                              sourceUrl: _mediaUrlCtrl.text.trim(),
+                              rawText: _mediaIdeaCtrl.text.trim(),
+                              imageBase64: _pickedImageB64,
+                              googleFormUrl: _mediaFormCtrl.text.trim(),
+                              phone: _adminPhone,
+                            );
+                            if (!mounted) return;
+                            setState(() {
+                              _busyStudio = false;
+                              _lastResourceId = int.tryParse('${out['resource']?['id'] ?? ''}');
+                              _studioStatusMsg = out['success'] == true
+                                  ? '✅ Published to TutO/TestO (${out['resource']?['title'] ?? 'OK'})'
+                                  : '❌ ${out['error'] ?? 'Failed'}';
+                            });
+                            await _refreshDynamicCoursesAndStudio();
+                          },
+                    child: Text(_busyStudio ? 'Generating...' : '✨ Generate & Publish to App', style: const TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
+                if (_studioStatusMsg.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(_studioStatusMsg, style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11)),
+                  if (_lastResourceId != null)
+                    TextButton(
+                      onPressed: () async {
+                        final uri = Uri.parse('$apiBase/api/testo/resources/$_lastResourceId/pdf');
+                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      },
+                      child: const Text('📄 Download One-Liner + MCQ PDF →', style: TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.w800)),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: const Color(0xFF0E172A), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.4))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('🎯 Separate Test Series & Ad-Hoc Courses', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _seriesTitleCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Series Title (e.g. Weekend Mega Mock)',
+                    hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                    filled: true,
+                    fillColor: const Color(0xFF1E293B),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _seriesTestTitleCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Test Paper Title for AI Generator (e.g. Paper 1)',
+                    hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                    filled: true,
+                    fillColor: const Color(0xFF1E293B),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF38BDF8), foregroundColor: Colors.black),
+                    onPressed: _busyStudio
+                        ? null
+                        : () async {
+                            if (_seriesTitleCtrl.text.trim().isEmpty) return;
+                            setState(() => _busyStudio = true);
+                            final sRes = await TutoOciService.saveAdminSeparateSeries(
+                              trackKey: _selectedCourseId,
+                              title: _seriesTitleCtrl.text.trim(),
+                              phone: _adminPhone,
+                            );
+                            final sid = int.tryParse('${sRes['series']?['id'] ?? ''}');
+                            if (sid != null) {
+                              await TutoOciService.aiGenerateSeriesItem(
+                                seriesId: sid,
+                                trackKey: _selectedCourseId,
+                                testTitle: _seriesTestTitleCtrl.text.trim().isNotEmpty ? _seriesTestTitleCtrl.text.trim() : 'Series Paper 1',
+                                sourceText: _mediaIdeaCtrl.text.trim(),
+                                phone: _adminPhone,
+                              );
+                            }
+                            await _refreshDynamicCoursesAndStudio();
+                            if (mounted) {
+                              setState(() {
+                                _busyStudio = false;
+                                _studioStatusMsg = sid != null ? '✅ Separate Test Series + AI Paper published!' : '❌ ${sRes['error'] ?? 'Failed'}';
+                              });
+                            }
+                          },
+                    child: const Text('✨ Create Separate Test Series + AI Test', style: TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
+                const Divider(height: 20, color: Color(0xFF1E293B)),
+                TextField(
+                  controller: _adhocLabelCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Add New Ad-Hoc Course (e.g. Spoken English Pro)',
+                    hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                    filled: true,
+                    fillColor: const Color(0xFF1E293B),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: _busyStudio
+                        ? null
+                        : () async {
+                            if (_adhocLabelCtrl.text.trim().isEmpty) return;
+                            final out = await TutoOciService.saveAdminAdhocCourse(
+                              label: _adhocLabelCtrl.text.trim(),
+                              category: _adhocCatCtrl.text.trim(),
+                              phone: _adminPhone,
+                            );
+                            if (out['success'] == true) {
+                              _adhocLabelCtrl.clear();
+                              await _refreshDynamicCoursesAndStudio();
+                            }
+                          },
+                    child: const Text('+ Save Ad-Hoc Course to TuTo & TestO', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.w800)),
+                  ),
+                ),
+                if (_adminSeriesList.isNotEmpty || _courseResources.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text('Active Series: ${_adminSeriesList.length} · Shared Media Resources: ${_courseResources.length}', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

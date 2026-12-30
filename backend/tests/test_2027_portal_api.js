@@ -1593,6 +1593,7 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
 
   const origQuery = pool.query;
   const origAxiosPost = axios.post;
+  const origAxiosGet = axios.get;
   const origTgToken = process.env.TELEGRAM_BOT_TOKEN;
   process.env.TELEGRAM_BOT_TOKEN = 'test-bot-token';
 
@@ -1600,11 +1601,65 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
   const cbtSessionsDb = new Map();
   const alertLogsDb = new Set();
   const tgSessionsDb = new Map();
+  const adhocCoursesDb = new Map();
+  const testSeriesDb = new Map();
+  const testSeriesItemsDb = new Map();
+  const adminResourcesDb = new Map();
+  const tutoDayPlansDb = new Map();
+  const tutoProgressDb = new Set();
   const tgSent = [];
+  const tgDocs = [];
+  let seqId = 100;
 
-  axios.post = async (url, payload) => {
+  axios.get = async (url, cfg) => {
+    const u = String(url);
+    if (u.includes('youtube.com/oembed')) {
+      return { data: { title: 'Mock YouTube Class Video', author_name: 'AISOLOGY Mentor' } };
+    }
+    if (u.includes('api.telegram.org/file/bot')) {
+      return {
+        data: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        headers: { 'content-type': 'image/jpeg' },
+      };
+    }
+    if (u.startsWith('http://127.0.0.1') || u.startsWith('http://localhost')) {
+      return origAxiosGet(url, cfg);
+    }
+    return {
+      data: '<title>Shortcut Tricks for Percentages & Profit</title><meta property="og:description" content="Quick exam tips shared via social media" />',
+      headers: { 'content-type': 'text/html' },
+    };
+  };
+
+  axios.post = async (url, payload, cfg) => {
     const u = String(url);
     if (u.includes('generativelanguage.googleapis.com')) {
+      const sampleQs = [
+        {
+          section: 'Quantitative Aptitude',
+          difficulty: 'Medium',
+          question_en: 'If CP = 400 and SP = 500, what is profit percentage?',
+          question_ta: 'அடக்க விலை 400, விற்பனை விலை 500 எனில் லாப சதவீதம் என்ன?',
+          options: { A: '20%', B: '25%', C: '30%', D: '15%' },
+          options_ta: { A: '20%', B: '25%', C: '30%', D: '15%' },
+          correct_option: 'B',
+          explanation_en: 'Profit = 100 on 400 = 25%.',
+          explanation_ta: 'லாபம் = 100/400 = 25%.',
+          book_source_ref: 'Quantitative Aptitude Ch. 11',
+        },
+        {
+          section: 'Reasoning Ability',
+          difficulty: 'Easy',
+          question_en: 'Find the next number in 2, 6, 12, 20, 30, ?',
+          question_ta: '2, 6, 12, 20, 30, ? அடுத்த எண் எது?',
+          options: { A: '40', B: '42', C: '44', D: '46' },
+          options_ta: { A: '40', B: '42', C: '44', D: '46' },
+          correct_option: 'B',
+          explanation_en: 'Differences increase by 2 (+4,+6,+8,+10,+12 -> 42).',
+          explanation_ta: 'வித்தியாசம் +4,+6,+8,+10,+12 = 42.',
+          book_source_ref: 'Banking Reasoning Ch. 1',
+        },
+      ];
       return {
         data: {
           candidates: [
@@ -1613,35 +1668,28 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
                 parts: [
                   {
                     text: JSON.stringify({
+                      title: 'AI Percentage Shortcuts & Practice Pack',
                       examTitle: 'IBPS PO Day 2 Quantitative Speed CBT',
                       examTitleTa: 'வங்கித் தேர்வு நாள் 2 கணித வேகப் பயிற்சி',
+                      topic_title: 'Percentage & Profit Fast Shortcuts',
+                      topic_title_ta: 'சதவீதம் மற்றும் லாபம் விரைவு வழிகள்',
+                      micro_note: 'Remember x/y fraction shortcuts for quick CBT solving.',
                       syllabusScope: 'Profit & Loss, Percentage, Ratio & Simple Interest',
-                      questions: [
-                        {
-                          section: 'Quantitative Aptitude',
-                          difficulty: 'Medium',
-                          question_en: 'If CP = 400 and SP = 500, what is profit percentage?',
-                          question_ta: 'அடக்க விலை 400, விற்பனை விலை 500 எனில் லாப சதவீதம் என்ன?',
-                          options: { A: '20%', B: '25%', C: '30%', D: '15%' },
-                          options_ta: { A: '20%', B: '25%', C: '30%', D: '15%' },
-                          correct_option: 'B',
-                          explanation_en: 'Profit = 100 on 400 = 25%.',
-                          explanation_ta: 'லாபம் = 100/400 = 25%.',
-                          book_source_ref: 'Quantitative Aptitude Ch. 11',
-                        },
-                        {
-                          section: 'Reasoning Ability',
-                          difficulty: 'Easy',
-                          question_en: 'Find the next number in 2, 6, 12, 20, 30, ?',
-                          question_ta: '2, 6, 12, 20, 30, ? அடுத்த எண் எது?',
-                          options: { A: '40', B: '42', C: '44', D: '46' },
-                          options_ta: { A: '40', B: '42', C: '44', D: '46' },
-                          correct_option: 'B',
-                          explanation_en: 'Differences increase by 2 (+4,+6,+8,+10,+12 -> 42).',
-                          explanation_ta: 'வித்தியாசம் +4,+6,+8,+10,+12 = 42.',
-                          book_source_ref: 'Banking Reasoning Ch. 1',
-                        },
+                      summary_en: 'Fast fraction-to-percentage conversion shortcuts for exams.',
+                      summary_ta: 'தேர்வுகளுக்கான விரைவு பின்ன-சதவீத வழிகள்.',
+                      notes_markdown: '# Key Takeaways\n- 1/4 = 25%\n- 1/5 = 20%',
+                      oneLiners: [
+                        { en: 'Profit % = (Profit / CP) x 100', ta: 'லாப % = (லாபம் / அடக்க விலை) x 100' },
+                        { en: '1/8 equals 12.5% in speed math', ta: 'வேக கணிதத்தில் 1/8 = 12.5%' },
                       ],
+                      mcqs: sampleQs,
+                      questions: sampleQs,
+                      hours: Array.from({ length: 8 }, (_, idx) => ({
+                        hourNumber: idx + 1,
+                        subject: idx % 2 === 0 ? 'Quantitative Aptitude' : 'Reasoning Ability',
+                        topic_title: `Module ${idx + 1}: Concept Mastery`,
+                        micro_note: `Core takeaway for Hour ${idx + 1}`,
+                      })),
                     }),
                   },
                 ],
@@ -1652,10 +1700,12 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
       };
     }
     if (u.includes('api.telegram.org/bot')) {
-      if (u.endsWith('/sendMessage')) tgSent.push(payload);
-      return { data: { ok: true, result: { message_id: tgSent.length } } };
+      if (u.endsWith('/sendDocument')) tgDocs.push({ url: u, size: payload ? payload.length : 0 });
+      else if (u.endsWith('/sendMessage')) tgSent.push(payload);
+      else if (u.endsWith('/getFile')) return { data: { ok: true, result: { file_path: 'photos/mock_note.jpg' } } };
+      return { data: { ok: true, result: { message_id: tgSent.length + tgDocs.length } } };
     }
-    return origAxiosPost(url, payload);
+    return origAxiosPost(url, payload, cfg);
   };
 
   pool.query = async (sql, params = []) => {
@@ -1696,7 +1746,7 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
         duration_minutes, positive_mark, negative_mark, passing_pct,
         strict_cbt, max_violations, shuffle_questions, shuffle_options,
         allow_calculator, youtube_url, notes_url, questionsJson, ai_generated, updated_by,
-        securityConfigJson,
+        securityConfigJson, google_form_url, socialLinksJson,
       ] = params;
       const row = {
         course_id,
@@ -1725,16 +1775,20 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
         updated_by,
         updated_at: new Date().toISOString(),
         security_config: securityConfigJson ? JSON.parse(securityConfigJson) : {},
+        google_form_url: google_form_url || '',
+        social_links: socialLinksJson ? JSON.parse(socialLinksJson) : [],
       };
       dayExamsDb.set(`${course_id}:${day_number}:${hour_number}`, row);
       return { rows: [row] };
     }
     if (q.includes('INSERT INTO public.testo_cbt_sessions')) {
+      const isSeries = q.includes("'series'");
       const [
         session_token, user_phone, learner_key, user_name, course_id, track_key, school_board,
         day_number, hour_number, exam_title, strict_cbt, max_violations, duration_seconds,
         positive_mark, negative_mark, passing_pct, allow_calculator, youtube_url,
         questionSnapshotJson, started_at, expires_at, securityConfigJson,
+        series_id, series_item_id,
       ] = params;
       const row = {
         session_token, user_phone, learner_key, user_name, course_id, track_key, school_board,
@@ -1747,9 +1801,148 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
         responses: {}, violation_log: [], violation_count: 0,
         status: 'in_progress', started_at, expires_at, score_summary: {},
         security_config: securityConfigJson ? JSON.parse(securityConfigJson) : {},
+        session_kind: isSeries ? 'series' : 'hourly',
+        series_id: series_id || null,
+        series_item_id: series_item_id || '',
       };
       cbtSessionsDb.set(session_token, row);
       return { rows: [row] };
+    }
+    if (q.includes('FROM public.edu_adhoc_courses')) {
+      return { rows: [...adhocCoursesDb.values()] };
+    }
+    if (q.includes('INSERT INTO public.edu_adhoc_courses')) {
+      const [
+        track_key, course_id, label, short_label, academic_class, board_default, board_locked,
+        domain, category, portal_tag, qbank_category, marks_right, marks_wrong,
+        description, syllabusUnitsJson, is_published, updated_by,
+      ] = params;
+      const row = {
+        track_key, course_id, label, short_label, academic_class, board_default,
+        board_locked: Boolean(board_locked), domain, category, portal_tag, qbank_category,
+        marks_right: Number(marks_right), marks_wrong: Number(marks_wrong),
+        description, syllabus_units: syllabusUnitsJson ? JSON.parse(syllabusUnitsJson) : [],
+        is_published: Boolean(is_published), updated_by, updated_at: new Date().toISOString(),
+      };
+      adhocCoursesDb.set(track_key, row);
+      return { rows: [row] };
+    }
+    if (q.includes('DELETE FROM public.edu_adhoc_courses')) {
+      adhocCoursesDb.delete(String(params[0]));
+      return { rowCount: 1, rows: [] };
+    }
+    if (q.includes('FROM public.edu_test_series_items i') && q.includes('JOIN public.edu_test_series s')) {
+      const item = testSeriesItemsDb.get(String(params[0]));
+      const ser = item ? testSeriesDb.get(String(item.series_id)) : null;
+      return { rows: item ? [{ ...item, ser_track_key: ser?.track_key, ser_title_en: ser?.title_en, ser_title_ta: ser?.title_ta }] : [] };
+    }
+    if (q.includes('SELECT questions FROM public.edu_test_series_items')) {
+      const item = testSeriesItemsDb.get(String(params[0]));
+      return { rows: item ? [{ questions: item.questions }] : [] };
+    }
+    if (q.includes('FROM public.edu_test_series_items')) {
+      return { rows: [...testSeriesItemsDb.values()] };
+    }
+    if (q.includes('DELETE FROM public.edu_test_series_items')) {
+      const item = testSeriesItemsDb.get(String(params[0]));
+      testSeriesItemsDb.delete(String(params[0]));
+      return { rows: item ? [{ series_id: item.series_id }] : [] };
+    }
+    if (q.includes('INSERT INTO public.edu_test_series_items')) {
+      const id = String(++seqId);
+      const [
+        series_id, test_number, title_en, title_ta, syllabus_scope, subject_filter, bookRefs,
+        unlock_date, duration_minutes, question_count, positive_mark, negative_mark, passing_pct,
+        track_key, strict_cbt, max_violations, shuffle_questions, shuffle_options, allow_calculator,
+        secJson, youtube_url, qsJson, ai_generated, is_published, google_form_url,
+      ] = params;
+      const row = {
+        id, series_id: String(series_id), test_number: Number(test_number), title_en, title_ta,
+        syllabus_scope, subject_filter, book_references: bookRefs, unlock_date,
+        duration_minutes: Number(duration_minutes), question_count: Number(question_count),
+        positive_mark: Number(positive_mark), negative_mark: Number(negative_mark), passing_pct: Number(passing_pct),
+        track_key, strict_cbt: Boolean(strict_cbt), max_violations: Number(max_violations),
+        shuffle_questions: Boolean(shuffle_questions), shuffle_options: Boolean(shuffle_options),
+        allow_calculator: Boolean(allow_calculator), security_config: secJson ? JSON.parse(secJson) : {},
+        youtube_url, questions: JSON.parse(qsJson || '[]'), ai_generated: Boolean(ai_generated),
+        is_published: Boolean(is_published), google_form_url: google_form_url || '',
+      };
+      testSeriesItemsDb.set(id, row);
+      return { rows: [row] };
+    }
+    if (q.includes('UPDATE public.edu_test_series_items')) {
+      return { rows: [...testSeriesItemsDb.values()].slice(0, 1) };
+    }
+    if (q.includes('FROM public.edu_test_series WHERE id::text = $1')) {
+      const ser = testSeriesDb.get(String(params[0]));
+      return { rows: ser ? [ser] : [] };
+    }
+    if (q.includes('FROM public.edu_test_series')) {
+      return { rows: [...testSeriesDb.values()] };
+    }
+    if (q.includes('INSERT INTO public.edu_test_series')) {
+      const id = String(++seqId);
+      const [series_code, track_key, school_board, series_type, title_en, title_ta, description, schedule_start, is_published, updated_by] = params;
+      const row = {
+        id, series_code, track_key, school_board, series_type, title_en, title_ta, description,
+        total_tests: 0, schedule_start, is_published: Boolean(is_published), is_admin_created: true,
+        updated_by, updated_at: new Date().toISOString(),
+      };
+      testSeriesDb.set(id, row);
+      return { rows: [row] };
+    }
+    if (q.includes('UPDATE public.edu_test_series')) {
+      const ser = testSeriesDb.get(String(params[0]));
+      return { rows: ser ? [ser] : [] };
+    }
+    if (q.includes('DELETE FROM public.edu_test_series')) {
+      testSeriesDb.delete(String(params[0]));
+      return { rowCount: 1, rows: [] };
+    }
+    if (q.includes('INSERT INTO public.edu_admin_resources')) {
+      const id = String(++seqId);
+      const [
+        track_key, school_board, day_number, hour_number, series_item_id, target_app, resource_kind,
+        title, url, image_data_url, notes, ai_summary_en, ai_summary_ta, ai_notes_markdown,
+        studyPayloadJson, is_published, updated_by,
+      ] = params;
+      const row = {
+        id, track_key, school_board, day_number: Number(day_number), hour_number: Number(hour_number),
+        series_item_id, target_app, resource_kind, title, url, image_data_url, notes,
+        ai_summary_en, ai_summary_ta, ai_notes_markdown,
+        study_payload: studyPayloadJson ? JSON.parse(studyPayloadJson) : null,
+        is_published: Boolean(is_published), updated_by, updated_at: new Date().toISOString(),
+      };
+      adminResourcesDb.set(id, row);
+      return { rows: [row] };
+    }
+    if (q.includes('FROM public.edu_admin_resources WHERE id::text = $1')) {
+      const r = adminResourcesDb.get(String(params[0]));
+      return { rows: r ? [r] : [] };
+    }
+    if (q.includes('FROM public.edu_admin_resources')) {
+      const trackArg = String(params[0] || '');
+      return { rows: [...adminResourcesDb.values()].filter((r) => !trackArg || r.track_key === trackArg) };
+    }
+    if (q.includes('DELETE FROM public.edu_admin_resources')) {
+      adminResourcesDb.delete(String(params[0]));
+      return { rowCount: 1, rows: [] };
+    }
+    if (q.includes('tuto_day_plans')) {
+      if (q.includes('INSERT') || q.includes('UPDATE')) {
+        const key = `${params[0] || ''}:${params[1] || ''}`;
+        const row = { course_id: params[0], day_number: Number(params[1] || 1), sessions_json: params[4] ? JSON.parse(params[4]) : [] };
+        tutoDayPlansDb.set(key, row);
+        return { rows: [row] };
+      }
+      return { rows: [...tutoDayPlansDb.values()] };
+    }
+    if (q.includes('tuto_session_progress')) {
+      if (q.includes('INSERT')) {
+        tutoProgressDb.add(`${params[0]}:${params[1]}:${params[2]}:${params[3]}`);
+        return { rows: [{ session_number: params[3] }] };
+      }
+      return { rows: [{ session_number: 1 }] };
     }
     if (q.includes('DISTINCT ON (hour_number)') && q.includes('FROM public.testo_cbt_sessions')) {
       const [phoneArg, learnerArg, trackArg, dayArg] = params;
@@ -1807,9 +2000,16 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
       alertLogsDb.add(`${params[0]}:${params[1]}:${params[2]}:${params[5]}`);
       return { rows: [{ id: 1 }] };
     }
+    if (q.includes('UPDATE public.tuto_admin_tg_sessions SET draft_payload')) {
+      const s = tgSessionsDb.get(String(params[0])) || { chat_id: String(params[0]), track_key: 'class_10', school_board: 'TNSB', day_number: 1, hour_index: 1 };
+      s.draft_payload = JSON.parse(params[1] || '{}');
+      tgSessionsDb.set(String(params[0]), s);
+      return { rows: [s], rowCount: 1 };
+    }
     if (q.includes('INSERT INTO public.tuto_admin_tg_sessions')) {
       const [cid, admin_phone, target_app, track_key, school_board, course_id, day_number, hour_index] = params;
-      const row = { chat_id: String(cid), admin_phone, target_app, track_key, school_board, course_id, day_number: Number(day_number), hour_index: Number(hour_index) };
+      const prev = tgSessionsDb.get(String(cid));
+      const row = { chat_id: String(cid), admin_phone, target_app, track_key, school_board, course_id, day_number: Number(day_number), hour_index: Number(hour_index), draft_payload: prev?.draft_payload || {} };
       tgSessionsDb.set(String(cid), row);
       return { rows: [row] };
     }
@@ -2055,10 +2255,127 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
     const reviewBlockedRes = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/review/${activeUnfinished.session_token}`);
     assert.strictEqual(reviewBlockedRes.status, 400);
 
-    console.log('✅ TestO Banking/NTA Secure CBT, Configurable Security Toggles, Per-Hour Completion, Review API, Term Jump & Board Lock assertions passed!');
+    // 12. TuTo <-> TestO Closed-Loop Integrity, Separate Test Series, Ad-Hoc Courses, Media AI Studio + Telegram PDF Delivery
+    assert.ok(bankingWithAttempt.integrity_summary && bankingWithAttempt.integrity_summary.cbt_completed_hours >= 1);
+    assert.ok(bankingWithAttempt.slots[0].tuto_link && bankingWithAttempt.slots[0].tuto_link.tuto_completed === true);
+
+    const syncRes = await fetch(`http://127.0.0.1:${port}/api/testo/admin/sync-from-tuto`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ track: 'banking', board: 'ALL', dayNumber: 2 }),
+    }).then((r) => r.json());
+    assert.strictEqual(syncRes.success, true);
+
+    // Ad-Hoc Course create + reflect on /courses, /testo/schedule, /360/exam/catalog + delete
+    const courseRes = await fetch(`http://127.0.0.1:${port}/api/testo/admin/course/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label: 'Spoken English Pro', category: 'Custom / Special', boardDefault: 'ALL' }),
+    }).then((r) => r.json());
+    assert.strictEqual(courseRes.success, true);
+    const adhocKey = courseRes.catalog_entry?.key || courseRes.track_key;
+    assert.ok(adhocKey);
+    const coursesList = await fetch(`http://127.0.0.1:${port}/api/testo/courses`).then((r) => r.json());
+    assert.ok(coursesList.courses.some((c) => c.key === adhocKey && c.is_adhoc === true));
+    const catalog360 = await fetch(`http://127.0.0.1:${port}/api/360/exam/catalog`).then((r) => r.json());
+    assert.ok(catalog360.tracks.some((c) => c.key === adhocKey));
+
+    // Separate Test Series + AI Paper + Strict Course Filtering + Start/Submit/Review
+    const serSave = await fetch(`http://127.0.0.1:${port}/api/testo/admin/series/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trackKey: 'banking', title: 'SBI Clerk Weekend Series', seriesType: 'mock_series', isPublished: true }),
+    }).then((r) => r.json());
+    assert.strictEqual(serSave.success, true);
+    const seriesId = serSave.series.id;
+
+    const itemAi = await fetch(`http://127.0.0.1:${port}/api/testo/admin/series/item/ai-generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ seriesId, trackKey: 'banking', testTitle: 'Speed Arithmetic Mega Paper', questionCount: 2, strictCbt: false }),
+    }).then((r) => r.json());
+    assert.strictEqual(itemAi.success, true);
+    const seriesItemId = itemAi.item.id;
+
+    const bankingWithSeries = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?track=banking&board=ALL&day=2&phone=9876543210`).then((r) => r.json());
+    assert.ok(Array.isArray(bankingWithSeries.separate_series) && bankingWithSeries.separate_series.some((s) => String(s.id) === String(seriesId)));
+    const lkgShouldHideBankingSeries = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?track=lkg&board=TNSB&day=1`).then((r) => r.json());
+    assert.ok(!lkgShouldHideBankingSeries.separate_series.some((s) => String(s.id) === String(seriesId)));
+
+    const startSeries = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876543210', track: 'banking', board: 'ALL', seriesItemId }),
+    }).then((r) => r.json());
+    assert.strictEqual(startSeries.success, true);
+    assert.strictEqual(startSeries.questions.length, 2);
+
+    // Universal Media + AI Studio (Facebook link + Google Form -> all_in_one + Binary PDF + Print)
+    const mediaGen = await fetch(`http://127.0.0.1:${port}/api/testo/admin/resource/ai-generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        track: 'banking',
+        board: 'ALL',
+        dayNumber: 2,
+        hourNumber: 2,
+        outputMode: 'all_in_one',
+        sourceUrl: 'https://www.facebook.com/watch/?v=99887766',
+        googleFormUrl: 'https://docs.google.com/forms/d/e/testForm123/viewform',
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(mediaGen.success, true);
+    assert.ok(mediaGen.resource && mediaGen.resource.id);
+
+    const pdfResp = await fetch(`http://127.0.0.1:${port}/api/testo/resources/${mediaGen.resource.id}/pdf`);
+    assert.strictEqual(pdfResp.status, 200);
+    const pdfBuf = Buffer.from(await pdfResp.arrayBuffer());
+    assert.ok(pdfBuf.toString('ascii', 0, 8).startsWith('%PDF-1.4'));
+
+    const printHtml = await fetch(`http://127.0.0.1:${port}/api/testo/resources/${mediaGen.resource.id}/print`).then((r) => r.text());
+    assert.ok(printHtml.includes('Profit %') || printHtml.includes('AISOLOGY'));
+
+    // Telegram Admin Flow: /addcourse, Facebook URL capture, Publish all_in_one (sends PDF), and Photo capture
+    const tgAddCourse = await handleTelegramUpdate({
+      update_id: 992010,
+      message: { chat: { id: 999888777 }, text: '/addcourse Vedic Maths Mastery' },
+    });
+    assert.strictEqual(tgAddCourse.action, 'tg_addcourse_saved');
+
+    const tgFbShare = await handleTelegramUpdate({
+      update_id: 992011,
+      message: { chat: { id: 999888777 }, text: 'https://www.facebook.com/share/r/12345abc/' },
+    });
+    assert.strictEqual(tgFbShare.action, 'tg_adm_media_captured');
+
+    const tgPubAll = await handleTelegramUpdate({
+      update_id: 992012,
+      callback_query: { id: 'tcb_pub_all', from: { id: 999888777 }, message: { chat: { id: 999888777 } }, data: 'admd_pub:all_in_one' },
+    });
+    assert.strictEqual(tgPubAll.action, 'tg_admd_ai_published');
+    assert.ok(tgDocs.length >= 1);
+
+    const tgPhotoShare = await handleTelegramUpdate({
+      update_id: 992013,
+      message: {
+        chat: { id: 999888777 },
+        caption: 'Geometry Theorem Notes',
+        photo: [{ file_id: 'small_1' }, { file_id: 'large_99' }],
+      },
+    });
+    assert.strictEqual(tgPhotoShare.action, 'tg_adm_photo_captured');
+
+    // Cleanup checks
+    const delSer = await fetch(`http://127.0.0.1:${port}/api/testo/admin/series/${seriesId}`, { method: 'DELETE' }).then((r) => r.json());
+    assert.strictEqual(delSer.success, true);
+    const delCourse = await fetch(`http://127.0.0.1:${port}/api/testo/admin/course/${adhocKey}`, { method: 'DELETE' }).then((r) => r.json());
+    assert.strictEqual(delCourse.success, true);
+
+    console.log('✅ TestO Banking/NTA Secure CBT, Configurable Security Toggles, Per-Hour Completion, Review API, Term Jump, Board Lock, Closed-Loop Integrity, Separate Series, Ad-Hoc Courses, Media AI Studio & Telegram PDF assertions passed!');
   } finally {
     pool.query = origQuery;
     axios.post = origAxiosPost;
+    axios.get = origAxiosGet;
     if (origTgToken === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
     else process.env.TELEGRAM_BOT_TOKEN = origTgToken;
     await new Promise((resolve) => server.close(resolve));

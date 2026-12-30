@@ -32,6 +32,8 @@ const {
 } = require('../services/hourlyEventEngine');
 const {
   EXAM_TRACK_CATALOG,
+  ensureAdhocCoursesLoaded,
+  getAllKnownCatalogEntries,
   getOrSyncStudentExamProfile,
   enrollStudentExamTrack,
   fetchMockQuestionsForTrack,
@@ -268,8 +270,13 @@ router.post('/hourly/trigger', async (req, res) => {
 });
 
 // 10. Online Exam (TestO) & Tuto Coaching API (KG-12th CBSE/TNSB + NEET/JEE/NDA/TNPSC/UPSC)
-router.get('/exam/catalog', (req, res) => {
-  res.json({ status: 'success', tracks: EXAM_TRACK_CATALOG, boards: ['TNSB', 'CBSE'] });
+router.get('/exam/catalog', async (req, res) => {
+  try {
+    await ensureAdhocCoursesLoaded();
+    res.json({ status: 'success', tracks: getAllKnownCatalogEntries(false), boards: ['TNSB', 'CBSE'] });
+  } catch (err) {
+    res.status(500).json({ status: 'error', error: err.message });
+  }
 });
 
 router.get('/exam/profile', async (req, res) => {

@@ -40,6 +40,7 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
   String _activeTermKey = '';
   Map<String, dynamic>? _adaptiveTemplate;
   Map<String, dynamic>? _dailySchedule;
+  List<Map<String, dynamic>> _courseResources = [];
   bool _showSyllabusSheet = false;
 
   int _playerDayNumber = 1;
@@ -198,6 +199,9 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
       final learners = data['family_learners'] is List
           ? (data['family_learners'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList()
           : _familyLearners;
+      final resources = data['course_resources'] is List
+          ? (data['course_resources'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList()
+          : <Map<String, dynamic>>[];
       final srvUnlock = (sched != null && sched['unlocked_day'] is int)
           ? sched['unlocked_day'] as int
           : _maxUnlockedDay;
@@ -205,9 +209,19 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
         _adaptiveTemplate = tpl;
         _dailySchedule = sched;
         _familyLearners = learners;
+        _courseResources = resources;
         if (srvUnlock > _maxUnlockedDay) _maxUnlockedDay = srvUnlock;
       });
     } catch (_) {}
+  }
+
+  Future<void> _openHourCbtInTesto(int dayNum) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('supro_edu_track', _trackKeyFromCourseId(_selectedCourseId));
+    await prefs.setString('supro_edu_board', _selectedBoard);
+    await prefs.setString('supro_active_learner_key', _activeLearnerKey);
+    await prefs.setInt('supro_testo_jump_day', dayNum);
+    if (mounted) context.go('/testo');
   }
 
   Future<void> _switchBoard(String board) async {
@@ -1320,6 +1334,9 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
             final hasAi = s['has_ai_content'] == true ||
                 (s['ai_content_markdown'] ?? '').toString().isNotEmpty ||
                 s['ai_content_json'] is Map;
+            final tLink = s['testo_link'] is Map ? Map<String, dynamic>.from(s['testo_link'] as Map) : null;
+            final tAtt = tLink?['attempt'] is Map ? Map<String, dynamic>.from(tLink!['attempt'] as Map) : null;
+            final dayNum = int.tryParse((_dailySchedule?['day_number'] ?? _playerDayNumber).toString()) ?? _playerDayNumber;
             return Container(
               margin: const EdgeInsets.only(bottom: 7),
               padding: const EdgeInsets.all(10),
@@ -1341,7 +1358,7 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
                     const SizedBox(height: 2),
                     Text((s['micro_note'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
                   ],
-                  if (yt.isNotEmpty || cu.isNotEmpty || hasAi) ...[
+                  if (yt.isNotEmpty || cu.isNotEmpty || hasAi || tLink != null) ...[
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,
@@ -1355,7 +1372,7 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
                               title: (s['topic_title'] ?? s['subject'] ?? 'Focus Lesson').toString(),
                               subject: (s['subject'] ?? '').toString(),
                               hourNumber: int.tryParse((s['session_number'] ?? '1').toString()) ?? 1,
-                              dayNumber: int.tryParse((_dailySchedule?['day_number'] ?? _playerDayNumber).toString()) ?? _playerDayNumber,
+                              dayNumber: dayNum,
                             ),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1381,6 +1398,20 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
                               child: const Text('🤖 AI Notes', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF6EE7B7))),
                             ),
                           ),
+                        InkWell(
+                          onTap: () => _openHourCbtInTesto(dayNum),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: (tAtt != null ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withOpacity(0.18),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              tAtt != null ? '🏆 CBT ${tAtt['accuracy_pct'] ?? 0}%' : '📝 Hour CBT →',
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: tAtt != null ? const Color(0xFF6EE7B7) : const Color(0xFFFDE68A)),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -1388,6 +1419,49 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
               ),
             );
           }),
+          if (_courseResources.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('📎 One-Liner PDFs & Shared Resources', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFC084FC))),
+            const SizedBox(height: 6),
+            ..._courseResources.take(5).map((r) {
+              final hasPdf = r['study_payload'] != null;
+              final src = (r['source_url'] ?? '').toString();
+              final pdfUrl = '${AppEnv.apiUrl.isNotEmpty ? AppEnv.apiUrl : "https://api.aisology.win"}/api/testo/resources/${r['id']}/pdf';
+              return Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF131F37),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFA855F7).withOpacity(0.28)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        (r['title'] ?? 'Study Resource').toString(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    if (hasPdf)
+                      TextButton(
+                        onPressed: () => _openExternalLink(pdfUrl),
+                        style: TextButton.styleFrom(minimumSize: Size.zero, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
+                        child: const Text('📄 PDF', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF6EE7B7))),
+                      ),
+                    if (src.isNotEmpty)
+                      TextButton(
+                        onPressed: () => _openExternalLink(src),
+                        style: TextButton.styleFrom(minimumSize: Size.zero, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
+                        child: const Text('🔗 Link', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF38BDF8))),
+                      ),
+                  ],
+                ),
+              );
+            }),
+          ],
         ],
       ),
     );

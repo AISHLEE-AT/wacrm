@@ -49,15 +49,108 @@ function normalizeBoard(input = '', fallback = 'TNSB') {
   return ['CBSE', 'INTL'].includes(fallback) ? fallback : 'TNSB';
 }
 
+let _adhocCoursesCache = [];
+let _adhocCoursesLoaded = false;
+
+function mapAdhocRowToCatalogEntry(r = {}) {
+  const key = String(r.track_key || '').trim().toLowerCase();
+  const cId = String(r.course_id || `custom-${key}`).trim();
+  const boardDef = String(r.board_default || 'ALL').trim().toUpperCase();
+  return {
+    key,
+    label: String(r.label || key),
+    short: String(r.short_label || r.label || key),
+    academic_class: String(r.academic_class || key.toUpperCase()),
+    board_default: boardDef === 'ALL' ? 'CBSE' : boardDef,
+    course_id: cId,
+    day_candidates: [cId],
+    qbank_category: String(r.qbank_category || '10th'),
+    marks_right: Number(r.marks_right ?? 1),
+    marks_wrong: Number(r.marks_wrong ?? 0),
+    portal_tag: String(r.portal_tag || 'Custom Course'),
+    category: String(r.category || 'custom'),
+    domain: String(r.domain || 'career'),
+    description: String(r.description || ''),
+    is_adhoc: true,
+    is_published: r.is_published !== false,
+    board_locked: Boolean(r.board_locked),
+    syllabus_units: Array.isArray(r.syllabus_units) ? r.syllabus_units : [],
+  };
+}
+
+function getAllKnownCatalogEntries(includeUnpublished = false) {
+  const map = new Map();
+  for (const base of EXAM_TRACK_CATALOG) {
+    map.set(base.key, { ...base, domain: base.domain || (['lkg', 'ukg', 'international'].includes(base.key) || /^class_\d+$/.test(base.key) ? 'school' : (base.key.startsWith('college') ? 'college' : 'career')) });
+  }
+  for (const custom of _adhocCoursesCache) {
+    if (!includeUnpublished && custom.is_published === false) continue;
+    const prev = map.get(custom.key);
+    map.set(custom.key, prev ? { ...prev, ...custom, key: prev.key } : custom);
+  }
+  return Array.from(map.values());
+}
+
+async function ensureAdhocCoursesLoaded(force = false) {
+  if (_adhocCoursesLoaded && !force) return _adhocCoursesCache;
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS public.edu_adhoc_courses (
+        track_key VARCHAR(48) PRIMARY KEY,
+        course_id VARCHAR(64) NOT NULL,
+        label VARCHAR(160) NOT NULL,
+        short_label VARCHAR(64) DEFAULT '',
+        academic_class VARCHAR(64) DEFAULT '',
+        board_default VARCHAR(24) NOT NULL DEFAULT 'ALL',
+        board_locked BOOLEAN NOT NULL DEFAULT FALSE,
+        domain VARCHAR(32) NOT NULL DEFAULT 'career',
+        category VARCHAR(48) NOT NULL DEFAULT 'custom',
+        portal_tag VARCHAR(96) DEFAULT 'Custom Course',
+        qbank_category VARCHAR(64) DEFAULT '10th',
+        marks_right NUMERIC(5,2) NOT NULL DEFAULT 1.0,
+        marks_wrong NUMERIC(5,2) NOT NULL DEFAULT 0.0,
+        description TEXT DEFAULT '',
+        syllabus_units JSONB NOT NULL DEFAULT '[]'::jsonb,
+        is_published BOOLEAN NOT NULL DEFAULT TRUE,
+        updated_by VARCHAR(64) DEFAULT 'admin',
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    const res = await pool.query(`SELECT * FROM public.edu_adhoc_courses ORDER BY updated_at DESC`);
+    _adhocCoursesCache = (res.rows || []).map(mapAdhocRowToCatalogEntry);
+    _adhocCoursesLoaded = true;
+  } catch {
+    // Allow isolated test DB runs cleanly
+  }
+  return _adhocCoursesCache;
+}
+
+function upsertAdhocCacheEntry(entry) {
+  const mapped = mapAdhocRowToCatalogEntry(entry);
+  _adhocCoursesCache = [
+    ..._adhocCoursesCache.filter((c) => c.key !== mapped.key),
+    mapped,
+  ];
+  _adhocCoursesLoaded = true;
+  return mapped;
+}
+
+function removeAdhocCacheEntry(trackKey) {
+  const k = String(trackKey || '').trim().toLowerCase();
+  _adhocCoursesCache = _adhocCoursesCache.filter((c) => c.key !== k);
+}
+
 function resolveExamTrack(rawInput = '', preferredBoard = 'TNSB') {
   const raw = String(rawInput || '').trim().toLowerCase();
   const s = raw.replace(/[_-]+/g, ' ');
   const board = normalizeBoard(s, preferredBoard);
+  const fullList = getAllKnownCatalogEntries(true);
 
-  let found = EXAM_TRACK_CATALOG.find((t) => t.key === raw) || null;
+  let found = fullList.find((t) => t.key === raw || t.course_id?.toLowerCase() === raw) || null;
   if (found) {
-    // exact catalog key matched
-  } else if (/\blkg\b|lower\s*kg/.test(s)) found = EXAM_TRACK_CATALOG.find((t) => t.key === 'lkg');
+    // exact catalog or ad-hoc key matched
+  } else if (/\blkg\b|lower\s*kg/.test(s)) found = fullList.find((t) => t.key === 'lkg');
   else if (/\bukg\b|upper\s*kg|\bkg\b/.test(s)) found = EXAM_TRACK_CATALOG.find((t) => t.key === 'ukg');
   else if (/\bneet\b|medical|mbbs/.test(s)) found = EXAM_TRACK_CATALOG.find((t) => t.key === 'neet');
   else if (/\bjee\b|iit|nit/.test(s)) found = EXAM_TRACK_CATALOG.find((t) => t.key === 'jee');
@@ -709,13 +802,14 @@ const getHourlySlotsForTrack = (trackKey = '') => {
 };
 
 async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', dayNumber = 1, learnerKey = 'primary' } = {}) {
+  await ensureAdhocCoursesLoaded().catch(() => {});
   const cleanDay = Math.max(1, Math.min(365, Number(dayNumber) || 1));
   const profile = phone ? await getOrSyncStudentExamProfile(phone).catch(() => null) : null;
   const track = trackInput
     ? resolveExamTrack(trackInput, board || profile?.school_board || 'TNSB')
     : (profile?.track || resolveExamTrack('class_10', board || 'TNSB'));
 
-  const { buildMergedHourlySlots } = require('./tutoHourlyPlanService');
+  const { buildMergedHourlySlots, resolvePlanStorageKeys } = require('./tutoHourlyPlanService');
   const merged = await buildMergedHourlySlots({
     trackInput: trackInput || track.key,
     courseId: track.course_id || track.resolved_course_id,
@@ -744,16 +838,74 @@ async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', da
     completedSessions = pRes.rows || [];
   }
 
+  // Fetch paired TestO Hour CBT statuses & attempts so TuTo displays Exam Integrity on every Hour
+  let testoSlotMap = new Map();
+  let testoAttemptMap = new Map();
+  try {
+    const { lookupKeys } = resolvePlanStorageKeys({
+      trackInput: track.key,
+      courseId: track.course_id || track.resolved_course_id,
+      board: board || track.school_board || 'TNSB',
+    });
+    const [examRes, attRes] = await Promise.all([
+      pool.query(
+        `SELECT * FROM public.testo_course_day_exams WHERE day_number = $1 AND course_id = ANY($2::text[])`,
+        [cleanDay, lookupKeys]
+      ).catch(() => ({ rows: [] })),
+      profile?.phone
+        ? pool.query(
+            `SELECT DISTINCT ON (hour_number)
+                    hour_number, session_token, status, violation_count, score_summary
+             FROM public.testo_cbt_sessions
+             WHERE user_phone = $1 AND learner_key = $2 AND track_key = $3 AND day_number = $4
+               AND status <> 'in_progress' AND COALESCE(session_kind, 'hourly') = 'hourly'
+             ORDER BY hour_number ASC, submitted_at DESC NULLS LAST, started_at DESC`,
+            [profile.phone, String(learnerKey || 'primary'), track.key, cleanDay]
+          ).catch(() => ({ rows: [] }))
+        : Promise.resolve({ rows: [] }),
+    ]);
+    for (const r of examRes.rows || []) {
+      const hr = Number(r.hour_number);
+      if (hr >= 1 && hr <= 8 && !testoSlotMap.has(hr)) testoSlotMap.set(hr, r);
+    }
+    for (const r of attRes.rows || []) {
+      const hr = Number(r.hour_number);
+      if (hr >= 1 && hr <= 8 && !testoAttemptMap.has(hr)) {
+        const sc = r.score_summary && typeof r.score_summary === 'object' ? r.score_summary : {};
+        testoAttemptMap.set(hr, {
+          session_token: r.session_token,
+          net_marks: Number(sc.net_marks ?? 0),
+          max_marks: Number(sc.max_marks ?? 0),
+          accuracy_pct: Number(sc.accuracy_pct ?? 0),
+          passed: Boolean(sc.passed),
+        });
+      }
+    }
+  } catch {}
+
   const calendarDay = getDayCalendarMetadata(cleanDay);
   const completedSessionSet = new Set((completedSessions || []).map((r) => Number(r.session_number)));
   const enrichedSessions = Array.isArray(sessions)
     ? sessions.map((s) => {
         const baseMode = s.mode;
+        const hrNum = Number(s.session_number || s.hour_number || 1);
+        const tEx = testoSlotMap.get(hrNum) || null;
+        const tAtt = testoAttemptMap.get(hrNum) || null;
         return {
           ...s,
           slot_time: s.slot_time || s.time_window,
           time_window: s.time_window || s.slot_time,
-          completed: completedSessionSet.has(Number(s.session_number)),
+          completed: completedSessionSet.has(hrNum),
+          testo_link: {
+            hour_number: hrNum,
+            exam_title: tEx?.exam_title || `${s.topic_title || s.subject || 'Hour'} CBT`,
+            question_count: Array.isArray(tEx?.questions) && tEx.questions.length ? tEx.questions.length : 10,
+            has_custom_cbt: Boolean(tEx && Array.isArray(tEx.questions) && tEx.questions.length > 0),
+            has_google_form: Boolean(tEx?.google_form_url),
+            google_form_url: tEx?.google_form_url || '',
+            strict_cbt: tEx ? Boolean(tEx.strict_cbt) : true,
+            attempt: tAtt,
+          },
           mode: calendarDay.is_holiday
             ? `${baseMode} (Light ${calendarDay.festival_name || 'Review'} Focus)`
             : baseMode,
@@ -865,6 +1017,10 @@ async function complete300x8Session({ phone, courseId = '', dayNumber = 1, sessi
 
 module.exports = {
   EXAM_TRACK_CATALOG,
+  getAllKnownCatalogEntries,
+  ensureAdhocCoursesLoaded,
+  upsertAdhocCacheEntry,
+  removeAdhocCacheEntry,
   normalizeBoard,
   resolveExamTrack,
   getHourlySlotsForTrack,

@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/env.dart';
 import '../../teacho/widgets/edu_youtube_player_sheet.dart';
 import '../widgets/testo_cbt_modals.dart';
@@ -34,6 +36,9 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
   List<Map<String, dynamic>> _cbtScheduleSlots = [];
   List<Map<String, dynamic>> _cbtCatalog = [];
   Map<String, dynamic> _cbtPattern = {};
+  Map<String, dynamic>? _integritySummary;
+  List<Map<String, dynamic>> _separateSeries = [];
+  List<Map<String, dynamic>> _courseResources = [];
   List<Map<String, dynamic>> _courseHistory = [];
   Map<String, dynamic> _historySummary = {'attempts': 0, 'avg_accuracy': 0};
 
@@ -70,14 +75,26 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
 
   Future<void> _initProfileAndLoadTesto() async {
     final prefs = await SharedPreferences.getInstance();
+    final jumpDay = prefs.getInt('supro_testo_jump_day');
+    if (jumpDay != null && jumpDay > 0) {
+      await prefs.remove('supro_testo_jump_day');
+    }
     if (!mounted) return;
     setState(() {
       _activeLearnerKey = prefs.getString('supro_active_learner_key') ?? 'primary';
       _cbtTrack = prefs.getString('supro_edu_track') ?? 'class_10';
       _cbtBoard = prefs.getString('supro_edu_board') ?? 'TNSB';
+      if (jumpDay != null && jumpDay > 0) _cbtDay = jumpDay;
       _cbtTamilLang = prefs.getString('supro_lang') == 'ta';
     });
-    await _loadCourseCbtSchedule(syncFromProfile: true);
+    await _loadCourseCbtSchedule(syncFromProfile: jumpDay == null || jumpDay <= 0);
+  }
+
+  Future<void> _openExternalUrl(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   @override
@@ -159,6 +176,15 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
           _dayCompletedHours = doneHours;
           _cbtPattern = (data['pattern'] as Map?)?.cast<String, dynamic>() ?? {};
           _cbtScheduleSlots = slots;
+          _integritySummary = data['integrity_summary'] is Map
+              ? Map<String, dynamic>.from(data['integrity_summary'] as Map)
+              : null;
+          _separateSeries = ((data['separate_series'] as List?) ?? [])
+              .map((e) => Map<String, dynamic>.from(e as Map))
+              .toList();
+          _courseResources = ((data['course_resources'] as List?) ?? [])
+              .map((e) => Map<String, dynamic>.from(e as Map))
+              .toList();
           if (data['catalog'] is List) {
             _cbtCatalog = (data['catalog'] as List)
                 .map((e) => Map<String, dynamic>.from(e as Map))
@@ -277,7 +303,7 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _launchSecureServerCbt(int day, int hour, String subject) async {
+  Future<void> _launchSecureServerCbt(int day, int hour, String subject, {String seriesItemId = ''}) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -293,9 +319,13 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
               'userName': name,
               'track': _cbtTrack,
               'board': _cbtBoard,
-              'dayNumber': day,
-              'hourNumber': hour,
-              'subject': subject,
+              if (seriesItemId.isNotEmpty)
+                'seriesItemId': seriesItemId
+              else ...{
+                'dayNumber': day,
+                'hourNumber': hour,
+                'subject': subject,
+              },
             }),
           )
           .timeout(const Duration(seconds: 10));
@@ -899,6 +929,7 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                               (_secureExamMeta?['sections'] is List && (_secureExamMeta!['sections'] as List).isNotEmpty)
                                   ? _secureExamMeta!['sections'][0].toString()
                                   : '',
+                              seriesItemId: (_secureExamMeta?['series_item_id'] ?? '').toString(),
                             );
                           } else {
                             setState(() => viewMode = 'hub');
@@ -915,6 +946,15 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                       ),
                     ],
                   ),
+                  if ((num.tryParse('${secSummary?['wrong_count'] ?? 0}') ?? 0) > 0 ||
+                      secSummary?['passed'] != true) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/teacho'),
+                      icon: const Icon(LucideIcons.bookOpen, size: 14, color: Color(0xFF38BDF8)),
+                      label: const Text('Revise Weak Concept in TuTo →', style: TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.w800)),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1284,6 +1324,34 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
               ],
             ),
           ),
+          if (_integritySummary != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.35)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(LucideIcons.link2, size: 14, color: Color(0xFF38BDF8)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'TuTo ↔ TestO: Studied ${_integritySummary!['tuto_completed_hours'] ?? 0}/8 · CBT ${_integritySummary!['cbt_completed_hours'] ?? 0}/8${(_integritySummary!['recommended_next_step'] ?? '').toString().isNotEmpty ? ' · Next: ${_integritySummary!['recommended_next_step']}' : ''}',
+                      style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 11, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => context.go('/teacho'),
+                    style: TextButton.styleFrom(minimumSize: Size.zero, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2)),
+                    child: const Text('TuTo →', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w900)),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           if (_loadingSchedule)
             const Padding(
@@ -1298,6 +1366,8 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
               final isStrictSlot = s['strict_cbt'] != false;
               final hr = int.tryParse('${s['hour_number'] ?? i + 1}') ?? (i + 1);
               final att = s['attempt'] is Map ? Map<String, dynamic>.from(s['attempt'] as Map) : null;
+              final tutoLink = s['tuto_link'] is Map ? Map<String, dynamic>.from(s['tuto_link'] as Map) : null;
+              final gForm = (s['google_form_url'] ?? '').toString().trim();
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(12),
@@ -1341,6 +1411,15 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                       '${s['subject'] ?? ''} · ${s['duration_minutes'] ?? 20}m · +${s['positive_mark'] ?? 1}/-${s['negative_mark'] ?? 0} · ${isStrictSlot ? 'Proctored CBT' : 'Open Practice'}',
                       style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
                     ),
+                    if (tutoLink != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        '📘 TuTo: ${tutoLink['topic'] ?? s['subject'] ?? ''}${tutoLink['tuto_completed'] == true ? ' (✅ Studied)' : ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 10.5, fontWeight: FontWeight.w600),
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -1404,12 +1483,132 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                             label: const Text('Video', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                           ),
                         ],
+                        if (gForm.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF93C5FD),
+                              side: const BorderSide(color: Color(0xFF3B82F6)),
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            onPressed: () => _openExternalUrl(gForm),
+                            child: const Text('📋 Form', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                          ),
+                        ],
                       ],
                     ),
                   ],
                 ),
               );
             }),
+          if (_separateSeries.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF111827),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.35)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('🎯 Separate Test Series (Selected Course)', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  ..._separateSeries.expand((ser) {
+                    final items = (ser['items'] as List?) ?? [];
+                    return items.map((rawIt) {
+                      final it = Map<String, dynamic>.from(rawIt as Map);
+                      final att = it['attempt'] is Map ? Map<String, dynamic>.from(it['attempt'] as Map) : null;
+                      final itemId = '${it['id'] ?? ''}';
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0A0F1E),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFF1E293B)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${ser['title'] ?? 'Series'} · ${it['test_title'] ?? ''}', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 2),
+                            Text('${it['subject'] ?? 'Mixed'} · ${it['question_count'] ?? 10} Qs · ${it['duration_minutes'] ?? 20}m', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5)),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                if (att != null) ...[
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF38BDF8), foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 7)),
+                                      onPressed: () => _openSubmittedReview('${att['session_token'] ?? ''}'),
+                                      child: Text('Scorecard (${att['accuracy_pct'] ?? 0}%)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Expanded(
+                                  child: ElevatedButton(
+                                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 7)),
+                                    onPressed: () => _launchSecureServerCbt(1, 1, '${it['subject'] ?? 'Mixed'}', seriesItemId: itemId),
+                                    child: Text(att != null ? 'Retake Series' : 'Start Series CBT →', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    });
+                  }),
+                ],
+              ),
+            ),
+          ],
+          if (_courseResources.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF111827),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFA855F7).withValues(alpha: 0.35)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('📎 One-Liner PDFs & Course Study Sheets', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 6),
+                  ..._courseResources.map((r) {
+                    final hasPdf = r['study_payload'] != null;
+                    final src = (r['source_url'] ?? '').toString();
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text((r['title'] ?? 'Study Sheet').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          ),
+                          if (hasPdf)
+                            TextButton(
+                              onPressed: () => _openExternalUrl('$_apiBase/api/testo/resources/${r['id']}/pdf'),
+                              child: const Text('📄 PDF', style: TextStyle(fontSize: 11, color: Color(0xFF6EE7B7), fontWeight: FontWeight.w900)),
+                            ),
+                          if (src.isNotEmpty)
+                            TextButton(
+                              onPressed: () => _openExternalUrl(src),
+                              child: const Text('🔗 Open', style: TextStyle(fontSize: 11, color: Color(0xFF38BDF8), fontWeight: FontWeight.w900)),
+                            ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(12),

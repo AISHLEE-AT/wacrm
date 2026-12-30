@@ -24,8 +24,8 @@
   <script>
     (function(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){document.documentElement.classList.add('is-tg-mini');tg.ready();tg.expand();if(typeof tg.requestFullscreen==='function'&&!tg.isFullscreen){tg.requestFullscreen();}if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#060A14');if(tg.setBackgroundColor)tg.setBackgroundColor('#060A14');}}catch(_){}})();
   </script>
-  <link rel="stylesheet" href="/assets/supro-2027.css?v=202738" />
-  <link rel="stylesheet" href="/assets/supro-studio.css?v=202738" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202739" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202739" />
 </head>
 <body>
   <div class="shell" id="cbtShellRoot">
@@ -121,12 +121,23 @@
         <div id="standaloneTermRow" class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center;"></div>
         <div id="standaloneFamilyRow" class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap;align-items:center;"></div>
         <div id="standaloneStatsRow" class="goal-stat-row" style="margin-top:10px;"></div>
+        <div id="standaloneIntegrityBanner" class="status-note" style="margin-top:10px;display:none;"></div>
       </div>
 
       <section style="margin-top:16px;">
         <div id="scheduleGridBox" class="bento-2">
           <div class="tile"><p class="sub">Loading 8-Hour CBT schedule from AISOLOGY server...</p></div>
         </div>
+      </section>
+
+      <section id="standaloneSeriesSection" class="glass-card hidden" style="padding:18px;margin-top:16px;border-color:rgba(56,189,248,.35);">
+        <h3 style="margin:0 0 8px;">🎯 Separate Test Series · <span id="standaloneSeriesScope" class="sub" style="font-size:12px;">Selected Course</span></h3>
+        <div id="standaloneSeriesBox" class="bento-2" style="margin-top:8px;"></div>
+      </section>
+
+      <section id="standaloneResourcesSection" class="glass-card hidden" style="padding:18px;margin-top:16px;border-color:rgba(168,85,247,.35);">
+        <h3 style="margin:0 0 8px;">📎 Course Study Sheets, PDFs &amp; Curated Media</h3>
+        <div id="standaloneResourcesBox" class="bento-2" style="margin-top:8px;"></div>
       </section>
 
       <section class="glass-card" style="padding:18px;margin-top:16px;">
@@ -241,6 +252,7 @@
           </div>
           <div class="row no-print">
             <button type="button" class="btn btn-soft" onclick="window.print()">Print Scorecard</button>
+            <a id="resReviseTutoBtn" href="/?page=tuto" class="btn btn-soft hidden" style="border-color:rgba(16,185,129,.45);">📚 Revise TuTo Lesson</a>
             <button type="button" class="btn btn-wa" onclick="shareResultWhatsApp()">Share WhatsApp</button>
             <button type="button" class="btn btn-blue" onclick="retakeExam()">Back to CBT Hub</button>
           </div>
@@ -285,7 +297,7 @@
     </footer>
   </div>
 
-  <script src="/assets/supro-2027-shell.js?v=202738"></script>
+  <script src="/assets/supro-2027-shell.js?v=202739"></script>
   <script>
     const API_BASE = localStorage.getItem('supro_api') ||
       ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8080' : 'https://api.aisology.win');
@@ -486,6 +498,27 @@
           board = res.board || document.getElementById('cbtBoardSel').value;
         }
 
+        if (Array.isArray(res.catalog)) {
+          const tEl = document.getElementById('cbtTrackSel');
+          if (tEl) {
+            let adhocGroup = tEl.querySelector('optgroup[data-adhoc="1"]');
+            if (adhocGroup) adhocGroup.remove();
+            const adhocEntries = res.catalog.filter((c) => c && (c.is_adhoc || !tEl.querySelector(`option[value="${c.key}"]`)));
+            if (adhocEntries.length) {
+              adhocGroup = document.createElement('optgroup');
+              adhocGroup.label = 'Custom & Special Courses';
+              adhocGroup.setAttribute('data-adhoc', '1');
+              adhocEntries.forEach((c) => {
+                const opt = document.createElement('option');
+                opt.value = c.key;
+                opt.textContent = c.label || c.key;
+                adhocGroup.appendChild(opt);
+              });
+              tEl.appendChild(adhocGroup);
+            }
+          }
+        }
+
         if (syncFromProfile && res.track?.key) {
           const tEl = document.getElementById('cbtTrackSel');
           if (tEl.querySelector(`option[value="${res.track.key}"]`)) tEl.value = res.track.key;
@@ -494,6 +527,17 @@
 
         track = res.track?.key || document.getElementById('cbtTrackSel').value;
         day = Number(res.day_number || document.getElementById('cbtDayInp').value || 1);
+
+        const intBanner = document.getElementById('standaloneIntegrityBanner');
+        const integ = res.integrity_summary || null;
+        if (intBanner) {
+          if (integ) {
+            intBanner.style.display = 'block';
+            intBanner.innerHTML = `🔗 <strong>TuTo ↔ TestO Closed-Loop:</strong> TutO Studied <strong>${Number(integ.tuto_completed_hours || 0)}/8</strong> hrs · CBT Passed <strong>${Number(integ.cbt_completed_hours || 0)}/8</strong> hrs ${integ.recommended_next_step ? `· Next: <strong>${esc(integ.recommended_next_step)}</strong>` : ''} <a href="/?page=tuto" style="margin-left:8px;color:#38bdf8;font-weight:700;">Open TutO Lesson →</a>`;
+          } else {
+            intBanner.style.display = 'none';
+          }
+        }
 
         // Term quick-jump pills
         const termRow = document.getElementById('standaloneTermRow');
@@ -530,6 +574,8 @@
           const hasYt = Boolean(extractYtId(s.youtube_url || ''));
           const isStrict = s.strict_cbt !== false;
           const att = s.attempt || null;
+          const tuto = s.tuto_link || null;
+          const gform = s.google_form_url || '';
           const tileStyle = att ? 'border-color:rgba(16,185,129,.75);background:rgba(16,185,129,.04);' : (s.is_admin_published ? 'border-color:rgba(56,189,248,.45);' : '');
           return `
             <div class="tile" style="${tileStyle}">
@@ -538,16 +584,74 @@
                 <span>${att ? `<span class="badge ok">✅ ${Number(att.net_marks)}/${Number(att.max_marks)} (${Number(att.accuracy_pct)}%)</span> ` : ''}<span class="badge ${isStrict ? 'amber' : 'info'}">${isStrict ? '🔒 Strict' : '🔓 Open'}</span></span>
               </div>
               <h3 style="margin:10px 0 4px;font-size:16px;">${esc(s.exam_title)}</h3>
-              <p class="sub" style="margin:0 0 12px;">${esc(s.subject)} · ${Number(s.question_count)} Qs · ${Number(s.duration_minutes)} Mins · +${Number(s.positive_mark || 1)} / -${Number(s.negative_mark || 0)} · ${isStrict ? '🛡️ Strict CBT' : '🔓 Open Practice'}</p>
+              <p class="sub" style="margin:0 0 8px;">${esc(s.subject)} · ${Number(s.question_count)} Qs · ${Number(s.duration_minutes)} Mins · +${Number(s.positive_mark || 1)} / -${Number(s.negative_mark || 0)} · ${isStrict ? '🛡️ Strict CBT' : '🔓 Open Practice'}</p>
+              ${tuto ? `<div class="sub" style="font-size:11.5px;margin-bottom:10px;">📘 TuTo Topic: <strong>${esc(tuto.topic || s.subject)}</strong> ${tuto.tuto_completed ? '<span class="badge ok" style="font-size:10px;">✅ Lesson Studied</span>' : '<a href="/?page=tuto" style="color:#38bdf8;margin-left:4px;">Study Lesson →</a>'}</div>` : ''}
               <div class="row" style="gap:8px;flex-wrap:wrap;">
                 ${att
                   ? `<button type="button" class="btn btn-blue" style="flex:1;padding:8px;font-size:12.5px;" onclick='openStandaloneSubmittedReview(${JSON.stringify(att.session_token)})'>📊 Review Scorecard</button><button type="button" class="chip-btn" style="padding:8px 11px;font-size:12px;" onclick='openPreExamBriefing(${day}, ${Number(s.hour_number)}, ${JSON.stringify(s.subject || "")})'>↺ Retake</button>`
                   : `<button type="button" class="btn btn-wa" style="flex:1;padding:8px;font-size:12.5px;" onclick='openPreExamBriefing(${day}, ${Number(s.hour_number)}, ${JSON.stringify(s.subject || "")})'>${isStrict ? '🛡️ Start Secure CBT →' : '📝 Start Practice CBT →'}</button>`}
+                ${gform ? `<a href="${esc(gform)}" target="_blank" rel="noopener" class="chip-btn" style="padding:8px 10px;font-size:12px;">📋 Form</a>` : ''}
                 ${hasYt ? `<span class="badge ok">🎥 Video Sol.</span>` : ''}
               </div>
             </div>
           `;
         }).join('');
+
+        // Separate Test Series (Strictly for selected course)
+        const seriesList = Array.isArray(res.separate_series) ? res.separate_series : [];
+        const seriesSec = document.getElementById('standaloneSeriesSection');
+        const seriesBox = document.getElementById('standaloneSeriesBox');
+        const seriesScope = document.getElementById('standaloneSeriesScope');
+        if (seriesScope) seriesScope.textContent = res.track?.label || track;
+        if (seriesSec && seriesBox) {
+          const allCards = [];
+          seriesList.forEach((ser) => {
+            (ser.items || []).forEach((it) => {
+              const att = it.attempt || null;
+              const isStrict = it.strict_cbt !== false;
+              allCards.push(`
+                <div class="tile" style="border-color:rgba(56,189,248,.4);">
+                  <div class="between" style="gap:6px;flex-wrap:wrap;">
+                    <span class="badge info">📦 ${esc(ser.title || 'Test Series')} · ${esc(ser.series_type || 'custom').toUpperCase()}</span>
+                    ${att ? `<span class="badge ok">✅ ${Number(att.net_marks)}/${Number(att.max_marks)} (${Number(att.accuracy_pct)}%)</span>` : `<span class="badge ${isStrict ? 'amber' : 'info'}">${isStrict ? '🔒 Strict' : '🔓 Open'}</span>`}
+                  </div>
+                  <h4 style="margin:8px 0 4px;">${esc(it.test_title || 'Series Paper')}</h4>
+                  <p class="sub" style="margin:0 0 10px;">${esc(it.subject || 'Mixed')} · ${Number(it.question_count || 10)} Qs · ${Number(it.duration_minutes || 20)} Mins · +${Number(it.positive_mark || 1)} / -${Number(it.negative_mark || 0)}</p>
+                  <div class="row" style="gap:8px;flex-wrap:wrap;">
+                    ${att
+                      ? `<button type="button" class="btn btn-blue" style="flex:1;padding:8px;font-size:12px;" onclick='openStandaloneSubmittedReview(${JSON.stringify(att.session_token)})'>📊 Scorecard</button><button type="button" class="chip-btn" style="padding:8px 10px;font-size:12px;" onclick='openPreExamBriefing(${Number(it.day_number || 1)}, 1, ${JSON.stringify(it.subject || "")}, ${JSON.stringify(it.id)})'>↺ Retake</button>`
+                      : `<button type="button" class="btn btn-wa" style="flex:1;padding:8px;font-size:12px;" onclick='openPreExamBriefing(${Number(it.day_number || 1)}, 1, ${JSON.stringify(it.subject || "")}, ${JSON.stringify(it.id)})'>🚀 Start Series CBT →</button>`}
+                    ${it.google_form_url ? `<a href="${esc(it.google_form_url)}" target="_blank" rel="noopener" class="chip-btn" style="padding:8px 10px;font-size:12px;">📋 Form</a>` : ''}
+                  </div>
+                </div>`);
+            });
+          });
+          seriesSec.classList.toggle('hidden', allCards.length === 0);
+          seriesBox.innerHTML = allCards.join('');
+        }
+
+        // Course Study Sheets, PDFs & Curated Media
+        const resList = Array.isArray(res.course_resources) ? res.course_resources : [];
+        const resSec = document.getElementById('standaloneResourcesSection');
+        const resBox = document.getElementById('standaloneResourcesBox');
+        if (resSec && resBox) {
+          resSec.classList.toggle('hidden', resList.length === 0);
+          resBox.innerHTML = resList.map((r) => {
+            const pdfHref = `${API_BASE}/api/testo/resources/${encodeURIComponent(r.id)}/pdf`;
+            const printHref = `${API_BASE}/api/testo/resources/${encodeURIComponent(r.id)}/print`;
+            return `
+              <div class="tile" style="border-color:rgba(168,85,247,.35);">
+                <div class="between" style="gap:6px;"><span class="badge info">${esc(String(r.resource_kind || 'note').toUpperCase())}</span><span class="sub" style="font-size:11px;">${r.day_number ? `Day ${r.day_number}` : 'Course'}</span></div>
+                <h4 style="margin:8px 0 4px;">${esc(r.title || 'Study Resource')}</h4>
+                ${r.summary ? `<p class="sub" style="margin:0 0 10px;">${esc(String(r.summary).slice(0, 140))}</p>` : ''}
+                <div class="row" style="gap:6px;flex-wrap:wrap;">
+                  ${r.study_payload ? `<a href="${esc(pdfHref)}" target="_blank" rel="noopener" class="btn btn-wa" style="padding:6px 10px;font-size:11.5px;">📄 One-Liner PDF</a><a href="${esc(printHref)}" target="_blank" rel="noopener" class="chip-btn" style="padding:6px 10px;font-size:11.5px;">🖨️ Print Bilingual</a>` : ''}
+                  ${r.source_url ? `<a href="${esc(r.source_url)}" target="_blank" rel="noopener" class="chip-btn" style="padding:6px 10px;font-size:11.5px;">🔗 Open Source Link</a>` : ''}
+                </div>
+              </div>`;
+          }).join('');
+        }
+
         await loadRecentHistory(track, res.track?.label || track, actLearner);
       } catch (e) {
         box.innerHTML = `<div class="tile"><p class="sub">Unable to reach AISOLOGY API (${esc(e.message)}). Verify connection.</p></div>`;
@@ -607,8 +711,8 @@
       };
     }
 
-    async function openPreExamBriefing(day, hour, subject) {
-      pendingExamConfig = { day, hour, subject };
+    async function openPreExamBriefing(day, hour, subject, seriesItemId = '') {
+      pendingExamConfig = { day, hour, subject, seriesItemId };
       const track = document.getElementById('cbtTrackSel').value || 'class_10';
       const board = document.getElementById('cbtBoardSel').value || 'TNSB';
       const phone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').slice(-10);
@@ -624,7 +728,14 @@
         const res = await fetch(`${API_BASE}/api/testo/cbt/start`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone, learnerKey: activeLearnerKey, userName: name, track, board, dayNumber: day, hourNumber: hour, subject }),
+          body: JSON.stringify({
+            phone,
+            learnerKey: activeLearnerKey,
+            userName: name,
+            track,
+            board,
+            ...(seriesItemId ? { seriesItemId } : { dayNumber: day, hourNumber: hour, subject }),
+          }),
         }).then((r) => r.json());
 
         activeSessionToken = res.session_token;
@@ -864,6 +975,12 @@
         const badge = r.status === 'correct' ? '<span class="badge ok">Correct</span>' : r.status === 'wrong' ? '<span class="badge amber">Wrong</span>' : '<span class="badge info">Skipped</span>';
         return `<div class="tile"><div class="between"><strong>Q${r.index + 1} · ${esc(r.section)}</strong>${badge}</div><p style="font-size:13.5px;font-weight:700;margin:8px 0;">${esc(currentLang === 'ta' && r.question_ta ? r.question_ta : r.question_en)}</p><p class="sub">Your Answer: ${esc(r.picked_option || '-')} | Correct: <strong style="color:var(--brand);">${esc(r.correct_option)}</strong></p><div class="status-note" style="margin-top:8px;">${esc(currentLang === 'ta' && r.explanation_ta ? r.explanation_ta : r.explanation_en)}</div></div>`;
       }).join('');
+
+      const reviseBtn = document.getElementById('resReviseTutoBtn');
+      if (reviseBtn) {
+        const needsRevise = (Number(s.wrong_count || 0) > 0 || Number(s.accuracy_pct || 0) < 60);
+        reviseBtn.classList.toggle('hidden', !needsRevise);
+      }
 
       const ytUrl = out.youtube_url || activeExamMeta?.youtube_url || '';
       const hasYt = Boolean(extractYtId(ytUrl));
