@@ -219,12 +219,35 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     if (mounted && remoteRoles is List && remoteRoles.isNotEmpty) {
       setState(() {
         _roles = remoteRoles.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        if (!_isRegisteredUser) _selectedRoleId = 'student';
         if (!_roles.any((r) => r['id'] == _selectedRoleId)) {
           _selectedRoleId = _roles.first['id'].toString();
         }
         _seedDefaultsForRole(_selectedRoleId);
       });
     }
+    try {
+      final res = await http.get(Uri.parse('$_apiBase/api/testo/courses')).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200 && mounted) {
+        final data = json.decode(res.body) as Map<String, dynamic>;
+        final catalog = (data['courses'] as List?) ?? [];
+        if (catalog.isNotEmpty) {
+          setState(() {
+            for (final r in _roles) {
+              if (r['id'] == 'student' && r['dropdown'] is Map) {
+                final dd = Map<String, dynamic>.from(r['dropdown'] as Map);
+                dd['options'] = catalog.map((c) {
+                  final cm = c as Map;
+                  return {'id': cm['key']?.toString() ?? '', 'label': cm['label']?.toString() ?? cm['key']?.toString() ?? ''};
+                }).where((o) => o['id']!.isNotEmpty).toList();
+                r['dropdown'] = dd;
+              }
+            }
+            _seedDefaultsForRole(_selectedRoleId);
+          });
+        }
+      }
+    } catch (_) {}
   }
 
   void _seedDefaultsForRole(String roleId) {
@@ -413,9 +436,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
       await prefs.setString('supro_role_id', _selectedRoleId);
       await prefs.setString('tuto_student_onboarding_completed', 'true');
-      if (mergedSelections['academic_class'] != null) {
-        await prefs.setString('student-academic-class', mergedSelections['academic_class'].toString());
+      final selCourse = (res['selected_course_id'] ?? res['selected_track'] ?? mergedSelections['academic_class'] ?? '').toString();
+      if (selCourse.isNotEmpty) {
+        await prefs.setString('student-academic-class', selCourse);
+        await prefs.setString('tuto_active_course_id', selCourse);
+        await prefs.setString('supro_edu_track', (res['selected_track'] ?? selCourse).toString());
       }
+      if ((res['selected_board'] ?? '').toString().isNotEmpty) {
+        await prefs.setString('supro_edu_board', res['selected_board'].toString());
+      }
+      await prefs.setString('supro_active_learner_key', 'primary');
+      await prefs.setInt('supro_unlocked_day', int.tryParse('${res['unlocked_day'] ?? 1}') ?? 1);
       await prefs.setString(
         'selected_module',
         RoleConfig.getExperience(RoleConfig.fromString(_selectedRoleId)).heroRoute,
@@ -892,14 +923,26 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
               child: SizedBox(
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: _uploadingPhoto ? null : () => setState(() => _step = 3),
+                  onPressed: _uploadingPhoto
+                      ? null
+                      : () => setState(() {
+                            if (!_isRegisteredUser) {
+                              _selectedRoleId = 'student';
+                              _seedDefaultsForRole('student');
+                              _step = 4;
+                            } else {
+                              _step = 3;
+                            }
+                          }),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF10B981),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                   child: Text(
-                    _avatarUrl != null ? 'Next: Choose Module →' : 'Skip / Choose Module →',
+                    _isRegisteredUser
+                        ? (_avatarUrl != null ? 'Next: Choose Module →' : 'Skip / Choose Module →')
+                        : (_avatarUrl != null ? 'Next: Select Course →' : 'Skip & Select Course →'),
                     style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
                   ),
                 ),
@@ -1043,10 +1086,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   ],
                 ),
               ),
-              TextButton(
-                onPressed: () => setState(() => _step = 3),
-                child: const Text('Change', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-              ),
+              if (_isRegisteredUser)
+                TextButton(
+                  onPressed: () => setState(() => _step = 3),
+                  child: const Text('Change', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                ),
             ],
           ),
         ),
@@ -1179,7 +1223,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         Row(
           children: [
             OutlinedButton(
-              onPressed: () => setState(() => _step = 3),
+              onPressed: () => setState(() => _step = _isRegisteredUser ? 3 : 2),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFF94A3B8),
                 side: const BorderSide(color: Color(0xFF334155)),

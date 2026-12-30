@@ -63,6 +63,10 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
   final TextEditingController _mediaUrlCtrl = TextEditingController();
   final TextEditingController _mediaFormCtrl = TextEditingController();
   final TextEditingController _mediaIdeaCtrl = TextEditingController();
+  final TextEditingController _alertTitleCtrl = TextEditingController();
+  final TextEditingController _alertMsgCtrl = TextEditingController();
+  String _alertPriority = 'important';
+  String _alertTrack = 'ALL';
   String _mediaOutputMode = 'all_in_one';
   int _mediaHour = 1;
   String _pickedImageB64 = '';
@@ -161,6 +165,15 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
     _yogaBreathingController.dispose();
     _sheetUrlController.dispose();
     _sheetTabController.dispose();
+    _adhocLabelCtrl.dispose();
+    _adhocCatCtrl.dispose();
+    _seriesTitleCtrl.dispose();
+    _seriesTestTitleCtrl.dispose();
+    _mediaUrlCtrl.dispose();
+    _mediaFormCtrl.dispose();
+    _mediaIdeaCtrl.dispose();
+    _alertTitleCtrl.dispose();
+    _alertMsgCtrl.dispose();
     super.dispose();
   }
 
@@ -1477,6 +1490,113 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
                   const SizedBox(height: 8),
                   Text('Active Series: ${_adminSeriesList.length} · Shared Media Resources: ${_courseResources.length}', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
                 ],
+                const Divider(height: 24, color: Color(0xFF1E293B)),
+                const Text('📢 Broadcast Important Alert to ALL Students & Modules', style: TextStyle(color: Color(0xFFFBBF24), fontWeight: FontWeight.w900, fontSize: 13.5)),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _alertTitleCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Alert Headline (e.g. Exam Schedule Update / Live Class)',
+                    hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                    filled: true,
+                    fillColor: const Color(0xFF1E293B),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _alertMsgCtrl,
+                  maxLines: 3,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Message shown immediately in Alert Area across Web, Mobile & Telegram...',
+                    hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                    filled: true,
+                    fillColor: const Color(0xFF1E293B),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        value: _alertPriority,
+                        dropdownColor: const Color(0xFF0F172A),
+                        style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: const Color(0xFF1E293B),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                        items: const [
+                          DropdownMenuItem(value: 'urgent', child: Text('🔴 Urgent')),
+                          DropdownMenuItem(value: 'important', child: Text('🟠 Important')),
+                          DropdownMenuItem(value: 'info', child: Text('🔵 Info')),
+                        ],
+                        onChanged: (v) => setState(() => _alertPriority = v ?? 'important'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        value: _alertTrack,
+                        dropdownColor: const Color(0xFF0F172A),
+                        style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: const Color(0xFF1E293B),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                        items: [
+                          const DropdownMenuItem(value: 'ALL', child: Text('🌍 ALL Students')),
+                          DropdownMenuItem(value: _selectedCourseId, child: Text('🎯 Current ($_selectedCourseId)')),
+                        ],
+                        onChanged: (v) => setState(() => _alertTrack = v ?? 'ALL'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF59E0B), foregroundColor: Colors.black),
+                    onPressed: _busyStudio
+                        ? null
+                        : () async {
+                            final t = _alertTitleCtrl.text.trim();
+                            final m = _alertMsgCtrl.text.trim();
+                            if (t.isEmpty && m.isEmpty) return;
+                            setState(() => _busyStudio = true);
+                            final out = await TutoOciService.sendAdminBroadcastAlert(
+                              title: t.isNotEmpty ? t : 'Admin Important Notice',
+                              message: m.isNotEmpty ? m : t,
+                              priority: _alertPriority,
+                              targetTrack: _alertTrack,
+                              sendTelegram: true,
+                              phone: _adminPhone,
+                            );
+                            if (mounted) {
+                              setState(() {
+                                _busyStudio = false;
+                                if (out['success'] == true) {
+                                  _alertTitleCtrl.clear();
+                                  _alertMsgCtrl.clear();
+                                  _studioStatusMsg = '📢 Alert broadcasted to ${out['telegram_sent'] ?? 0} Telegram & ALL Web/App students!';
+                                } else {
+                                  _studioStatusMsg = '❌ Alert failed: ${out['error'] ?? 'Error'}';
+                                }
+                              });
+                            }
+                          },
+                    icon: const Icon(LucideIcons.bellRing, size: 15),
+                    label: const Text('📢 Broadcast Alert to All Modules', style: TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
               ],
             ),
           ),

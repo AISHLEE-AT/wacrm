@@ -835,7 +835,7 @@ router.post('/onboarding/complete', async (req, res) => {
       full_address,
       avatar_url,
       gemini_api_key: gemini_api_key || geminiApiKey || apiKey,
-      role_id: role_id || hub_category || 'family',
+      role_id: role_id || hub_category || 'student',
       selections: selections || {},
       pin,
       pin_lock_enabled,
@@ -845,6 +845,10 @@ router.post('/onboarding/complete', async (req, res) => {
       onboarding_completed: true,
       needs_onboarding: false,
       next_steps: done.next_steps,
+      unlocked_day: done.unlocked_day || 1,
+      selected_track: done.selected_track,
+      selected_board: done.selected_board,
+      selected_course_id: done.selected_course_id,
     });
     res.cookie('sb-access-token', sessionPayload.token, {
       path: '/',

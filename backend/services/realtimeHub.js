@@ -22,12 +22,14 @@ function parseChannels(raw) {
   return list.length > 0 ? list : ['global'];
 }
 
-function subscribeSSE(req, res) {
+function subscribeSSE(req, res, explicitChannels = null) {
   if (activeClients.size >= MAX_CLIENTS) {
     return res.status(503).json({ status: 'error', error: 'Realtime stream capacity reached. Falling back to HTTP sync.' });
   }
 
-  const channels = parseChannels(req.query.channels);
+  const channels = Array.isArray(explicitChannels) && explicitChannels.length > 0
+    ? explicitChannels.map((s) => String(s).trim()).filter(Boolean)
+    : parseChannels(req.query?.channels);
 
   res.status(200);
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');

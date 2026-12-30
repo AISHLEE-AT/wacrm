@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../features/teacho/services/tuto_oci_service.dart';
 import 'aisology_3d_brand.dart';
 import 'app_lang_provider.dart';
 
@@ -15,10 +17,132 @@ class MainLayout extends ConsumerStatefulWidget {
 }
 
 class _MainLayoutState extends ConsumerState<MainLayout> {
+  List<Map<String, dynamic>> _adminAlerts = [];
+  int _unreadAlerts = 0;
+  String _dismissedAlertId = '';
+  Timer? _alertPollTimer;
+
   @override
   void initState() {
     super.initState();
     _syncLastModuleFromRoute();
+    _loadGlobalAdminAlerts();
+    _alertPollTimer = Timer.periodic(const Duration(seconds: 45), (_) => _loadGlobalAdminAlerts());
+  }
+
+  @override
+  void dispose() {
+    _alertPollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadGlobalAdminAlerts() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final phone = prefs.getString('user_phone') ?? '';
+      final track = prefs.getString('supro_edu_track') ?? 'ALL';
+      final dismissed = prefs.getString('supro_dismissed_alert_id') ?? '';
+      final data = await TutoOciService.listAdminAlerts(phone: phone, track: track);
+      if (!mounted) return;
+      final list = ((data['alerts'] as List?) ?? [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      setState(() {
+        _adminAlerts = list;
+        _unreadAlerts = int.tryParse('${data['unread_count'] ?? 0}') ?? 0;
+        _dismissedAlertId = dismissed;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _dismissTopAlert(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('supro_dismissed_alert_id', id);
+    if (mounted) setState(() => _dismissedAlertId = id);
+  }
+
+  void _openAdminAlertsModal() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0D1526),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Container(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('🔔 Important Admin Alerts', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+                  TextButton(
+                    onPressed: () async {
+                      final prefs = await SharedPreferences.getInstance();
+                      final phone = prefs.getString('user_phone') ?? '';
+                      await TutoOciService.markAdminAlertsRead(phone: phone);
+                      if (_adminAlerts.isNotEmpty) {
+                        await prefs.setString('supro_dismissed_alert_id', '${_adminAlerts.first['id']}');
+                      }
+                      await _loadGlobalAdminAlerts();
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                    child: const Text('✓ Mark All Read', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: _adminAlerts.isEmpty
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Text('No active admin notifications right now.', style: TextStyle(color: Color(0xFF94A3B8))),
+                      )
+                    : ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: _adminAlerts.length,
+                        itemBuilder: (_, idx) {
+                          final a = _adminAlerts[idx];
+                          final isUrgent = a['priority']?.toString() == 'urgent';
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0F172A),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: isUrgent ? const Color(0xFFEF4444).withValues(alpha: 0.55) : const Color(0xFFF59E0B).withValues(alpha: 0.45)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      '${a['priority']?.toString().toUpperCase() ?? 'IMPORTANT'} · ${a['target_track'] ?? 'ALL'}',
+                                      style: TextStyle(color: isUrgent ? const Color(0xFFF87171) : const Color(0xFFFBBF24), fontSize: 10, fontWeight: FontWeight.w900),
+                                    ),
+                                    if (a['is_read'] != true)
+                                      const Text('NEW', style: TextStyle(color: Color(0xFF10B981), fontSize: 10, fontWeight: FontWeight.w900)),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text('${a['title'] ?? 'Announcement'}', style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800)),
+                                const SizedBox(height: 4),
+                                Text('${a['message'] ?? ''}', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12, height: 1.4)),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _syncLastModuleFromRoute() async {
@@ -242,6 +366,32 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
                           ),
                         ),
                       ),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          IconButton(
+                            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                            padding: const EdgeInsets.all(6),
+                            icon: Icon(
+                              LucideIcons.bell,
+                              color: _unreadAlerts > 0 ? const Color(0xFFFBBF24) : const Color(0xFF94A3B8),
+                              size: 18,
+                            ),
+                            tooltip: isTa ? 'நிர்வாக அறிவிப்புகள்' : 'Admin Alerts',
+                            onPressed: _openAdminAlertsModal,
+                          ),
+                          if (_unreadAlerts > 0)
+                            Positioned(
+                              right: 2,
+                              top: 2,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                decoration: BoxDecoration(color: const Color(0xFFEF4444), borderRadius: BorderRadius.circular(999)),
+                                child: Text('$_unreadAlerts', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
+                              ),
+                            ),
+                        ],
+                      ),
                       IconButton(
                         constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                         padding: const EdgeInsets.all(6),
@@ -264,7 +414,51 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
           ),
         ),
       ),
-      body: widget.child,
+      body: Column(
+        children: [
+          if (_adminAlerts.isNotEmpty && '${_adminAlerts.first['id']}' != _dismissedAlertId)
+            Material(
+              color: const Color(0xFF1C1917),
+              child: InkWell(
+                onTap: _openAdminAlertsModal,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: const Color(0xFFF59E0B).withValues(alpha: 0.45))),
+                    gradient: LinearGradient(colors: [
+                      const Color(0xFFF59E0B).withValues(alpha: 0.18),
+                      const Color(0xFF0EA5E9).withValues(alpha: 0.08),
+                    ]),
+                  ),
+                  child: Row(
+                    children: [
+                      const Text('📢', style: TextStyle(fontSize: 14)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${_adminAlerts.first['title'] ?? 'Admin Alert'}: ${_adminAlerts.first['message'] ?? ''}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 11.5, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      InkWell(
+                        onTap: () => _dismissTopAlert('${_adminAlerts.first['id']}'),
+                        child: const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: Icon(LucideIcons.x, size: 14, color: Color(0xFF94A3B8)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          Expanded(child: widget.child),
+        ],
+      ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

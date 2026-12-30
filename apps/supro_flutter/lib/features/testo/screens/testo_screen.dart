@@ -28,7 +28,10 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
   String _cbtBoard = 'TNSB';
   int _cbtDay = 1;
   int _unlockedDay = 1;
+  bool _dayLocked = false;
+  int _requiredHours = 6;
   int _dayCompletedHours = 0;
+  List<Map<String, dynamic>> _daysWindow = [];
   bool _boardLocked = false;
   List<Map<String, dynamic>> _supportedBoards = [];
   List<Map<String, dynamic>> _termOptions = [];
@@ -149,7 +152,12 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
         final recBoard = (data['recommended_board'] ?? supBoards.firstOrNull?['id'] ?? data['board'] ?? _cbtBoard).toString();
         final resolvedBoard = isLocked ? recBoard : (data['board']?.toString() ?? _cbtBoard);
         final resolvedDay = int.tryParse('${data['day_number'] ?? _cbtDay}') ?? _cbtDay;
-        final unlockDay = int.tryParse('${actLearner?['unlocked_day'] ?? resolvedDay}') ?? resolvedDay;
+        final unlockDay = int.tryParse('${data['unlocked_day'] ?? actLearner?['unlocked_day'] ?? resolvedDay}') ?? resolvedDay;
+        final isDayLocked = data['day_locked'] == true;
+        final reqHours = int.tryParse('${data['required_hours'] ?? 6}') ?? 6;
+        final daysWin = ((data['days_window'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
         final termOpts = ((data['term_options'] as List?) ?? [])
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList();
@@ -161,6 +169,7 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
         await prefs.setString('supro_edu_track', resolvedTrack);
         await prefs.setString('supro_edu_board', resolvedBoard);
         await prefs.setString('supro_active_learner_key', actKey);
+        await prefs.setInt('supro_unlocked_day', unlockDay);
 
         if (!mounted) return;
         setState(() {
@@ -173,6 +182,9 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
           _termOptions = termOpts;
           _cbtDay = resolvedDay;
           _unlockedDay = unlockDay;
+          _dayLocked = isDayLocked;
+          _requiredHours = reqHours;
+          _daysWindow = daysWin;
           _dayCompletedHours = doneHours;
           _cbtPattern = (data['pattern'] as Map?)?.cast<String, dynamic>() ?? {};
           _cbtScheduleSlots = slots;
@@ -330,10 +342,22 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
           )
           .timeout(const Duration(seconds: 10));
 
-      if (res.statusCode != 200) {
-        throw Exception('Server CBT start returned ${res.statusCode}');
-      }
       final payload = jsonDecode(res.body) as Map<String, dynamic>;
+      if (res.statusCode != 200 || payload['success'] == false) {
+        if (res.statusCode == 403 && payload['code'] == 'DAY_LOCKED') {
+          final uDay = int.tryParse('${payload['unlocked_day'] ?? _unlockedDay}') ?? _unlockedDay;
+          if (mounted) {
+            messenger.showSnackBar(
+              SnackBar(
+                backgroundColor: const Color(0xFFD97706),
+                content: Text('🔒 ${payload['error'] ?? 'Day locked! Complete Day $uDay first (unlocks next immediately on completion, even same day).'}'),
+              ),
+            );
+          }
+          return;
+        }
+        throw Exception(payload['error']?.toString() ?? 'Server CBT start returned ${res.statusCode}');
+      }
       final examMeta = Map<String, dynamic>.from(payload['exam'] as Map);
       final qList = ((payload['questions'] as List?) ?? [])
           .map((e) => Map<String, dynamic>.from(e as Map))
@@ -917,6 +941,48 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                     ),
                   ],
                   const SizedBox(height: 14),
+                  if (_secureResultPayload?['day_unlock'] is Map &&
+                      _secureResultPayload!['day_unlock']['unlocked_next'] == true) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.55)),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            '🎉 Day ${secSummary?['day_number'] ?? _cbtDay} Complete! Day ${_secureResultPayload!['day_unlock']['unlocked_day']} Unlocked!',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Color(0xFF6EE7B7), fontWeight: FontWeight.w900, fontSize: 13),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Same-Day Capacity Rule active — continue straight to the next day right now!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 11),
+                          ),
+                          const SizedBox(height: 8),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              final nextD = int.tryParse('${_secureResultPayload!['day_unlock']['unlocked_day'] ?? (_cbtDay + 1)}') ?? (_cbtDay + 1);
+                              setState(() {
+                                _cbtDay = nextD;
+                                _unlockedDay = nextD;
+                                viewMode = 'hub';
+                              });
+                              _loadCourseCbtSchedule(syncFromProfile: false);
+                            },
+                            icon: const Icon(LucideIcons.rocket, size: 15),
+                            label: Text('Start Day ${_secureResultPayload!['day_unlock']['unlocked_day']} CBT →', style: const TextStyle(fontWeight: FontWeight.w900)),
+                            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.black),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -1352,11 +1418,71 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
               ),
             ),
           ],
+          if (_daysWindow.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: _daysWindow.map((dw) {
+                  final dNum = int.tryParse('${dw['day'] ?? 1}') ?? 1;
+                  final locked = dw['locked'] == true;
+                  final done = dw['completed'] == true;
+                  final selected = dNum == _cbtDay;
+                  final icon = done ? '✅' : (locked ? '🔒' : '▶️');
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text('$icon D$dNum', style: TextStyle(fontSize: 11, color: selected ? Colors.black : (locked ? const Color(0xFF64748B) : Colors.white), fontWeight: FontWeight.w800)),
+                      selected: selected,
+                      selectedColor: const Color(0xFF10B981),
+                      backgroundColor: const Color(0xFF1E293B),
+                      onSelected: (_) {
+                        setState(() => _cbtDay = dNum);
+                        _loadCourseCbtSchedule(syncFromProfile: false);
+                      },
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           if (_loadingSchedule)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
               child: Center(child: CircularProgressIndicator(color: Color(0xFF10B981))),
+            )
+          else if (_dayLocked)
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.5)),
+              ),
+              child: Column(
+                children: [
+                  const Text('🔒', style: TextStyle(fontSize: 28)),
+                  const SizedBox(height: 6),
+                  Text('Day $_cbtDay Locked — Complete Day $_unlockedDay First', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Finish $_requiredHours hours (or Hour 8 Grand CBT) on Day $_unlockedDay to unlock Day $_cbtDay immediately — no daily waiting!',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      setState(() => _cbtDay = _unlockedDay);
+                      _loadCourseCbtSchedule(syncFromProfile: false);
+                    },
+                    icon: const Icon(LucideIcons.play, size: 15),
+                    label: Text('Jump to Day $_unlockedDay →', style: const TextStyle(fontWeight: FontWeight.w900)),
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.black),
+                  ),
+                ],
+              ),
             )
           else
             ...List.generate(_cbtScheduleSlots.length, (i) {

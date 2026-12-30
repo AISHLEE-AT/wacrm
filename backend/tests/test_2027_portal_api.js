@@ -1722,10 +1722,18 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
     if (q.includes('FROM public.edu_family_learners') && q.includes('next_day')) {
       return { rows: [{ track_key: 'banking', school_board: 'ALL', next_day: 2, learner_count: 3 }] };
     }
+    if (q.includes('FROM public.edu_family_learners') && q.includes('AND learner_key = $2')) {
+      const targetLk = String(params[1] || 'primary');
+      const allRows = [
+        { learner_key: 'child_lkg', learner_name: 'Kavya', track_key: 'lkg', school_board: 'TNSB', course_id: 'lkg-foundational', unlocked_day: 4, is_active: true },
+        { learner_key: 'primary', learner_name: 'Primary Scholar', track_key: 'banking', school_board: 'ALL', course_id: 'banking-ibps', unlocked_day: 2, is_active: false },
+      ];
+      return { rows: allRows.filter((r) => r.learner_key === targetLk) };
+    }
     if (q.includes('FROM public.edu_family_learners') && q.includes('WHERE family_phone = $1')) {
       return {
         rows: [
-          { learner_key: 'child_lkg', learner_name: 'Kavya', track_key: 'lkg', school_board: 'TNSB', course_id: 'lkg- foundational', unlocked_day: 4, is_active: true },
+          { learner_key: 'child_lkg', learner_name: 'Kavya', track_key: 'lkg', school_board: 'TNSB', course_id: 'lkg-foundational', unlocked_day: 4, is_active: true },
           { learner_key: 'primary', learner_name: 'Primary Scholar', track_key: 'banking', school_board: 'ALL', course_id: 'banking-ibps', unlocked_day: 2, is_active: false },
         ],
       };
@@ -2382,6 +2390,850 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
   }
 }
 
+async function testStudentDayOneSameDayCapacityAndAdminAlerts() {
+  const http = require('http');
+  const axios = require('axios');
+  const app = require('../app');
+  const { pool } = require('../db');
+  const { ONBOARDING_SCHEMA } = require('../services/onboardingFlowService');
+  const { handleTelegramUpdate } = require('../services/telegramBotService');
+
+  const origQuery = pool.query;
+  const origAxiosPost = axios.post;
+  const origTgToken = process.env.TELEGRAM_BOT_TOKEN;
+  const origTgAdmin = process.env.TELEGRAM_CHAT_ID;
+  process.env.TELEGRAM_BOT_TOKEN = 'test-bot-token';
+  process.env.TELEGRAM_CHAT_ID = '999888777';
+
+  // Full course catalog available directly inside Student onboarding
+  const stuRole = ONBOARDING_SCHEMA.roles.find((r) => r.id === 'student');
+  assert.ok(stuRole && stuRole.dropdown && stuRole.dropdown.options.length >= 25, 'Student role must expose full course list');
+
+  const profilesDb = new Map([
+    ['9876500011', { id: 501, phone: '9876500011', full_name: 'Ananya Scholar', role: 'student', hub_category: 'student', pincode: '600001', district: 'Chennai', state: 'Tamil Nadu', telegram_chat_id: '777111222' }],
+  ]);
+  const studentEduProfiles = new Map();
+  const familyLearnersDb = new Map();
+  const dayProgressSet = new Set();
+  const cbtSessionsDb = new Map();
+  const adminAlertsDb = [];
+  const alertReadsSet = new Set();
+  const tgMessages = [];
+  let seqAlertId = 100;
+
+  axios.post = async (url, payload, cfg) => {
+    const u = String(url);
+    if (u.includes('api.telegram.org/bot')) {
+      if (u.endsWith('/sendMessage')) tgMessages.push(payload);
+      return { data: { ok: true, result: { message_id: tgMessages.length } } };
+    }
+    return origAxiosPost(url, payload, cfg);
+  };
+
+  pool.query = async (sql, params = []) => {
+    const q = String(sql);
+    if (q.includes('CREATE TABLE') || q.includes('ALTER TABLE') || q.includes('CREATE INDEX')) {
+      return { rows: [], rowCount: 0 };
+    }
+    if (q.includes('FROM staff_roles') || q.includes('FROM public.staff_roles') || q.includes('FROM tn_pincodes') || q.includes('FROM edu_question_bank') || q.includes('FROM public.gameo_balances') || q.includes('FROM public.tuto_student_test_results')) {
+      return { rows: [] };
+    }
+    if (q.includes('FROM families') && q.includes('WHERE head_phone')) {
+      const pRow = profilesDb.get('9876500011');
+      return { rows: [{ id: 801, head_phone: '9876500011', family_name: 'Ananya Scholar', active_hub: pRow?.active_hub || 'student', pincode: '600001', district: 'Chennai', state: 'Tamil Nadu' }] };
+    }
+    if (q.includes('INSERT INTO families')) {
+      return { rows: [{ id: 801, head_phone: '9876500011', family_name: 'Ananya Scholar' }] };
+    }
+    if (q.includes('FROM family_members')) {
+      return { rows: [{ id: 901, family_id: 801, member_name: 'Ananya Scholar', is_primary: true, academic_class: studentEduProfiles.get('9876500011')?.academic_class || 'neet' }] };
+    }
+    if (q.includes('INSERT INTO users') || q.includes('FROM contacts') || q.includes('UPDATE contacts') || q.includes('UPDATE family_members') || q.includes('UPDATE public.family_members')) {
+      return { rows: [{ id: 501, phone_number: '9876500011' }] };
+    }
+    if (q.includes('SELECT onboarding_answers FROM profiles')) {
+      const row = profilesDb.get('9876500011');
+      return { rows: row ? [{ onboarding_answers: row.onboarding_answers || {} }] : [] };
+    }
+    if (q.includes('UPDATE profiles SET') && q.includes('onboarding_completed')) {
+      const p = String(params[0] || '9876500011').replace(/\D/g, '').slice(-10);
+      const row = profilesDb.get(p) || { id: 501, phone: p };
+      row.onboarding_completed = true;
+      row.onboarding_answers = params[1] ? JSON.parse(params[1]) : {};
+      row.main_category = params[2] || 'Student';
+      row.active_hub = params[3] || 'student';
+      row.default_module = params[4] || '/tuto';
+      row.role = 'student';
+      profilesDb.set(p, row);
+      return { rows: [row] };
+    }
+    if (q.includes('UPDATE profiles SET')) {
+      const row = profilesDb.get('9876500011');
+      return { rows: row ? [row] : [] };
+    }
+    if (q.includes('FROM profiles') && (q.includes('phone') || q.includes('ANY'))) {
+      const row = profilesDb.get('9876500011');
+      return { rows: row ? [row] : [] };
+    }
+    // Admin & profiles lookups
+    if (q.includes('SELECT DISTINCT telegram_chat_id') && q.includes('FROM public.profiles')) {
+      return { rows: [{ telegram_chat_id: '777111222' }] };
+    }
+    if (q.includes('FROM public.profiles') && q.includes("role, '')) = 'admin'")) {
+      return { rows: [{ chat_id: '999888777', phone: '9486335870', full_name: 'Admin' }] };
+    }
+    if (q.includes('SELECT') && q.includes('FROM public.profiles')) {
+      const p = String(params[0] || '9876500011').replace(/\D/g, '').slice(-10);
+      const row = profilesDb.get(p);
+      return { rows: row ? [row] : [] };
+    }
+    if (q.includes('FROM public.tuto_student_profiles') && q.includes('WHERE user_phone = $1')) {
+      const sp = studentEduProfiles.get(String(params[0]));
+      return { rows: sp ? [sp] : [] };
+    }
+    if (q.includes('INSERT INTO public.tuto_student_profiles')) {
+      const p = String(params[0]);
+      const prev = studentEduProfiles.get(p) || {
+        user_phone: p, full_name: 'Ananya Scholar', academic_class: 'class_10', school_board: 'TNSB',
+        exam_goal: 'class_10', active_course_id: 'school-std-10', unlocked_day: 1, daily_target_minutes: 60, current_streak: 0, total_xp: 0,
+      };
+      if (q.includes('unlocked_day = 1')) prev.unlocked_day = 1;
+      if (params[2]) prev.academic_class = String(params[2]);
+      if (params[3]) prev.school_board = String(params[3]);
+      if (q.includes('futuristic_ambition') && params[5]) prev.active_course_id = String(params[5]);
+      else if (params[4]) prev.active_course_id = String(params[4]);
+      studentEduProfiles.set(p, prev);
+      return { rows: [prev] };
+    }
+    if (q.includes('UPDATE public.tuto_student_profiles') && q.includes('exam_goal')) {
+      const p = String(params[0]);
+      const prev = studentEduProfiles.get(p) || { user_phone: p, unlocked_day: 1 };
+      if (params[1]) prev.exam_goal = String(params[1]);
+      if (params[3] === true) prev.unlocked_day = 1;
+      studentEduProfiles.set(p, prev);
+      return { rows: [prev] };
+    }
+    if (q.includes('UPDATE public.tuto_student_profiles') && q.includes('unlocked_day = GREATEST')) {
+      const p = String(params[0]);
+      const prev = studentEduProfiles.get(p) || { user_phone: p, unlocked_day: 1 };
+      prev.unlocked_day = Math.max(Number(prev.unlocked_day || 1), Number(params[1] || 1));
+      studentEduProfiles.set(p, prev);
+      return { rows: [prev] };
+    }
+    if (q.includes('INSERT INTO public.edu_family_learners')) {
+      const hasLiteralPrimary = q.includes("'primary'");
+      const p = String(params[0]);
+      const lk = hasLiteralPrimary ? 'primary' : String(params[1] || 'primary');
+      const existing = familyLearnersDb.get(`${p}:${lk}`);
+      const nextUnlock = q.includes('unlocked_day = CASE') ? (existing?.unlocked_day || 1) : (q.includes('unlocked_day = 1') ? 1 : (existing?.unlocked_day || 1));
+      const row = {
+        family_phone: p,
+        learner_key: lk,
+        learner_name: String((hasLiteralPrimary ? params[1] : params[2]) || 'Primary'),
+        track_key: String((hasLiteralPrimary ? params[2] : params[3]) || existing?.track_key || 'neet'),
+        school_board: String((hasLiteralPrimary ? params[3] : params[4]) || existing?.school_board || 'NCERT'),
+        course_id: String((hasLiteralPrimary ? params[4] : params[5]) || existing?.course_id || 'entrance-neet'),
+        unlocked_day: nextUnlock,
+        is_active: true,
+      };
+      familyLearnersDb.set(`${p}:${lk}`, row);
+      return { rows: [row] };
+    }
+    if (q.includes('UPDATE public.edu_family_learners') && q.includes('unlocked_day')) {
+      const p = String(params[0]);
+      const lk = String(params[1] || 'primary');
+      const row = familyLearnersDb.get(`${p}:${lk}`);
+      const targetUnlock = Number(params[3] ?? params[2] ?? 1);
+      if (row) {
+        row.unlocked_day = Math.max(Number(row.unlocked_day || 1), Number.isFinite(targetUnlock) ? targetUnlock : 1);
+        if (params[2]) row.course_id = String(params[2]);
+      }
+      return { rows: row ? [row] : [] };
+    }
+    if (q.includes('FROM public.edu_family_learners') && q.includes('AND learner_key = $2')) {
+      const p = String(params[0]);
+      const lk = String(params[1] || 'primary');
+      const row = familyLearnersDb.get(`${p}:${lk}`);
+      return { rows: row ? [row] : [] };
+    }
+    if (q.includes('FROM public.edu_family_learners') && q.includes('WHERE family_phone = $1')) {
+      const p = String(params[0]);
+      const rows = [];
+      for (const [k, v] of familyLearnersDb.entries()) {
+        if (k.startsWith(`${p}:`)) rows.push(v);
+      }
+      return { rows };
+    }
+    if (q.includes('INSERT INTO public.tuto_student_day_progress')) {
+      const p = String(params[0]);
+      const cid = String(params[1]);
+      const dayN = Number(params[2]);
+      dayProgressSet.add(`${p}:${cid}:${dayN}`);
+      return { rows: [{ day_number: dayN }] };
+    }
+    if (q.includes('FROM public.tuto_student_day_progress')) {
+      const p = String(params[0]);
+      const cid = params[1] ? String(params[1]) : '';
+      const rows = [];
+      for (const item of dayProgressSet) {
+        const [ip, icid, iday] = item.split(':');
+        if (ip === p && (!cid || icid === cid)) rows.push({ day_number: Number(iday) });
+      }
+      if (q.includes('COUNT(*)')) return { rows: [{ days_done: rows.length }] };
+      return { rows };
+    }
+    if (q.includes('FROM public.tuto_session_progress')) {
+      return { rows: [] };
+    }
+    if (q.includes('INSERT INTO public.testo_cbt_sessions')) {
+      const [
+        session_token, user_phone, learner_key, user_name, course_id, track_key, school_board,
+        day_number, hour_number, exam_title, strict_cbt, max_violations, duration_seconds,
+        positive_mark, negative_mark, passing_pct, allow_calculator, youtube_url,
+        questionSnapshotJson, started_at, expires_at, securityConfigJson,
+      ] = params;
+      const row = {
+        session_token, user_phone, learner_key, user_name, course_id, track_key, school_board,
+        day_number: Number(day_number), hour_number: Number(hour_number), exam_title,
+        strict_cbt: Boolean(strict_cbt), max_violations: Number(max_violations),
+        duration_seconds: Number(duration_seconds), positive_mark: Number(positive_mark),
+        negative_mark: Number(negative_mark), passing_pct: Number(passing_pct),
+        allow_calculator: Boolean(allow_calculator), youtube_url,
+        question_snapshot: JSON.parse(questionSnapshotJson),
+        responses: {}, violation_log: [], violation_count: 0,
+        status: 'in_progress', started_at, expires_at, score_summary: {},
+        security_config: securityConfigJson ? JSON.parse(securityConfigJson) : {},
+        session_kind: 'hourly',
+      };
+      cbtSessionsDb.set(session_token, row);
+      return { rows: [row] };
+    }
+    if (q.includes('FROM public.testo_cbt_sessions') && q.includes('WHERE session_token')) {
+      const s = cbtSessionsDb.get(String(params[0]));
+      return { rows: s ? [s] : [] };
+    }
+    if (q.includes('UPDATE public.testo_cbt_sessions') && q.includes('submitted_at')) {
+      const s = cbtSessionsDb.get(String(params[0]));
+      if (s) {
+        s.responses = JSON.parse(params[1]);
+        s.status = params[2];
+        s.score_summary = JSON.parse(params[3]);
+      }
+      return { rowCount: 1, rows: [] };
+    }
+    // Admin broadcast alerts & reads
+    if (q.includes('INSERT INTO public.edu_admin_broadcast_alerts')) {
+      const row = {
+        id: ++seqAlertId,
+        title: params[0],
+        message: params[1],
+        priority: params[2],
+        target_track: params[3],
+        target_module: params[4],
+        action_url: params[5],
+        sent_by: params[6],
+        is_active: true,
+        expires_at: params[7],
+        created_at: new Date().toISOString(),
+      };
+      adminAlertsDb.unshift(row);
+      return { rows: [row] };
+    }
+    if (q.includes('FROM public.edu_admin_broadcast_alerts')) {
+      const targetTrack = String(params[0] || 'ALL').toLowerCase();
+      const phoneArg = String(params[2] || '');
+      const filtered = adminAlertsDb
+        .filter((a) => a.is_active && (a.target_track === 'ALL' || a.target_track.toLowerCase() === targetTrack))
+        .map((a) => ({ ...a, is_read: phoneArg ? alertReadsSet.has(`${a.id}:${phoneArg}`) : false }));
+      return { rows: filtered };
+    }
+    if (q.includes('SELECT alert_id FROM public.edu_alert_reads')) {
+      const pArg = String(params[0] || '');
+      const outRows = [];
+      for (const item of alertReadsSet) {
+        const [aid, ph] = item.split(':');
+        if (ph === pArg) outRows.push({ alert_id: Number(aid) });
+      }
+      return { rows: outRows };
+    }
+    if (q.includes('INSERT INTO public.edu_alert_reads')) {
+      alertReadsSet.add(`${Number(params[0])}:${String(params[1])}`);
+      return { rowCount: 1, rows: [] };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+
+  try {
+    // A. New student registers WITHOUT role_id -> defaults 'student', picks course ('neet'), starts on Day 1
+    const onbRes = await fetch(`http://127.0.0.1:${port}/api/auth/onboarding/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phone: '9876500011',
+        full_name: 'Ananya Scholar',
+        pincode: '600001',
+        selections: { academic_class: 'neet', exam_goal: 'neet_jee', medium: 'english' },
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(onbRes.success, true);
+    assert.strictEqual(onbRes.effective_role_id, 'student');
+    assert.strictEqual(onbRes.unlocked_day, 1);
+    assert.strictEqual(onbRes.selected_track, 'neet');
+
+    const dash1 = await fetch(`http://127.0.0.1:${port}/api/edu/dashboard?phone=9876500011`).then((r) => r.json());
+    assert.strictEqual(dash1.unlocked_day, 1);
+    assert.strictEqual(dash1.student.exam_goal, 'neet');
+    assert.strictEqual(dash1.next_lesson.day_number, 1);
+
+    // B. TestO sequential Day 1 -> Day 2 -> Day 3 SAME-DAY capacity unlock
+    const d2LockCheck = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?phone=9876500011&track=neet&day=2`).then((r) => r.json());
+    assert.strictEqual(d2LockCheck.unlocked_day, 1);
+    assert.strictEqual(d2LockCheck.day_locked, true);
+
+    const d2Blocked = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876500011', track: 'neet', dayNumber: 2, hourNumber: 1 }),
+    });
+    assert.strictEqual(d2Blocked.status, 403);
+    const d2BlockedBody = await d2Blocked.json();
+    assert.strictEqual(d2BlockedBody.code, 'DAY_LOCKED');
+
+    // Finish Day 1 Hour 8 Full-Day Grand CBT with passing answers -> immediately unlocks Day 2 SAME DAY
+    const d1h8 = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876500011', track: 'neet', dayNumber: 1, hourNumber: 8 }),
+    }).then((r) => r.json());
+    assert.strictEqual(d1h8.success, true);
+
+    const snap1 = cbtSessionsDb.get(d1h8.session_token).question_snapshot;
+    const ans1 = Object.fromEntries(snap1.map((q, i) => [i, { answer: q.correct_option, status: 'ANSWERED', time_ms: 6000 }]));
+    const d1Sub = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_token: d1h8.session_token, reason: 'user_submit', responses: ans1 }),
+    }).then((r) => r.json());
+    assert.strictEqual(d1Sub.success, true);
+    assert.strictEqual(d1Sub.day_unlock.unlocked_next, true);
+    assert.strictEqual(d1Sub.day_unlock.unlocked_day, 2);
+    assert.strictEqual(d1Sub.day_unlock.same_day_capacity_unlock, true);
+
+    // Same calendar day: student finishes Day 2 Hour 8 -> immediately unlocks Day 3!
+    const d2h8 = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876500011', track: 'neet', dayNumber: 2, hourNumber: 8 }),
+    }).then((r) => r.json());
+    assert.strictEqual(d2h8.success, true);
+
+    const snap2 = cbtSessionsDb.get(d2h8.session_token).question_snapshot;
+    const ans2 = Object.fromEntries(snap2.map((q, i) => [i, { answer: q.correct_option, status: 'ANSWERED', time_ms: 6000 }]));
+    const d2Sub = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_token: d2h8.session_token, reason: 'user_submit', responses: ans2 }),
+    }).then((r) => r.json());
+    assert.strictEqual(d2Sub.day_unlock.unlocked_day, 3);
+
+    const d3Open = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?phone=9876500011&track=neet&day=3`).then((r) => r.json());
+    assert.strictEqual(d3Open.unlocked_day, 3);
+    assert.strictEqual(d3Open.day_locked, false);
+
+    // C. Admin Broadcast Alert across All Modules + Telegram /alert
+    const sentAlert = await fetch(`http://127.0.0.1:${port}/api/edu/admin/alerts/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'NEET Grand Mock at 6 PM',
+        message: 'Join today full syllabus live CBT paper on TestO.',
+        priority: 'urgent',
+        target_track: 'ALL',
+        send_telegram: true,
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(sentAlert.success, true);
+    assert.ok(Number(sentAlert.telegram_notified_count || sentAlert.telegram_sent || 0) >= 1);
+
+    const eduAlerts = await fetch(`http://127.0.0.1:${port}/api/edu/alerts?phone=9876500011&track=neet`).then((r) => r.json());
+    const testoAlerts = await fetch(`http://127.0.0.1:${port}/api/testo/alerts?phone=9876500011&track=neet`).then((r) => r.json());
+    const dashAlerts = await fetch(`http://127.0.0.1:${port}/api/edu/dashboard?phone=9876500011`).then((r) => r.json());
+    assert.strictEqual(eduAlerts.alerts[0].title, 'NEET Grand Mock at 6 PM');
+    assert.strictEqual(testoAlerts.alerts[0].title, 'NEET Grand Mock at 6 PM');
+    assert.strictEqual(dashAlerts.latest_admin_alert.title, 'NEET Grand Mock at 6 PM');
+    assert.ok(eduAlerts.unread_count >= 1);
+
+    await fetch(`http://127.0.0.1:${port}/api/testo/alerts/read`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876500011', markAll: true }),
+    });
+    const afterRead = await fetch(`http://127.0.0.1:${port}/api/edu/alerts?phone=9876500011&track=neet`).then((r) => r.json());
+    assert.strictEqual(afterRead.unread_count, 0);
+
+    const tgCmd = await handleTelegramUpdate({
+      update_id: 993001,
+      message: { chat: { id: 999888777 }, text: '/alert Holiday Notice | Tomorrow morning revision starts 6 AM' },
+    });
+    assert.strictEqual(tgCmd.action, 'tg_admin_alert_sent');
+
+    console.log('✅ Student Default -> Course Selection -> Day 1 Start, Same-Day Capacity Unlock & All-Module Admin Alerts assertions passed!');
+  } finally {
+    pool.query = origQuery;
+    axios.post = origAxiosPost;
+    if (origTgToken === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = origTgToken;
+    if (origTgAdmin === undefined) delete process.env.TELEGRAM_CHAT_ID;
+    else process.env.TELEGRAM_CHAT_ID = origTgAdmin;
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+async function testSiaToolboxRoleAiLinksLettersMilkFlowerLiveSync() {
+  const http = require('http');
+  const dns = require('dns').promises;
+  const axios = require('axios');
+  const app = require('../app');
+  const { pool } = require('../db');
+
+  const origQuery = pool.query;
+  const origAxiosPost = axios.post;
+  const origAxiosGet = axios.get;
+  const origDnsLookup = dns.lookup;
+  const origEnv = {
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    GEMINI_API_KEYS: process.env.GEMINI_API_KEYS,
+    META_MODEL_API_KEY: process.env.META_MODEL_API_KEY,
+    BASETEN_API_KEY: process.env.BASETEN_API_KEY,
+  };
+
+  process.env.GEMINI_API_KEY = 'AIzaEnvSingleServerKey999';
+  process.env.GEMINI_API_KEYS = 'AIzaEnvPoolKey111,AIzaEnvPoolKey222';
+  process.env.META_MODEL_API_KEY = 'meta-admin-test-token';
+  process.env.BASETEN_API_KEY = 'baseten-admin-test-token';
+
+  const profilesMap = new Map([
+    ['9876599900', { phone: '9876599900', full_name: 'Selvam Dairy User', role: 'student', gemini_api_key: '' }],
+    ['9000011111', { phone: '9000011111', full_name: 'Raja Milk Vendor', role: 'user', gemini_api_key: '' }],
+    ['9486335870', { phone: '9486335870', full_name: 'Admin Lead', role: 'admin', gemini_api_key: '' }],
+  ]);
+  const lettersDb = new Map();
+  const partiesDb = new Map();
+  const ratesDb = new Map();
+  const entriesDb = new Map();
+  const paymentsDb = [];
+  const calledAiUrls = [];
+  let seq = 1;
+
+  dns.lookup = async () => [{ address: '93.184.216.34', family: 4 }];
+  axios.get = async (url, cfg) => {
+    const u = String(url);
+    if (u.includes('news.google.com/rss')) {
+      return {
+        data: '<rss><channel><item><title>NEET &amp; TNPSC Study Revision Update</title><link>https://example.org/news1</link><pubDate>Tue, 30 Dec 2026</pubDate><description>Key study announcement for students.</description></item></channel></rss>',
+      };
+    }
+    if (u.includes('example.org/article')) {
+      return {
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+        data: Buffer.from('<html><head><title>Solar Energy Study Brief</title></head><body><h1>Solar Physics</h1><p>Photovoltaic panels convert sunlight into DC electricity efficiently.</p></body></html>'),
+      };
+    }
+    return origAxiosGet(url, cfg);
+  };
+
+  axios.post = async (url, body, cfg) => {
+    const u = String(url);
+    calledAiUrls.push({ url: u, model: body?.model || '' });
+    if (u.includes('api.meta.ai')) {
+      // Simulate Meta 503 for admin so it tests Baseten + Env Gemini Pool rotation cleanly
+      const err = new Error('Meta temp busy');
+      err.response = { status: 503 };
+      throw err;
+    }
+    if (u.includes('inference.baseten.co')) {
+      return { data: { choices: [{ message: { content: 'Admin Baseten Super AI Answer: Verified by Baseten Muse Open.' } }] } };
+    }
+    if (u.includes('generativelanguage.googleapis.com')) {
+      if (u.includes('key=AIzaEnvPoolKey111')) {
+        const err = new Error('Pool key 1 quota');
+        err.response = { status: 429 };
+        throw err;
+      }
+      return {
+        data: {
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: body?.contents?.[0]?.parts?.[0]?.text?.includes('LETTER')
+                      ? 'Date: 2026-12-30\n\nFrom:\nSelvam Dairy User\n\nTo:\nThe Principal\n\nSubject: Medical Leave Request\n\nRespected Sir,\nPlease grant me leave for 2 days.\n\nYours faithfully,\nSelvam'
+                      : `Personal/Pool Gemini Response (${u.includes('AIzaUserPersonal') ? 'USER_OWN_KEY' : 'ENV_POOL_KEY_2'})`,
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      };
+    }
+    return origAxiosPost(url, body, cfg);
+  };
+
+  pool.query = async (sql, params = []) => {
+    const q = String(sql);
+    if (q.includes('CREATE TABLE') || q.includes('ALTER TABLE') || q.includes('CREATE INDEX')) {
+      return { rows: [], rowCount: 0 };
+    }
+    if (q.includes('SELECT gemini_api_key FROM profiles')) {
+      const arg = JSON.stringify(params).replace(/\D/g, ' ');
+      for (const [ph, pr] of profilesMap.entries()) {
+        if (arg.includes(ph) && pr.gemini_api_key) return { rows: [{ gemini_api_key: pr.gemini_api_key }] };
+      }
+      return { rows: [] };
+    }
+    if (q.includes('SELECT full_name FROM public.profiles')) {
+      const raw = String(params[0] || '').replace(/%/g, '');
+      const pr = profilesMap.get(raw);
+      return { rows: pr ? [{ full_name: pr.full_name }] : [] };
+    }
+    if (q.includes('FROM public.edu_current_affairs_feed')) {
+      return { rows: [] };
+    }
+    if (q.includes('INSERT INTO public.sia_letters')) {
+      const id = seq++;
+      const row = {
+        id,
+        user_phone: params[0],
+        category: params[1],
+        letter_type: params[2],
+        language: params[3],
+        subject: params[4],
+        recipient: params[5],
+        sender_name: params[6],
+        sender_address: params[7],
+        body_text: params[8],
+        meta_json: JSON.parse(params[9] || '{}'),
+        created_at: new Date().toISOString(),
+      };
+      lettersDb.set(id, row);
+      return { rows: [row] };
+    }
+    if (q.includes('UPDATE public.sia_letters')) {
+      const id = Number(params[0]);
+      const row = lettersDb.get(id);
+      if (!row) return { rows: [] };
+      if (params[1]) row.subject = params[1];
+      if (params[2] !== undefined) row.body_text = params[2];
+      return { rows: [row] };
+    }
+    if (q.includes('SELECT * FROM public.sia_letters WHERE id::text = $1')) {
+      const row = lettersDb.get(Number(params[0]));
+      return { rows: row ? [row] : [] };
+    }
+    if (q.includes('FROM public.sia_letters')) {
+      return { rows: [...lettersDb.values()].filter((l) => l.user_phone === params[0]) };
+    }
+    if (q.includes('INSERT INTO public.sia_commodity_parties')) {
+      const id = seq++;
+      const row = {
+        id,
+        vendor_phone: params[0],
+        commodity_type: params[1],
+        vendor_role: params[2],
+        party_name: params[3],
+        party_phone: params[4],
+        unit_label: params[5],
+        default_rate: params[6],
+        default_session: params[7],
+        notes: params[8],
+        is_active: true,
+      };
+      partiesDb.set(id, row);
+      return { rows: [row] };
+    }
+    if (q.includes('SELECT * FROM public.sia_commodity_parties WHERE id::text = $1')) {
+      const row = partiesDb.get(Number(params[0]));
+      return { rows: row ? [row] : [] };
+    }
+    if (q.includes('FROM public.sia_commodity_parties')) {
+      return {
+        rows: [...partiesDb.values()].filter(
+          (p) => p.vendor_phone === params[0] && p.commodity_type === params[1] && p.is_active
+        ),
+      };
+    }
+    if (q.includes('INSERT INTO public.sia_commodity_daily_rates')) {
+      const k = `${params[0]}:${params[1]}:${params[2]}:${params[3]}`;
+      const row = { vendor_phone: params[0], commodity_type: params[1], entry_date: params[2], session: params[3], rate_per_unit: Number(params[4]) };
+      ratesDb.set(k, row);
+      return { rows: [row] };
+    }
+    if (q.includes('FROM public.sia_commodity_daily_rates') && q.includes('entry_date = $3::date')) {
+      const kExact = `${params[0]}:${params[1]}:${params[2]}:${params[3]}`;
+      const kAll = `${params[0]}:${params[1]}:${params[2]}:all`;
+      const hit = ratesDb.get(kExact) || ratesDb.get(kAll);
+      return { rows: hit ? [hit] : [] };
+    }
+    if (q.includes('FROM public.sia_commodity_daily_rates')) {
+      return { rows: [...ratesDb.values()].filter((r) => r.vendor_phone === params[0] && r.commodity_type === params[1]) };
+    }
+    if (q.includes('INSERT INTO public.sia_commodity_entries')) {
+      const id = seq++;
+      const row = {
+        id,
+        vendor_phone: params[0],
+        party_id: Number(params[1]),
+        party_phone: params[2],
+        commodity_type: params[3],
+        vendor_role: params[4],
+        entry_date: params[5],
+        session: params[6],
+        quantity: Number(params[7]),
+        unit_label: params[8],
+        rate_per_unit: params[9],
+        amount: Number(params[10]),
+        quality_note: params[11],
+        source: params[12],
+        is_rate_locked: Boolean(params[13]),
+      };
+      entriesDb.set(id, row);
+      return { rows: [row] };
+    }
+    if (q.includes('UPDATE public.sia_commodity_entries')) {
+      const [vPhone, cType, rate, dFrom, dTo, cSess] = params;
+      const updated = [];
+      for (const e of entriesDb.values()) {
+        if (
+          e.vendor_phone === vPhone &&
+          e.commodity_type === cType &&
+          e.entry_date >= dFrom &&
+          e.entry_date <= dTo &&
+          (cSess === 'all' || e.session === cSess) &&
+          !e.is_rate_locked
+        ) {
+          e.rate_per_unit = Number(rate);
+          e.amount = Number((e.quantity * Number(rate)).toFixed(2));
+          updated.push(e);
+        }
+      }
+      return { rows: updated };
+    }
+    if (q.includes('FROM public.sia_commodity_entries e') && q.includes('e.party_phone = $1')) {
+      const [custPhone, cType, dFrom, dTo] = params;
+      const rows = [...entriesDb.values()]
+        .filter((e) => e.commodity_type === cType && e.entry_date >= dFrom && e.entry_date <= dTo && (e.party_phone === custPhone || (e.vendor_phone === custPhone && e.source === 'self')))
+        .map((e) => ({ ...e, party_name: partiesDb.get(e.party_id)?.party_name || '', vendor_name: profilesMap.get(e.vendor_phone)?.full_name || 'Vendor' }));
+      return { rows };
+    }
+    if (q.includes('FROM public.sia_commodity_entries e')) {
+      const [vPhone, cType, dFrom, dTo] = params;
+      return {
+        rows: [...entriesDb.values()]
+          .filter((e) => e.vendor_phone === vPhone && e.commodity_type === cType && e.entry_date >= dFrom && e.entry_date <= dTo)
+          .map((e) => ({ ...e, party_name: partiesDb.get(e.party_id)?.party_name || '' })),
+      };
+    }
+    if (q.includes('FROM public.sia_commodity_entries') && q.includes('WHERE party_id = $1')) {
+      const [pid, dFrom, dTo] = params;
+      return { rows: [...entriesDb.values()].filter((e) => e.party_id === Number(pid) && e.entry_date >= dFrom && e.entry_date <= dTo) };
+    }
+    if (q.includes('INSERT INTO public.sia_commodity_payments')) {
+      const row = { id: seq++, vendor_phone: params[0], party_id: Number(params[1]), party_phone: params[2], commodity_type: params[3], payment_date: params[4], amount: Number(params[5]), mode: params[6], note: params[7] };
+      paymentsDb.push(row);
+      return { rows: [row] };
+    }
+    if (q.includes('COALESCE(SUM(amount), 0)')) {
+      const [custPhone, cType] = params;
+      const tot = paymentsDb.filter((p) => p.commodity_type === cType && p.party_phone === custPhone).reduce((a, b) => a + b.amount, 0);
+      return { rows: [{ paid_total: tot }] };
+    }
+    if (q.includes('FROM public.sia_commodity_payments') && q.includes('WHERE party_id = $1')) {
+      return { rows: paymentsDb.filter((p) => p.party_id === Number(params[0])) };
+    }
+    if (q.includes('FROM public.sia_commodity_payments')) {
+      return { rows: paymentsDb.filter((p) => p.vendor_phone === params[0] && p.commodity_type === params[1]) };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+
+  try {
+    // 1. Role-split AI checks
+    const blockedNoKey = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876599900', query: 'What is Newton second law?', mode: 'doubt' }),
+    }).then((r) => r.json());
+    assert.strictEqual(blockedNoKey.needs_gemini_key, true);
+    assert.strictEqual(calledAiUrls.length, 0, 'Non-admin without key must NOT burn Admin Meta/Baseten/Env pool');
+
+    // Add user's personal Gemini key to their profile -> now SIA ToolBox runs via THEIR key
+    profilesMap.get('9876599900').gemini_api_key = 'AIzaUserPersonalTestKey123456';
+    const userOwnOk = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876599900', url: 'https://example.org/article', mode: 'summary' }),
+    }).then((r) => r.json());
+    assert.strictEqual(userOwnOk.success, true);
+    assert.strictEqual(userOwnOk.ai_tier, 'user_profile_gemini');
+    assert.ok(userOwnOk.reply.includes('USER_OWN_KEY'));
+    assert.strictEqual(userOwnOk.fetched_url_meta.title, 'Solar Energy Study Brief');
+
+    // SSRF protection: local URL blocked cleanly
+    const ssrfTry = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876599900', url: 'http://127.0.0.1:8080/internal', mode: 'summary' }),
+    }).then((r) => r.json());
+    assert.strictEqual(ssrfTry.success, false);
+
+    // Admin caller uses Meta -> Baseten -> All .env Gemini keys pool!
+    const admSt = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/status?phone=9486335870`).then((r) => r.json());
+    assert.strictEqual(admSt.is_admin, true);
+    assert.ok(admSt.env_gemini_pool_count >= 2);
+    const admAsk = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9486335870', query: 'Generate daily summary note', mode: 'detailed' }),
+    }).then((r) => r.json());
+    assert.strictEqual(admAsk.success, true);
+    assert.ok(admAsk.reply.includes('Baseten'));
+
+    // 2. News of the Day
+    const newsRes = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/news?refresh=1`).then((r) => r.json());
+    assert.strictEqual(newsRes.status, 'success');
+    assert.ok(newsRes.articles.length >= 1);
+
+    // 3. Letter Generator + Edit + A4 PDF
+    const letterRes = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/letter`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phone: '9876599900',
+        category: 'official',
+        letterType: 'leave',
+        senderName: 'Selvam',
+        recipientName: 'The Principal',
+        subject: 'Medical Leave',
+        keyPoints: '2 days fever',
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(letterRes.success, true);
+    assert.ok(letterRes.pdf_url.includes('/pdf'));
+
+    const letterPdf = await fetch(`http://127.0.0.1:${port}${letterRes.pdf_url}`);
+    assert.strictEqual(letterPdf.status, 200);
+    const letterBuf = Buffer.from(await letterPdf.arrayBuffer());
+    assert.ok(letterBuf.toString('ascii', 0, 8).startsWith('%PDF-1.4'));
+
+    // 4. Milk & Flower Vendor + Real-Time Customer Sync + Delayed Rate Calculation + Separate PDF Bills
+    const pUser = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ledger/party`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vendorPhone: '9000011111', commodityType: 'milk', partyName: 'Selvam Farm', partyPhone: '9876599900', unitLabel: 'Litre' }),
+    }).then((r) => r.json());
+    const pNonUser = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ledger/party`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vendorPhone: '9000011111', commodityType: 'milk', partyName: 'Muthammal NonApp', partyPhone: '', unitLabel: 'Litre' }),
+    }).then((r) => r.json());
+    assert.strictEqual(pUser.success, true);
+    assert.strictEqual(pNonUser.success, true);
+
+    // Connect customer SSE live stream BEFORE vendor enters quantities
+    const sseAbort = new AbortController();
+    const sseResp = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ledger/stream?phone=9876599900`, { signal: sseAbort.signal });
+    const sseReader = sseResp.body.getReader();
+    await sseReader.read(); // consume initial connected frame
+
+    // Vendor logs Milk BEFORE fixing rate (rate pending!)
+    await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ledger/entry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vendorPhone: '9000011111', partyId: pUser.party.id, commodityType: 'milk', entryDate: '2026-12-28', session: 'morning', quantity: 12.5 }),
+    });
+    const sseChunk = await sseReader.read();
+    const sseText = Buffer.from(sseChunk.value).toString('utf8');
+    assert.ok(sseText.includes('commodity_sync') && sseText.includes('12.5'), 'Customer must receive live SSE push immediately when vendor saves litres!');
+    await sseReader.cancel().catch(() => {});
+    sseAbort.abort();
+
+    await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ledger/entry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vendorPhone: '9000011111', partyId: pUser.party.id, commodityType: 'milk', entryDate: '2026-12-29', session: 'evening', quantity: 7.5 }),
+    });
+    await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ledger/entry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vendorPhone: '9000011111', partyId: pNonUser.party.id, commodityType: 'milk', entryDate: '2026-12-28', session: 'morning', quantity: 10 }),
+    });
+
+    // Customer checks account immediately -> sees 20 Litres, Rate Pending
+    const custBeforeRate = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/my-account?phone=9876599900&commodity=milk&from=2026-12-01&to=2026-12-31`).then((r) => r.json());
+    assert.strictEqual(custBeforeRate.summary.total_quantity, 20);
+    assert.strictEqual(custBeforeRate.summary.vendor_synced_count, 2);
+    assert.strictEqual(custBeforeRate.summary.pending_rate_entries, 2);
+
+    // After some days: Vendor sets Milk rate ₹42/Litre -> recalculates ALL entries & syncs!
+    const rateOut = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ledger/rate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vendorPhone: '9000011111', commodityType: 'milk', dateFrom: '2026-12-28', dateTo: '2026-12-30', session: 'all', ratePerUnit: 42 }),
+    }).then((r) => r.json());
+    assert.strictEqual(rateOut.recalculated_entries, 3);
+
+    const custAfterRate = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/my-account?phone=9876599900&commodity=milk&from=2026-12-01&to=2026-12-31`).then((r) => r.json());
+    assert.strictEqual(custAfterRate.summary.gross_amount, 840);
+    assert.strictEqual(custAfterRate.summary.pending_rate_entries, 0);
+
+    // Separate Bill & PDF per customer/supplier (User & Non-App User)
+    const billUserPdf = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ledger/bill/${pUser.party.id}/pdf?from=2026-12-01&to=2026-12-31`);
+    const billNonPdf = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ledger/bill/${pNonUser.party.id}/pdf?from=2026-12-01&to=2026-12-31`);
+    assert.strictEqual(billUserPdf.status, 200);
+    assert.strictEqual(billNonPdf.status, 200);
+    assert.ok(Buffer.from(await billUserPdf.arrayBuffer()).toString('ascii', 0, 8).startsWith('%PDF-1.4'));
+    assert.ok(Buffer.from(await billNonPdf.arrayBuffer()).toString('ascii', 0, 8).startsWith('%PDF-1.4'));
+
+    // Flower Vendor + Customer Flow (Kg)
+    const flParty = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ledger/party`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vendorPhone: '9000011111', commodityType: 'flower', partyName: 'Selvam Jasmine', partyPhone: '9876599900', unitLabel: 'Kg' }),
+    }).then((r) => r.json());
+    await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/ledger/entry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vendorPhone: '9000011111', partyId: flParty.party.id, commodityType: 'flower', entryDate: '2026-12-30', session: 'morning', quantity: 2.5, ratePerUnit: 160 }),
+    });
+    const custFlower = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/my-account?phone=9876599900&commodity=flower&from=2026-12-01&to=2026-12-31`).then((r) => r.json());
+    assert.strictEqual(custFlower.summary.total_quantity, 2.5);
+    assert.strictEqual(custFlower.summary.gross_amount, 400);
+
+    console.log('✅ SIA ToolBox (Role AI Split, URL/Link/PDF Summary, News, Letter PDF, Milk & Flower Vendor Bills + Live Customer SSE Sync) assertions passed!');
+  } finally {
+    pool.query = origQuery;
+    axios.post = origAxiosPost;
+    axios.get = origAxiosGet;
+    dns.lookup = origDnsLookup;
+    for (const [k, v] of Object.entries(origEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 (async () => {
   testGuestAiQuota();
   testOnboardingAndTelegramRules();
@@ -2398,6 +3250,8 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
   await testAdminHourlyPlanAndGeminiAiSync();
   await testAdminOneDayBeforeTelegramReminderAndShareLinks();
   await testTestoBankingSecureCbtAndAdminAiStudio();
+  await testStudentDayOneSameDayCapacityAndAdminAlerts();
+  await testSiaToolboxRoleAiLinksLettersMilkFlowerLiveSync();
 })().catch((err) => {
   console.error('❌ Portal API test failed:', err);
   process.exit(1);

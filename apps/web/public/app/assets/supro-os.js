@@ -263,12 +263,21 @@ function applyAuthenticatedSession(payload, opts = {}) {
   document.getElementById('modalPinLock')?.classList.add('hidden');
   window.closeAuthDrawer?.();
   document.getElementById('btnUnlockTop')?.classList.add('hidden');
+  document.getElementById('btnAdminAlertsNav')?.classList.remove('hidden');
   document.getElementById('btnLogout')?.classList.remove('hidden');
   document.getElementById('portalView')?.classList.add('hidden');
   document.getElementById('appView')?.classList.remove('hidden');
 
+  if (payload?.unlocked_day) {
+    _tutoState.lastUnlockedDay = Number(payload.unlocked_day || 1);
+    const dEl = document.getElementById('v2DayNum');
+    const tdEl = document.getElementById('testoStuDay');
+    if (dEl) dEl.value = String(_tutoState.lastUnlockedDay);
+    if (tdEl) tdEl.value = String(_tutoState.lastUnlockedDay);
+  }
   loadAllData();
   syncPushIfGranted().catch(() => {});
+  startAdminAlertPolling();
 }
 
 function toggleSetup(show) {
@@ -291,6 +300,9 @@ async function logoutSession() {
   document.getElementById('portalView')?.classList.remove('hidden');
   document.body.classList.add('is-pure-home');
   document.getElementById('btnUnlockTop')?.classList.remove('hidden');
+  document.getElementById('btnAdminAlertsNav')?.classList.add('hidden');
+  document.getElementById('globalAdminAlertBar')?.classList.add('hidden');
+  if (_adminAlertPollTimer) { clearInterval(_adminAlertPollTimer); _adminAlertPollTimer = null; }
   document.getElementById('btnLogout')?.classList.add('hidden');
   document.getElementById('btnPushNotify')?.classList.add('hidden');
 }
@@ -314,6 +326,7 @@ async function loadAllData() {
     loadEduDashboard(),
     loadScholarshipsCatalog(),
     loadExamHubSummary(),
+    loadAdminBroadcastAlertsUi(),
   ]);
 }
 
@@ -478,6 +491,7 @@ function switchWorkspaceTileView(viewKey) {
   if ((target === 'edu_home' || target === 'edu_analytics' || target === 'edu_vault' || target === 'edu_doubts' || target === 'edu_scholarships') && STATE.phone) {
     loadEduDashboard();
   }
+  if (target === 'edu_doubts') window.initSiaToolboxUi?.();
 }
 window.switchWorkspaceTileView = switchWorkspaceTileView;
 
@@ -1257,6 +1271,14 @@ function startVoiceInput() {
 }
 
 async function sendChat(quickText) {
+  if (typeof window.askSiaToolboxUi === 'function' && typeof quickText !== 'string') {
+    return window.askSiaToolboxUi();
+  }
+  if (typeof window.askSiaToolboxUi === 'function' && typeof quickText === 'string') {
+    const inp = document.getElementById('chatInput');
+    if (inp) inp.value = quickText;
+    return window.askSiaToolboxUi();
+  }
   const inp = document.getElementById('chatInput');
   const att = STATE.omniAttach;
   const typed = (typeof quickText === 'string' ? quickText : inp?.value || '').trim();
@@ -1363,6 +1385,30 @@ function renderEduDashboard(d) {
 
   if (document.getElementById('eduHeroGreeting')) document.getElementById('eduHeroGreeting').textContent = `Welcome, ${p.full_name || STATE.data?.profile?.full_name || 'Learner'}`;
   if (document.getElementById('eduTrackBadge')) document.getElementById('eduTrackBadge').textContent = `AISOLOGY · ${(p.exam_goal || p.academic_class || 'Class 10').toUpperCase()} (${p.school_board || 'TNSB'})`;
+
+  const unDay = Math.max(1, Number(d.unlocked_day || p.unlocked_day || 1));
+  _tutoState.lastUnlockedDay = unDay;
+  localStorage.setItem('supro_unlocked_day', String(unDay));
+  if (p.exam_goal && !document.getElementById('v2DayTrack')?.dataset.userChanged) {
+    if (document.getElementById('v2DayTrack') && document.getElementById('v2DayTrack').querySelector(`option[value="${p.exam_goal}"]`)) {
+      document.getElementById('v2DayTrack').value = p.exam_goal;
+    }
+    if (document.getElementById('testoTrackSel') && document.getElementById('testoTrackSel').querySelector(`option[value="${p.exam_goal}"]`)) {
+      document.getElementById('testoTrackSel').value = p.exam_goal;
+    }
+  }
+  const jTitle = document.getElementById('dashJourneyTitle');
+  const jSub = document.getElementById('dashJourneySub');
+  const dStartEl = document.getElementById('dashStartDayNum');
+  const dCbtEl = document.getElementById('dashCbtDayNum');
+  if (jTitle) jTitle.textContent = `🚀 ${(p.track?.label || p.exam_goal || 'Class 10')} · Day ${unDay} / 365 Active`;
+  if (jSub) jSub.textContent = `${Number(p.completed_days_count || 0)} Days Finished · Complete Day ${unDay} to unlock Day ${Math.min(365, unDay + 1)} anytime (same-day capacity advancement!)`;
+  if (dStartEl) dStartEl.textContent = String(unDay);
+  if (dCbtEl) dCbtEl.textContent = String(unDay);
+  if (Array.isArray(d.admin_alerts)) {
+    _adminAlertsCache = { alerts: d.admin_alerts, unread_count: Number(d.admin_alerts_unread || 0), latest_alert: d.latest_admin_alert || d.admin_alerts[0] || null };
+    renderGlobalAdminAlertBar();
+  }
   if (document.getElementById('eduDailyMinutesText')) document.getElementById('eduDailyMinutesText').textContent = `Today's Target: ${todayMins} / ${targetMins} mins (${goalPct}%)`;
   if (document.getElementById('eduDailyGoalBar')) document.getElementById('eduDailyGoalBar').style.width = `${Math.max(4, Math.min(100, goalPct))}%`;
   if (document.getElementById('eduStatStreak')) document.getElementById('eduStatStreak').textContent = `${p.current_streak || 0} Days`;
@@ -2514,18 +2560,20 @@ function syncDynamicCatalogSelectors(customItems = []) {
 }
 
 function switchAdminStudioSubTab(tab) {
-  const allowed = ['tuto', 'testo', 'series', 'media'];
+  const allowed = ['tuto', 'testo', 'series', 'media', 'alerts'];
   _admSubTab = allowed.includes(tab) ? tab : 'tuto';
   document.getElementById('admTutOPane')?.classList.toggle('hidden', _admSubTab !== 'tuto');
   document.getElementById('admTestOPane')?.classList.toggle('hidden', _admSubTab !== 'testo');
   document.getElementById('admSeriesPane')?.classList.toggle('hidden', _admSubTab !== 'series');
   document.getElementById('admMediaPane')?.classList.toggle('hidden', _admSubTab !== 'media');
+  document.getElementById('admAlertsPane')?.classList.toggle('hidden', _admSubTab !== 'alerts');
 
   const btnMap = {
     tuto: 'admSubTabTutO',
     testo: 'admSubTabTestO',
     series: 'admSubTabSeries',
     media: 'admSubTabMedia',
+    alerts: 'admSubTabAlerts',
   };
   Object.entries(btnMap).forEach(([k, id]) => {
     const b = document.getElementById(id);
@@ -2534,6 +2582,7 @@ function switchAdminStudioSubTab(tab) {
   if (_admSubTab === 'testo') loadAdminTestoStudio();
   else if (_admSubTab === 'series') loadAdminSeriesManager();
   else if (_admSubTab === 'media') loadAdminMediaResourcesList();
+  else if (_admSubTab === 'alerts') loadAdminBroadcastAlertsUi(true);
   else loadAdminHourlyStudio();
 }
 
@@ -3499,6 +3548,18 @@ async function loadTestoDailyCbtSchedule(syncFromProfile = false, trackJustChang
       intBanner.classList.add('hidden');
     }
 
+    const testoCalBox = document.getElementById('testoCalendarOverviewBox');
+    const daysWin = Array.isArray(res.days_window) ? res.days_window : [];
+    const unlockedTestoDay = Math.max(1, Number(res.unlocked_day || 1));
+    if (testoCalBox && daysWin.length) {
+      const btns = daysWin.map((dw) => {
+        const icon = dw.completed ? '✅' : (dw.is_active ? '▶️' : (dw.locked ? '🔒' : '○'));
+        const actStyle = dw.day_number === day ? 'background:var(--brand);color:#062319;border-color:var(--brand);font-weight:700;' : (dw.locked ? 'opacity:0.5;' : '');
+        return `<button type="button" class="chip-btn" style="padding:4px 8px;font-size:11px;${actStyle}" ${dw.locked ? `title="Finish Day ${unlockedTestoDay} first"` : ''} onclick="jumpTestoTermDay(${Number(dw.day_number)})">D${Number(dw.day_number)} ${icon}</button>`;
+      }).join('');
+      testoCalBox.innerHTML = `<div class="list-row" style="cursor:default;padding:9px 12px;"><div class="between" style="gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span style="font-size:12px;font-weight:700;">🔒 Sequential TestO Flow · Active Day ${unlockedTestoDay}/365</span><span class="sub" style="font-size:11px;">Finish Day ${day} (TutO or Hour 8 Grand CBT) to unlock Day ${Math.min(365, day + 1)} immediately — same-day allowed!</span></div><div class="row" style="gap:5px;flex-wrap:wrap;">${btns}</div></div>`;
+    }
+
     if (histBox) {
       const list = histData.history || [];
       histBox.innerHTML = list.length
@@ -3512,8 +3573,9 @@ async function loadTestoDailyCbtSchedule(syncFromProfile = false, trackJustChang
         : `<p class="sub">No CBT attempts yet for <strong>${esc(activeLearner?.learner_name || 'this profile')}</strong> in <strong>${esc(res.track?.label || track)}</strong>. Start Hour 1 above!</p>`;
     }
 
-    box.innerHTML =
-      `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;">` +
+    box.innerHTML = res.day_locked
+      ? `<div class="list-row" style="cursor:default;border-color:rgba(244,63,94,0.48);background:rgba(244,63,94,0.08);padding:16px;"><h4 style="margin:0 0 4px;">🔒 Day ${day} CBT is Locked</h4><p class="sub" style="margin:0 0 10px;">Sequential Student Rule: Finish Day ${Number(res.unlocked_day || 1)} first to unlock Day ${day} immediately (fast learners can finish multiple days in a single day!).</p><button type="button" class="btn btn-wa" style="padding:7px 14px;" onclick="jumpTestoTermDay(${Number(res.unlocked_day || 1)})">▶ Go to Active Day ${Number(res.unlocked_day || 1)}</button></div>`
+      : (`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;">` +
       `<span class="badge ok">${esc(res.track?.label || track)} (${esc(board)})</span>` +
       `<span class="badge info">Pattern: ${esc(pat.patternName || 'CBT')}</span>` +
       `<span class="badge amber">+${Number(pat.positiveMark || 1)} / -${Number(pat.negativeMark || 0)}</span>` +
@@ -3547,7 +3609,7 @@ async function loadTestoDailyCbtSchedule(syncFromProfile = false, trackJustChang
           </div>
         `;
       }).join('') +
-      `</div>`;
+      `</div>`);
 
     const serBox = document.getElementById('testoSeparateSeriesBox');
     const serScope = document.getElementById('testoSeriesScopeBadge');
@@ -4029,6 +4091,7 @@ function renderSecureCbtScorecard(out) {
       <div class="goal-stat-pill"><small>Correct / Wrong</small><strong>${s.correct_count}✅ / ${s.wrong_count}❌</strong></div>
       <div class="goal-stat-pill"><small>Negative Lost</small><strong style="color:#fda4af;">-${s.negative_marks_deducted}</strong></div>
     </div>
+    ${out.day_unlock?.unlocked_next ? `<div class="status-note" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-color:rgba(16,185,129,0.55);background:rgba(16,185,129,0.10);"><span>🎉 <strong>Day ${Number(out.day_unlock.day_number || s.day_number || 1)} Completed!</strong> Day <strong>${Number(out.day_unlock.unlocked_day)}</strong> is now UNLOCKED — keep going at your capacity today!</span><div class="row" style="gap:6px;"><button type="button" class="btn btn-wa" style="padding:5px 12px;font-size:11.5px;" onclick="closeSecureCbtModal();jumpTestoTermDay(${Number(out.day_unlock.unlocked_day)})">🚀 Start Day ${Number(out.day_unlock.unlocked_day)} CBT →</button><button type="button" class="chip-btn" style="padding:5px 10px;font-size:11.5px;" onclick="closeSecureCbtModal();switchWorkspaceTileView('edu_lessons');selectCalendarDay(${Number(out.day_unlock.unlocked_day)})">📘 Day ${Number(out.day_unlock.unlocked_day)} TutO</button></div></div>` : ''}
     ${(!s.passed || Number(s.wrong_count || 0) > 0) && (out.exam?.session_kind || _secCbt.exam?.session_kind || 'hourly') === 'hourly' ? `<div class="status-note" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>📘 <strong>Weak Concept Remediation:</strong> Revise Day ${Number(s.day_number || out.exam?.day_number || 1)} Hour ${Number(s.hour_number || out.exam?.hour_number || 1)} in TuTo to strengthen missed concepts.</span><button type="button" class="btn btn-blue" style="padding:5px 11px;font-size:11.5px;" onclick="closeSecureCbtModal();openLinkedTutoLessonFromTesto(${Number(s.day_number || out.exam?.day_number || 1)}, ${Number(s.hour_number || out.exam?.hour_number || 1)})">📚 Revise TuTo Lesson →</button></div>` : ''}
     ${ytVid ? `<h4>🎥 Exam Discussion &amp; Solution Video</h4>${buildCleanYoutubePlayerMarkup(ytVid, 0, false)}` : ''}
     <h4>📝 Solution &amp; Explanation Review</h4>
@@ -4054,6 +4117,162 @@ function closeSecureCbtModal() {
   destroyEduYtPlayer();
   closeModal('modalSecureCbt');
 }
+
+function jumpDashStartDay(target) {
+  const unDay = Math.max(1, Number(_tutoState.lastUnlockedDay || localStorage.getItem('supro_unlocked_day') || 1));
+  if (target === 'testo') {
+    const td = document.getElementById('testoStuDay');
+    if (td) td.value = String(unDay);
+    switchWorkspaceTileView('edu_mock');
+  } else {
+    const dEl = document.getElementById('v2DayNum');
+    if (dEl) dEl.value = String(unDay);
+    switchWorkspaceTileView('edu_lessons');
+    load300x8Schedule(unDay);
+  }
+}
+
+let _adminAlertsCache = { alerts: [], unread_count: 0, latest_alert: null };
+let _adminAlertPollTimer = null;
+
+function renderGlobalAdminAlertBar() {
+  const bar = document.getElementById('globalAdminAlertBar');
+  const titleEl = document.getElementById('globalAdminAlertTitle');
+  const textEl = document.getElementById('globalAdminAlertText');
+  const badgeEl = document.getElementById('globalAdminAlertBadge');
+  const unreadEl = document.getElementById('adminAlertUnreadBadge');
+  const alerts = _adminAlertsCache.alerts || [];
+  const unread = Number(_adminAlertsCache.unread_count || 0);
+  if (unreadEl) {
+    unreadEl.textContent = String(unread);
+    unreadEl.classList.toggle('hidden', unread <= 0);
+  }
+  const latest = _adminAlertsCache.latest_alert || alerts[0];
+  if (bar && latest) {
+    const prio = String(latest.priority || 'important').toUpperCase();
+    if (badgeEl) badgeEl.textContent = prio === 'URGENT' ? '🚨 URGENT ADMIN ALERT' : prio === 'INFO' ? 'ℹ️ NOTICE' : '📢 ADMIN NOTICE';
+    if (titleEl) titleEl.textContent = latest.title || 'Announcement';
+    if (textEl) textEl.textContent = String(latest.message || '').slice(0, 120);
+    bar.classList.remove('hidden');
+  } else if (bar) {
+    bar.classList.add('hidden');
+  }
+}
+
+async function loadAdminBroadcastAlertsUi(renderAdminList = false) {
+  try {
+    const track = getSelectedTutoTrack() || localStorage.getItem('supro_edu_track') || 'ALL';
+    const res = await api(`/api/edu/alerts?phone=${encodeURIComponent(STATE.phone || '')}&track=${encodeURIComponent(track)}&limit=20`);
+    _adminAlertsCache = {
+      alerts: res.alerts || [],
+      unread_count: Number(res.unread_count || 0),
+      latest_alert: res.latest_alert || res.alerts?.[0] || null,
+    };
+    renderGlobalAdminAlertBar();
+    if (renderAdminList) {
+      const box = document.getElementById('admAlertsActiveList');
+      if (box) {
+        box.innerHTML = (_adminAlertsCache.alerts || []).length
+          ? _adminAlertsCache.alerts.map((a) => `
+              <div class="list-row" style="cursor:default;padding:10px;margin-bottom:6px;">
+                <div class="between" style="gap:6px;flex-wrap:wrap;">
+                  <strong>${esc(String(a.priority || 'important').toUpperCase())} · ${esc(a.title)} <span class="badge info" style="font-size:10px;">${esc(a.target_track || 'ALL')}</span></strong>
+                  <button type="button" class="chip-btn" style="font-size:11px;color:#fda4af;" onclick="deactivateAdminAlertUi(${JSON.stringify(a.id)})">🗑️ Archive</button>
+                </div>
+                <p class="sub" style="margin:4px 0 0;font-size:12px;">${esc(a.message)}</p>
+              </div>
+            `).join('')
+          : '<p class="sub">No active broadcast alerts right now.</p>';
+      }
+    }
+  } catch {}
+}
+
+function startAdminAlertPolling() {
+  if (_adminAlertPollTimer) clearInterval(_adminAlertPollTimer);
+  _adminAlertPollTimer = setInterval(() => {
+    if (STATE.phone || !document.getElementById('appView')?.classList.contains('hidden')) {
+      loadAdminBroadcastAlertsUi(false);
+    }
+  }, 45000);
+}
+
+function openAdminAlertsModal() {
+  openModal('modalAdminAlerts');
+  loadAdminBroadcastAlertsUi().then(() => {
+    const body = document.getElementById('adminAlertsModalBody');
+    const alerts = _adminAlertsCache.alerts || [];
+    if (!body) return;
+    body.innerHTML = alerts.length
+      ? alerts.map((a) => `
+          <div class="list-row" style="cursor:default;padding:12px;margin-bottom:8px;${!a.is_read ? 'border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.06);' : ''}">
+            <div class="between" style="gap:6px;flex-wrap:wrap;">
+              <strong>${a.priority === 'urgent' ? '🚨' : '📢'} ${esc(a.title)}</strong>
+              <span class="badge ${a.is_read ? 'info' : 'amber'}" style="font-size:10px;">${a.is_read ? 'Read' : 'NEW'} · ${esc(a.target_track || 'ALL')}</span>
+            </div>
+            <p style="margin:6px 0 4px;font-size:13px;line-height:1.45;">${esc(a.message)}</p>
+            <div class="between" style="gap:6px;flex-wrap:wrap;">
+              <small class="sub">${esc(String(a.created_at || '').slice(0, 16).replace('T', ' '))}</small>
+              ${a.action_url ? `<a href="${esc(a.action_url)}" target="_blank" rel="noopener" class="chip-btn" style="padding:3px 9px;font-size:11px;text-decoration:none;">Open Link ↗</a>` : ''}
+            </div>
+          </div>
+        `).join('')
+      : '<p class="sub">No announcements from Admin yet.</p>';
+  });
+}
+
+async function markAdminAlertsReadUi() {
+  if (!STATE.phone) return;
+  try {
+    await api('/api/edu/alerts/read', {
+      method: 'POST',
+      body: JSON.stringify({ phone: STATE.phone, markAll: true }),
+    });
+    await loadAdminBroadcastAlertsUi();
+    openAdminAlertsModal();
+  } catch {}
+}
+
+async function sendAdminAlertUi() {
+  const btn = document.getElementById('admSendAlertBtn');
+  const title = document.getElementById('admAlertTitleInp')?.value?.trim() || 'Important Admin Announcement';
+  const message = document.getElementById('admAlertMsgInp')?.value?.trim() || '';
+  const priority = document.getElementById('admAlertPrioritySel')?.value || 'important';
+  const targetTrack = document.getElementById('admAlertTargetSel')?.value || 'ALL';
+  const actionUrl = document.getElementById('admAlertUrlInp')?.value?.trim() || '';
+  const sendTelegram = Boolean(document.getElementById('admAlertTgChk')?.checked);
+  if (!message) return (window.suproToast || window.alert)('Enter alert message first', true);
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Broadcasting...'; }
+  try {
+    const out = await api('/api/edu/admin/alerts/send', {
+      method: 'POST',
+      body: JSON.stringify({ title, message, priority, targetTrack, targetModule: 'all', actionUrl, sendTelegram, sentBy: STATE.phone || 'admin' }),
+    });
+    if (document.getElementById('admAlertTitleInp')) document.getElementById('admAlertTitleInp').value = '';
+    if (document.getElementById('admAlertMsgInp')) document.getElementById('admAlertMsgInp').value = '';
+    if (document.getElementById('admAlertUrlInp')) document.getElementById('admAlertUrlInp').value = '';
+    (window.suproToast || window.alert)(`📢 Broadcast live across all modules! Telegram alerts: ${Number(out.telegram_notified_count || 0)}`);
+    await loadAdminBroadcastAlertsUi(true);
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '📢 Publish Alert to All Modules'; }
+  }
+}
+
+async function deactivateAdminAlertUi(id) {
+  try {
+    await api(`/api/edu/admin/alerts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    await loadAdminBroadcastAlertsUi(true);
+  } catch (e) { (window.suproToast || window.alert)(e.message, true); }
+}
+
+window.jumpDashStartDay = jumpDashStartDay;
+window.openAdminAlertsModal = openAdminAlertsModal;
+window.markAdminAlertsReadUi = markAdminAlertsReadUi;
+window.loadAdminBroadcastAlertsUi = loadAdminBroadcastAlertsUi;
+window.sendAdminAlertUi = sendAdminAlertUi;
+window.deactivateAdminAlertUi = deactivateAdminAlertUi;
 
 window.openTutOHourViewer = openTutOHourViewer;
 window.closeTutOHourModal = closeTutOHourModal;

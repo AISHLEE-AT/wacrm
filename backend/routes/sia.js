@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const fs = require('fs');
 const path = require('path');
+const { pool } = require('../db');
 const { askSiaAi } = require('../services/suproAiHub');
 const { logSiaQuery } = require('../services/aiRouter');
 const { getFamilyHub } = require('../services/familyService');
@@ -405,6 +406,386 @@ router.post('/whatsapp-sim', (req, res) => {
     reply: `[SIA WhatsApp AI]: ${text} - உங்கள் கோரிக்கை பெறப்பட்டது. கார்டு எண் 1-12 ஐ தேர்ந்தெடுத்து சேவைகளைப் பெறலாம்.`,
     deep_link: `https://wa.me/916381029380?text=${encodeURIComponent(text)}`
   });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SIA TOOLBOX APIs (AI Doubts + URL/PDF/Image + Daily News + Letter PDF + Milk/Flower Live Ledger)
+// ─────────────────────────────────────────────────────────────────────────────
+
+router.get('/toolbox/status', async (req, res) => {
+  try {
+    const { getToolboxAiStatus } = require('../services/siaToolboxService');
+    const st = await getToolboxAiStatus(req.query.phone || '');
+    return res.json({ status: 'success', ...st });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/toolbox/ask', async (req, res) => {
+  try {
+    const { askToolboxAssistant } = require('../services/siaToolboxService');
+    const b = req.body || {};
+    const firstAtt = Array.isArray(b.attachments) ? b.attachments[0] : null;
+    const isPdf = Boolean(b.docBase64 || b.pdfBase64 || (firstAtt?.mimeType || '').includes('pdf'));
+    const out = await askToolboxAssistant({
+      phone: b.phone || '',
+      query: b.query || b.message || b.prompt || '',
+      mode: b.mode || (b.url ? 'link' : 'doubt'),
+      url: b.url || b.link || '',
+      imageBase64: !isPdf ? (b.imageBase64 || b.base64Image || firstAtt?.base64 || '') : '',
+      imageMimeType: b.imageMimeType || firstAtt?.mimeType || 'image/jpeg',
+      docBase64: b.docBase64 || b.pdfBase64 || (isPdf ? firstAtt?.base64 : '') || '',
+      docMimeType: b.docMimeType || firstAtt?.mimeType || 'application/pdf',
+      geminiApiKey: b.gemini_api_key || b.apiKey || '',
+      language: b.language || b.lang || 'en',
+    });
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', success: false, error: err.message });
+  }
+});
+
+router.get('/toolbox/news', async (req, res) => {
+  try {
+    const { getDailyNewsDigest } = require('../services/siaToolboxService');
+    const out = await getDailyNewsDigest({
+      category: req.query.category || 'all',
+      refresh: req.query.refresh === 'true' || req.query.refresh === '1',
+    });
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/toolbox/news/explain', async (req, res) => {
+  try {
+    const { askToolboxAssistant } = require('../services/siaToolboxService');
+    const b = req.body || {};
+    const out = await askToolboxAssistant({
+      phone: b.phone || '',
+      mode: b.mode || 'summary',
+      url: b.link || b.url || '',
+      query: `News Headline: ${b.title || 'Current Event'}\nContext: ${b.snippet || ''}\nExplain this clearly in simple points (students & daily citizen relevance).`,
+      geminiApiKey: b.gemini_api_key || b.apiKey || '',
+      language: b.language || 'en',
+    });
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/toolbox/letter', async (req, res) => {
+  try {
+    const { generateAndSaveLetter } = require('../services/siaToolboxService');
+    const b = req.body || {};
+    const out = await generateAndSaveLetter({
+      phone: b.phone || '',
+      category: b.category || 'official',
+      letterType: b.letterType || b.letter_type || 'application',
+      senderName: b.senderName || b.sender_name || '',
+      senderAddress: b.senderAddress || b.sender_address || '',
+      recipientName: b.recipientName || b.recipient || '',
+      subject: b.subject || '',
+      keyPoints: b.keyPoints || b.key_points || b.details || '',
+      dateStr: b.dateStr || b.date || '',
+      language: b.language || b.lang || 'en',
+      tone: b.tone || 'formal',
+      geminiApiKey: b.gemini_api_key || b.apiKey || '',
+      allowTemplateFallback: Boolean(b.allowTemplateFallback || b.allow_template_fallback),
+    });
+    return res.json({ status: out.success ? 'success' : 'error', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', success: false, error: err.message });
+  }
+});
+
+router.get('/toolbox/letters', async (req, res) => {
+  try {
+    const { listUserLetters } = require('../services/siaToolboxService');
+    const letters = await listUserLetters(req.query.phone || '', req.query.limit || 15);
+    return res.json({ status: 'success', letters });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.put('/toolbox/letters/:id', async (req, res) => {
+  try {
+    const { updateLetter } = require('../services/siaToolboxService');
+    const row = await updateLetter(req.params.id, req.body || {});
+    if (!row) return res.status(404).json({ status: 'error', error: 'Letter not found' });
+    return res.json({ status: 'success', letter: row, pdf_url: `/api/sia/toolbox/letters/${row.id}/pdf` });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.get('/toolbox/letters/:id/pdf', async (req, res) => {
+  try {
+    const { getLetterPdf } = require('../services/siaToolboxService');
+    const out = await getLetterPdf(req.params.id);
+    if (!out) return res.status(404).json({ error: 'Letter not found' });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="aisology_letter_${req.params.id}.pdf"`);
+    return res.send(out.pdf);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+// Live SSE Stream for instant Milk & Flower vendor -> user updates
+router.get('/toolbox/ledger/stream', (req, res) => {
+  const { normalizePhone } = require('../services/geo');
+  const { subscribeSSE } = require('../services/realtimeHub');
+  const { clean10 } = normalizePhone(req.query.phone || '');
+  const channels = clean10 ? [`ledger:${clean10}`, `user:${clean10}`, `vendor:${clean10}`] : ['global'];
+  return subscribeSSE(req, res, channels);
+});
+
+router.get('/toolbox/ledger/vendor', async (req, res) => {
+  try {
+    const { listVendorWorkspace } = require('../services/siaToolboxService');
+    const data = await listVendorWorkspace({
+      vendorPhone: req.query.phone || '',
+      commodityType: req.query.commodity || req.query.commodity_type || 'milk',
+      from: req.query.from || '',
+      to: req.query.to || '',
+    });
+    return res.json({ status: 'success', ...data });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/toolbox/ledger/party', async (req, res) => {
+  try {
+    const { upsertCommodityParty } = require('../services/siaToolboxService');
+    const b = req.body || {};
+    const party = await upsertCommodityParty({
+      id: b.id || null,
+      vendorPhone: b.vendorPhone || b.vendor_phone || b.phone || '',
+      commodityType: b.commodityType || b.commodity_type || b.commodity || 'milk',
+      vendorRole: b.vendorRole || b.vendor_role || 'collector',
+      partyName: b.partyName || b.party_name || b.name || '',
+      partyPhone: b.partyPhone || b.party_phone || '',
+      unitLabel: b.unitLabel || b.unit_label || '',
+      defaultRate: b.defaultRate ?? b.default_rate ?? null,
+      defaultSession: b.defaultSession || b.default_session || 'morning',
+      notes: b.notes || '',
+    });
+    return res.json({ status: 'success', success: true, party });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.delete('/toolbox/ledger/party/:id', async (req, res) => {
+  try {
+    const { deleteCommodityParty } = require('../services/siaToolboxService');
+    const out = await deleteCommodityParty(req.query.phone || req.body?.phone || '', req.params.id);
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/toolbox/ledger/entry', async (req, res) => {
+  try {
+    const { recordCommodityEntry } = require('../services/siaToolboxService');
+    const b = req.body || {};
+    const entry = await recordCommodityEntry({
+      vendorPhone: b.vendorPhone || b.vendor_phone || b.phone || '',
+      partyId: b.partyId || b.party_id || null,
+      partyName: b.partyName || b.party_name || '',
+      partyPhone: b.partyPhone || b.party_phone || '',
+      commodityType: b.commodityType || b.commodity_type || b.commodity || 'milk',
+      vendorRole: b.vendorRole || b.vendor_role || '',
+      entryDate: b.entryDate || b.entry_date || '',
+      session: b.session || 'morning',
+      quantity: b.quantity,
+      unitLabel: b.unitLabel || b.unit_label || '',
+      ratePerUnit: b.ratePerUnit ?? b.rate_per_unit ?? null,
+      qualityNote: b.qualityNote || b.quality_note || '',
+      source: b.source || 'vendor_live',
+    });
+    return res.json({ status: 'success', success: true, entry });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/toolbox/ledger/entries/batch', async (req, res) => {
+  try {
+    const { recordBatchCommodityEntries } = require('../services/siaToolboxService');
+    const b = req.body || {};
+    const out = await recordBatchCommodityEntries({
+      vendorPhone: b.vendorPhone || b.vendor_phone || b.phone || '',
+      commodityType: b.commodityType || b.commodity_type || 'milk',
+      entryDate: b.entryDate || b.entry_date || '',
+      session: b.session || 'morning',
+      items: b.items || [],
+    });
+    return res.json({ status: 'success', success: true, ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.delete('/toolbox/ledger/entry/:id', async (req, res) => {
+  try {
+    const { deleteCommodityEntry } = require('../services/siaToolboxService');
+    const out = await deleteCommodityEntry(req.query.phone || req.body?.phone || '', req.params.id);
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/toolbox/ledger/rate', async (req, res) => {
+  try {
+    const { setDailyRateAndRecalculate } = require('../services/siaToolboxService');
+    const b = req.body || {};
+    const out = await setDailyRateAndRecalculate({
+      vendorPhone: b.vendorPhone || b.vendor_phone || b.phone || '',
+      commodityType: b.commodityType || b.commodity_type || b.commodity || 'milk',
+      entryDate: b.entryDate || b.entry_date || '',
+      dateFrom: b.dateFrom || b.date_from || '',
+      dateTo: b.dateTo || b.date_to || '',
+      session: b.session || 'all',
+      ratePerUnit: b.ratePerUnit ?? b.rate_per_unit ?? b.rate,
+      notes: b.notes || '',
+    });
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/toolbox/ledger/payment', async (req, res) => {
+  try {
+    const { addCommodityPayment } = require('../services/siaToolboxService');
+    const b = req.body || {};
+    const payment = await addCommodityPayment({
+      vendorPhone: b.vendorPhone || b.vendor_phone || b.phone || '',
+      partyId: b.partyId || b.party_id,
+      commodityType: b.commodityType || b.commodity_type || 'milk',
+      paymentDate: b.paymentDate || b.payment_date || '',
+      amount: b.amount,
+      mode: b.mode || 'cash',
+      note: b.note || '',
+    });
+    return res.json({ status: 'success', success: true, payment });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.get('/toolbox/ledger/bill/:partyId', async (req, res) => {
+  try {
+    const { getPartyStatement } = require('../services/siaToolboxService');
+    const stmt = await getPartyStatement({
+      partyId: req.params.partyId,
+      from: req.query.from || '',
+      to: req.query.to || '',
+    });
+    const { pdfBuffer, ...cleanStmt } = stmt;
+    return res.json({ status: 'success', ...cleanStmt });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.get('/toolbox/ledger/bill/:partyId/pdf', async (req, res) => {
+  try {
+    const { getPartyStatement } = require('../services/siaToolboxService');
+    const stmt = await getPartyStatement({
+      partyId: req.params.partyId,
+      from: req.query.from || '',
+      to: req.query.to || '',
+    });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="aisology_${stmt.party.commodity_type}_bill_${req.params.partyId}.pdf"`);
+    return res.send(stmt.pdfBuffer);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.post('/toolbox/ledger/bill/:partyId/send-telegram', async (req, res) => {
+  try {
+    const { getPartyStatement } = require('../services/siaToolboxService');
+    const stmt = await getPartyStatement({
+      partyId: req.params.partyId,
+      from: req.body?.from || req.query.from || '',
+      to: req.body?.to || req.query.to || '',
+    });
+    const pPhone = stmt.party?.party_phone;
+    if (!pPhone) return res.status(400).json({ status: 'error', error: 'This member has no linked phone number — use WhatsApp/PDF share instead.' });
+    const profRes = await pool
+      .query(
+        `SELECT telegram_chat_id FROM public.profiles
+         WHERE (phone LIKE $1 OR whatsapp LIKE $1) AND telegram_chat_id IS NOT NULL AND telegram_chat_id <> ''
+         LIMIT 1`,
+        [`%${pPhone}%`]
+      )
+      .catch(() => ({ rows: [] }));
+    const chatId = profRes.rows[0]?.telegram_chat_id;
+    if (!chatId) {
+      return res.json({ status: 'error', sent: false, error: 'Member has not linked Telegram yet — use WhatsApp / PDF Share button.' });
+    }
+    const { sendTelegramMessage, sendTelegramDocumentBuffer } = require('../services/telegramBotService');
+    await sendTelegramMessage(chatId, stmt.whatsapp_share_text.replace(/\*/g, ''), {}).catch(() => null);
+    await sendTelegramDocumentBuffer(
+      chatId,
+      `aisology_${stmt.party.commodity_type}_bill_${stmt.party.id}.pdf`,
+      stmt.pdfBuffer,
+      `🧾 ${stmt.party.party_name} · ${stmt.period_from} to ${stmt.period_to}`
+    ).catch(() => null);
+    return res.json({ status: 'success', sent: true });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.get('/toolbox/my-account', async (req, res) => {
+  try {
+    const { getCustomerLiveAccount } = require('../services/siaToolboxService');
+    const data = await getCustomerLiveAccount({
+      customerPhone: req.query.phone || '',
+      commodityType: req.query.commodity || req.query.commodity_type || 'milk',
+      from: req.query.from || '',
+      to: req.query.to || '',
+    });
+    return res.json({ status: 'success', ...data });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/toolbox/my-account/entry', async (req, res) => {
+  try {
+    const { recordCommodityEntry } = require('../services/siaToolboxService');
+    const b = req.body || {};
+    const entry = await recordCommodityEntry({
+      vendorPhone: b.phone || b.customerPhone || '',
+      partyName: b.vendorName || b.partyName || 'Local Vendor',
+      commodityType: b.commodityType || b.commodity_type || 'milk',
+      vendorRole: 'seller',
+      entryDate: b.entryDate || b.entry_date || '',
+      session: b.session || 'morning',
+      quantity: b.quantity,
+      unitLabel: b.unitLabel || b.unit_label || '',
+      ratePerUnit: b.ratePerUnit ?? b.rate_per_unit ?? null,
+      qualityNote: b.note || b.qualityNote || '',
+      source: 'self',
+    });
+    return res.json({ status: 'success', success: true, entry });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
 });
 
 module.exports = router;

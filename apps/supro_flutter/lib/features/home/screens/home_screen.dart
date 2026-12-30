@@ -43,6 +43,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _avatarUrl = '';
   String _profileName = '';
   String _locationText = 'Tamil Nadu, India';
+  String _activeCourseLabel = '';
+  int _unlockedDay = 1;
 
   static const List<_BrandSectionItem> _brandSections = [
     _BrandSectionItem(
@@ -60,8 +62,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       route: '/testo',
     ),
     _BrandSectionItem(
-      title: 'SIA AI Tutor',
-      subtitle: 'Instant Doubts & Snap-to-Solve',
+      title: 'SIA AI ToolBox',
+      subtitle: 'Doubts, News, Links/PDF, Letters & Milk/Flower',
       color: Color(0xFFA78BFA),
       icon: LucideIcons.sparkles,
       route: '/sia',
@@ -97,6 +99,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _locationText = user?.location?.isNotEmpty == true
             ? user!.location!
             : (prefs.getString('user_location') ?? 'Tamil Nadu, India');
+        _activeCourseLabel = prefs.getString('supro_edu_track') ?? '';
+        _unlockedDay = prefs.getInt('supro_unlocked_day') ?? 1;
       });
     }
 
@@ -127,6 +131,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (name.isNotEmpty) _profileName = name;
               if (avatar.isNotEmpty) _avatarUrl = avatar;
               if (loc.isNotEmpty) _locationText = loc;
+            });
+          }
+        }
+        final eduRes = await http
+            .get(Uri.parse('${AppEnv.apiUrl}/api/edu/dashboard?phone=$clean10'))
+            .timeout(const Duration(seconds: 6));
+        if (eduRes.statusCode == 200) {
+          final eduData = json.decode(eduRes.body);
+          final stuMap = (eduData['student'] is Map) ? eduData['student'] as Map : const {};
+          final trMap = (stuMap['track'] is Map)
+              ? stuMap['track'] as Map
+              : ((eduData['track'] is Map) ? eduData['track'] as Map : const {});
+          final courseLbl = (trMap['label'] ?? stuMap['academic_class'] ?? trMap['key'] ?? '').toString().trim();
+          final courseKey = (trMap['key'] ?? stuMap['exam_goal'] ?? '').toString().trim();
+          final uDay = int.tryParse('${eduData['unlocked_day'] ?? stuMap['unlocked_day'] ?? 1}') ?? 1;
+          if (courseKey.isNotEmpty) {
+            await prefs.setString('supro_edu_track', courseKey);
+          }
+          await prefs.setInt('supro_unlocked_day', uDay);
+          if (mounted) {
+            setState(() {
+              if (courseLbl.isNotEmpty) _activeCourseLabel = courseLbl;
+              _unlockedDay = uDay;
             });
           }
         }
@@ -345,6 +372,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        InkWell(
+                          onTap: () => context.go('/teacho'),
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0EA5E9).withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.42)),
+                            ),
+                            child: Text(
+                              '🎯 ${_activeCourseLabel.isNotEmpty ? _activeCourseLabel : "Select Course"} · Day $_unlockedDay / 365',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 11, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 16),
                         Wrap(
                           spacing: 8,
@@ -491,14 +536,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ? 'TutO ஸ்மார்ட் பாடங்கள்'
                                 : idx == 1
                                     ? 'TestO தேர்வு ஆய்வகம்'
-                                    : 'SIA AI ஆசிரியர்')
+                                    : 'SIA AI கருவிப் பெட்டகம்')
                             : item.title;
                         final subtitle = isTa
                             ? (idx == 0
                                 ? 'பள்ளி, கல்லூரி & நுழைவுத் தேர்வுப் பயிற்சி'
                                 : idx == 1
                                     ? 'NEET, JEE, TNPSC & பொதுத் தேர்வு'
-                                    : 'உடனடி சந்தேகங்கள் & புகைப்படத் தீர்வு')
+                                    : 'சந்தேகம், செய்தி, கடிதம் PDF & பால்/பூ கணக்கு')
                             : item.subtitle;
                         return Padding(
                           padding: EdgeInsets.only(bottom: idx < _brandSections.length - 1 ? 10 : 0),

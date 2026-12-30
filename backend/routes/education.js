@@ -631,4 +631,65 @@ router.get('/tuto/hour-content', async (req, res) => {
   }
 });
 
+router.get('/alerts', async (req, res) => {
+  try {
+    const { listActiveAdminAlerts } = require('../services/adminAlertService');
+    const data = await listActiveAdminAlerts({
+      phone: req.query.phone || '',
+      track: req.query.track || 'ALL',
+      moduleName: req.query.module || 'all',
+      limit: req.query.limit || 20,
+    });
+    res.json({ status: 'success', success: true, ...data });
+  } catch (err) {
+    res.status(500).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/alerts/read', async (req, res) => {
+  try {
+    const { markAdminAlertsRead } = require('../services/adminAlertService');
+    const b = req.body || {};
+    const out = await markAdminAlertsRead({
+      phone: b.phone || '',
+      alertId: b.alertId || b.alert_id || null,
+      markAll: Boolean(b.markAll ?? b.mark_all),
+    });
+    res.json({ status: 'success', success: true, ...out });
+  } catch (err) {
+    res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/admin/alerts/send', async (req, res) => {
+  try {
+    const { sendAdminBroadcastAlert } = require('../services/adminAlertService');
+    const b = req.body || {};
+    const out = await sendAdminBroadcastAlert({
+      title: b.title || '',
+      message: b.message || b.text || '',
+      priority: b.priority || 'important',
+      targetTrack: b.targetTrack || b.target_track || 'ALL',
+      targetModule: b.targetModule || b.target_module || 'all',
+      actionUrl: b.actionUrl || b.action_url || '',
+      sendTelegram: b.sendTelegram !== false && b.send_telegram !== false,
+      sentBy: b.sentBy || b.updatedBy || 'admin',
+      expiresHours: b.expiresHours || b.expires_hours || 168,
+    });
+    res.json({ status: 'success', success: true, ...out });
+  } catch (err) {
+    res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.delete('/admin/alerts/:id', async (req, res) => {
+  try {
+    const { deactivateAdminAlert } = require('../services/adminAlertService');
+    const out = await deactivateAdminAlert(req.params.id);
+    res.json({ status: 'success', success: true, ...out });
+  } catch (err) {
+    res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
 module.exports = router;

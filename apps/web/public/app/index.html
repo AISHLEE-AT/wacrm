@@ -85,8 +85,8 @@
   <script>
     (function(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){document.documentElement.classList.add('is-tg-mini');tg.ready();tg.expand();if(typeof tg.requestFullscreen==='function'&&!tg.isFullscreen){tg.requestFullscreen();}if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#060A14');if(tg.setBackgroundColor)tg.setBackgroundColor('#060A14');}}catch(_){}})();
   </script>
-  <link rel="stylesheet" href="/assets/supro-2027.css?v=202733" />
-  <link rel="stylesheet" href="/assets/supro-studio.css?v=202733" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202741" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202741" />
 </head>
 <body class="is-pure-home">
   <div class="shell">
@@ -105,6 +105,7 @@
       <div class="top-actions">
         <button id="btnTgFullscreen" type="button" class="chip-btn hidden" onclick="window.requestAisologyTgFullscreen?.()" data-en="⛶ Full" data-ta="⛶ முழுத்திரை">⛶ Full</button>
         <button type="button" class="chip-btn" onclick="shellToggleLang()" id="btnLang" data-supro-lang-btn>தமிழ் / EN</button>
+        <button id="btnAdminAlertsNav" type="button" class="chip-btn hidden" onclick="openAdminAlertsModal()">🔔 <span data-en="Alerts" data-ta="அறிவிப்புகள்">Alerts</span> <span id="adminAlertUnreadBadge" class="badge amber hidden" style="margin-left:3px;padding:1px 6px;font-size:10px;">0</span></button>
         <button id="btnPushNotify" type="button" class="chip-btn hidden" onclick="enableFreeWebPush()" data-en="Alerts" data-ta="அறிவிப்புகள்">Alerts</button>
         <button id="btnLogout" type="button" class="chip-btn hidden" onclick="logoutSession()" data-en="Lock" data-ta="பூட்டு">Lock</button>
         <button id="btnUnlockTop" type="button" class="chip-btn chip-btn-cta" onclick="openAuthDrawer()">
@@ -283,7 +284,7 @@
             </div>
             <div class="row" style="margin-top:14px;">
               <button type="button" class="btn btn-soft" onclick="window.goOnbWizardStep?.(2)">← Back</button>
-              <button type="button" class="btn btn-wa" style="flex:1;" onclick="window.goOnbWizardStep?.(4)">Next: Choose Learning Role →</button>
+              <button type="button" class="btn btn-wa" style="flex:1;" onclick="window.goToStudentCourseOnboardingStep?.()">Next: Select Course →</button>
             </div>
           </div>
 
@@ -298,12 +299,12 @@
 
           <div id="onbStep5" class="hidden">
             <div class="between">
-              <span class="ver-pill" id="onbChosenRoleBadge">TRACK OPTIONS · STEP 5</span>
-              <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="window.goOnbWizardStep?.(4)">← Change</button>
+              <span class="ver-pill" id="onbChosenRoleBadge">SELECT YOUR COURSE · STEP 4</span>
+              <span class="badge ok" style="font-size:10px;">🎓 Student · Starts Day 1</span>
             </div>
             <div id="onbDynamicQuestions" style="margin-top:10px;"></div>
             <div class="row" style="margin-top:16px;">
-              <button type="button" class="btn btn-soft" onclick="window.goOnbWizardStep?.(4)">← Back</button>
+              <button type="button" class="btn btn-soft" onclick="window.goOnbWizardStep?.(3)">← Back</button>
               <button type="button" class="btn btn-wa" style="flex:1;" onclick="window.goOnbWizardStep?.(6)">
                 Next: Gemini AI Key →
               </button>
@@ -388,6 +389,16 @@
         <section class="studio-main" id="studioMainPane">
           <span id="tab-student" class="hidden"></span>
 
+          <!-- Persistent Global Admin Notification Alert Bar (Visible across ALL Modules) -->
+          <div id="globalAdminAlertBar" class="hidden" style="margin-bottom:10px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(245,158,11,0.16),rgba(15,23,42,0.92));border:1px solid rgba(245,158,11,0.48);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer;" onclick="openAdminAlertsModal()">
+            <div style="flex:1;min-width:200px;">
+              <span id="globalAdminAlertBadge" class="badge amber" style="font-size:10px;margin-right:6px;">📢 ADMIN NOTICE</span>
+              <strong id="globalAdminAlertTitle" style="font-size:13px;color:#fef3c7;">Important Notice</strong>
+              <span id="globalAdminAlertText" class="sub" style="margin-left:6px;font-size:12px;color:#fde68a;"></span>
+            </div>
+            <span class="chip-btn" style="padding:4px 10px;font-size:11px;">View Alerts →</span>
+          </div>
+
           <div id="eduInnerBackBar" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);">
             <button type="button" class="chip-btn" onclick="switchWorkspaceTileView('edu_home')" data-en="← Back to Dashboard" data-ta="← முகப்புக்குத் திரும்பு">← Back to Dashboard</button>
             <button type="button" class="chip-btn" onclick="switchWorkspaceTileView('edu_settings')" data-en="✏️ Edit Profile" data-ta="✏️ சுயவிவரம் திருத்து">✏️ Edit Profile</button>
@@ -414,6 +425,17 @@
               <h3 id="dashProfileName" style="margin:0;font-size:21px;font-weight:900;color:var(--ink);">AISOLOGY Learner</h3>
               <p id="dashProfileMeta" class="sub" style="margin:5px 0 10px;font-size:12.5px;">Tamil Nadu, India</p>
               <span class="ver-pill" id="dashProfileMode">Learner · The Study of Super-Intelligence</span>
+
+              <div id="dashActiveJourneyStrip" class="status-note" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;text-align:left;background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.38);">
+                <div>
+                  <strong id="dashJourneyTitle" style="font-size:12.5px;color:#6ee7b7;">🚀 Course Ready · Day 1 / 365</strong>
+                  <div id="dashJourneySub" class="sub" style="font-size:11px;margin-top:2px;">Finish Day 1 to unlock Day 2 immediately (advance at your own pace!).</div>
+                </div>
+                <div class="row" style="gap:6px;">
+                  <button type="button" class="btn btn-wa" style="padding:6px 12px;font-size:11.5px;" onclick="jumpDashStartDay('tuto')">▶ Day <span id="dashStartDayNum">1</span> TutO</button>
+                  <button type="button" class="btn btn-blue" style="padding:6px 12px;font-size:11.5px;" onclick="jumpDashStartDay('testo')">📝 Day <span id="dashCbtDayNum">1</span> CBT</button>
+                </div>
+              </div>
 
               <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px;">
                 <button type="button" class="btn btn-wa" style="padding:10px 18px;font-size:13px;" onclick="switchWorkspaceTileView('edu_settings')" data-en="✏️ Edit Profile &amp; Photo" data-ta="✏️ சுயவிவரம் &amp; புகைப்படம்">
@@ -458,9 +480,9 @@
                   <small class="sub" style="display:block;font-size:11.5px;margin:3px 0 0;color:#cbd5e1;" data-en="Mock Tests: NEET, JEE, TNPSC &amp; Boards" data-ta="மாதிரித் தேர்வுகள்: NEET, JEE, TNPSC &amp; பொதுத் தேர்வு">Mock Tests: NEET, JEE, TNPSC &amp; Boards</small>
                 </button>
                 <button type="button" class="tile" style="text-align:left;cursor:pointer;padding:14px 16px;background:linear-gradient(135deg,rgba(168,85,247,0.20),rgba(10,15,30,0.94));border:1px solid rgba(168,85,247,0.48);" onclick="switchWorkspaceTileView('edu_doubts')">
-                  <div style="font-size:19px;">🤖</div>
-                  <strong style="display:block;font-size:13.5px;color:#c084fc;margin-top:5px;" data-en="SIA AI Tutor" data-ta="SIA AI ஆசிரியர்">SIA AI Tutor</strong>
-                  <small class="sub" style="display:block;font-size:11.5px;margin:3px 0 0;color:#cbd5e1;" data-en="Instant Doubts &amp; Snap-to-Solve" data-ta="உடனடி சந்தேகங்கள் &amp; புகைப்படத் தீர்வு">Instant Doubts &amp; Snap-to-Solve</small>
+                  <div style="font-size:19px;">🧰</div>
+                  <strong style="display:block;font-size:13.5px;color:#c084fc;margin-top:5px;" data-en="SIA AI ToolBox" data-ta="SIA AI கருவிப் பெட்டகம்">SIA AI ToolBox</strong>
+                  <small class="sub" style="display:block;font-size:11.5px;margin:3px 0 0;color:#cbd5e1;" data-en="Doubts, News, PDF/Links, Letters &amp; Milk/Flower" data-ta="சந்தேகம், செய்தி, PDF/இணைப்பு, கடிதம் &amp; பால்/பூ கணக்கு">Doubts, News, PDF/Links, Letters &amp; Milk/Flower</small>
                 </button>
               </div>
             </div>
@@ -750,6 +772,9 @@
                 <!-- TuTo <-> TestO Integrity Coach Strip -->
                 <div id="testoIntegrityBanner" class="status-note hidden" style="margin-top:10px;"></div>
 
+                <!-- Sequential Day Progress Ribbon (Finish Day N -> Immediately Unlock Day N+1 on Same Day!) -->
+                <div id="testoCalendarOverviewBox" style="margin-top:10px;"></div>
+
                 <!-- 8-Hour CBT Dashboard Grid for Selected Course & Profile -->
                 <div id="eduTesto365Box" style="margin-top:12px;">Loading your course CBT exams...</div>
               </div>
@@ -783,56 +808,252 @@
             </div>
           </div>
 
-          <!-- ══ VIEW 4: AI TUTOR & ADMISSIONS COUNSELLING DESK ════════════════════ -->
+          <!-- ══ VIEW 4: SIA AI TOOLBOX (DOUBTS, LINKS/PDF, NEWS, LETTERS, MILK/FLOWER) ══ -->
           <div id="viewEduDoubts" class="edu-view-pane hidden">
             <div class="glass-card" style="padding:16px 18px;">
-              <div class="between" style="margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+              <div class="between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
                 <div>
-                  <span class="ver-pill">AI TUTOR &amp; ADMISSIONS CONSULTANCY</span>
-                  <h3 style="margin:6px 0 0;">🤖 Bilingual Academic Doubt Solver &amp; College Admissions Desk</h3>
+                  <span class="ver-pill" style="background:rgba(168,85,247,0.18);color:#d8b4fe;border-color:rgba(168,85,247,0.4);">🧰 SUPER INTELLIGENT AGENT · DAILY TOOLBOX</span>
+                  <h3 style="margin:6px 0 0;">🤖 SIA ToolBox — AI Doubts, News, PDF/Links, Letters &amp; Milk/Flower</h3>
                 </div>
-                <span class="badge info" id="aiContextBadge">AISOLOGY AI Tutor</span>
+                <span class="badge info" id="siaAiTierBadge">Checking Profile Gemini Key...</span>
               </div>
-              <div class="ai-omni">
-                <input id="chatInput" placeholder="Ask Maths/Science doubts, School/College admissions, TNEA cutoff, NEET counselling or study plan..." onkeydown="if(event.key==='Enter')sendChat()" />
-                <input id="omniFile" type="file" accept="image/*,application/pdf" class="hidden" onchange="onOmniFilePicked(this)" />
-                <button class="btn btn-soft" style="padding:9px 11px;" title="Attach Textbook Photo / Scorecard PDF" onclick="document.getElementById('omniFile').click()">📸</button>
-                <button class="btn btn-soft" style="padding:9px 11px;" title="Voice Input (Tamil / English)" onclick="startVoiceInput()">🎙️</button>
-                <button class="btn btn-wa" style="padding:9px 16px;" onclick="sendChat()">Ask AI</button>
+
+              <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+                <button type="button" id="siaTabBtn_ask" class="chip-btn active" onclick="switchSiaToolboxTab('ask')">🧠 Ask, Link, Photo &amp; PDF</button>
+                <button type="button" id="siaTabBtn_news" class="chip-btn" onclick="switchSiaToolboxTab('news')">📰 News of the Day</button>
+                <button type="button" id="siaTabBtn_letter" class="chip-btn" onclick="switchSiaToolboxTab('letter')">✉️ Letter &amp; PDF Studio</button>
+                <button type="button" id="siaTabBtn_commodity" class="chip-btn" onclick="switchSiaToolboxTab('commodity')">🥛 Milk &amp; 🌸 Flower Ledger</button>
               </div>
-              <div id="omniAttachRow" class="row hidden" style="margin-top:7px;">
-                <span class="badge ok" id="omniAttachLabel">📎 Attached</span>
-                <button class="chip-btn" style="padding:3px 9px;font-size:11px;" onclick="clearOmniAttach()">✕ Clear</button>
-              </div>
-              <div class="row" style="margin-top:8px;gap:6px;" id="quickPrompts"></div>
-              <div id="chatBox" class="chat-drawer hidden"></div>
-              <div id="aiGeminiBanner" class="hidden" style="margin-top:10px;padding:11px 13px;border-radius:14px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.25);font-size:12px;line-height:1.5;">
-                <div class="between" style="gap:8px;flex-wrap:wrap;">
-                  <strong>🔑 Add Your Free Gemini API Key for Unlimited AI Tutor</strong>
-                  <div class="row" style="gap:6px;">
-                    <a class="badge ok" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="text-decoration:none;">🌐 Get Key Online ↗</a>
-                    <button type="button" class="badge" style="cursor:pointer;" onclick="toggleSetup(true)">⚙️ Save Key</button>
+
+              <!-- TOOL 1: ASK DOUBTS + IMAGE + PDF + WEB/YOUTUBE LINK -->
+              <div id="siaTabPane_ask">
+                <div class="ai-omni">
+                  <input id="chatInput" placeholder="Ask study doubts, paste topic, or write question (English / தமிழ்)..." onkeydown="if(event.key==='Enter')askSiaToolboxUi()" />
+                  <input id="omniFile" type="file" accept="image/*,application/pdf" class="hidden" onchange="onOmniFilePicked(this)" />
+                  <button class="btn btn-soft" style="padding:9px 11px;" title="Attach Image or PDF" onclick="document.getElementById('omniFile').click()">📸/📄</button>
+                  <button class="btn btn-soft" style="padding:9px 11px;" title="Voice Input" onclick="startVoiceInput()">🎙️</button>
+                  <button class="btn btn-wa" style="padding:9px 16px;" onclick="askSiaToolboxUi()">Ask SIA →</button>
+                </div>
+                <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;">
+                  <input id="siaLinkUrlInp" type="url" placeholder="🔗 Paste Website / Article / PDF Link to summarize or explain..." style="flex:2;min-width:210px;" />
+                  <select id="siaAskModeSel" style="width:185px;">
+                    <option value="doubt">🎯 Direct Doubt Answer</option>
+                    <option value="summary">⚡ Crisp Summary (Bullets)</option>
+                    <option value="detailed">📖 Detailed Explanation</option>
+                  </select>
+                </div>
+                <div id="omniAttachRow" class="row hidden" style="margin-top:7px;">
+                  <span class="badge ok" id="omniAttachLabel">📎 Attached</span>
+                  <button class="chip-btn" style="padding:3px 9px;font-size:11px;" onclick="clearOmniAttach()">✕ Clear</button>
+                </div>
+                <div class="row" style="margin-top:8px;gap:6px;" id="quickPrompts"></div>
+                <div id="chatBox" class="chat-drawer hidden"></div>
+                <div id="aiGeminiBanner" class="hidden" style="margin-top:10px;padding:11px 13px;border-radius:14px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.25);font-size:12px;line-height:1.5;">
+                  <div class="between" style="gap:8px;flex-wrap:wrap;">
+                    <strong>🔑 Add Your Free Gemini API Key in Profile to Power SIA ToolBox</strong>
+                    <div class="row" style="gap:6px;">
+                      <a class="badge ok" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="text-decoration:none;">🌐 Get Key ↗</a>
+                      <button type="button" class="badge" style="cursor:pointer;" onclick="toggleSetup(true)">⚙️ Save in Profile</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="bento-2" style="margin-top:14px;">
+                  <div class="tile">
+                    <h3>🧠 Concept &amp; Admissions Quick Solver</h3>
+                    <div class="row" style="margin-top:8px;">
+                      <input id="stuQuestion" placeholder="Ask subject doubt or college admission query..." style="flex:1;" />
+                      <button class="btn btn-blue" onclick="askStudentTutor()">Solve &amp; Save</button>
+                    </div>
+                    <div id="stuAnswer" class="list-row hidden" style="margin-top:10px;cursor:default;"></div>
+                  </div>
+                  <div class="tile">
+                    <div class="between">
+                      <h3>📜 Saved Doubt &amp; Tool History</h3>
+                      <button type="button" class="chip-btn" onclick="loadEduDashboard()">🔄 Refresh</button>
+                    </div>
+                    <div id="eduDoubtsHistoryList" style="margin-top:8px;"></div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div class="bento-2" style="margin-top:14px;">
-              <div class="tile">
-                <h3>🧠 Concept &amp; Admissions Quick Solver</h3>
-                <div class="row" style="margin-top:8px;">
-                  <input id="stuQuestion" placeholder="Ask subject doubt or college admission query..." style="flex:1;" />
-                  <button class="btn btn-blue" onclick="askStudentTutor()">Solve &amp; Save</button>
+              <!-- TOOL 2: NEWS OF THE DAY -->
+              <div id="siaTabPane_news" class="hidden">
+                <div class="between" style="gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                  <div class="row" style="gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="chip-btn active" onclick="loadSiaNewsUi('all', false)">🌍 All News</button>
+                    <button type="button" class="chip-btn" onclick="loadSiaNewsUi('education', false)">🎓 Exams &amp; Edu</button>
+                    <button type="button" class="chip-btn" onclick="loadSiaNewsUi('tn', false)">🏛️ Tamil Nadu</button>
+                    <button type="button" class="chip-btn" onclick="loadSiaNewsUi('india', false)">🇮🇳 India</button>
+                    <button type="button" class="chip-btn" onclick="loadSiaNewsUi('tech', false)">💡 Science &amp; Tech</button>
+                  </div>
+                  <button type="button" class="btn btn-soft" onclick="loadSiaNewsUi('all', true)">🔄 Live Refresh</button>
                 </div>
-                <div id="stuAnswer" class="list-row hidden" style="margin-top:10px;cursor:default;"></div>
+                <div id="siaNewsListBox"></div>
               </div>
 
-              <div class="tile">
-                <div class="between">
-                  <h3>📜 Saved Doubt History</h3>
-                  <button type="button" class="chip-btn" onclick="loadEduDashboard()">🔄 Refresh</button>
+              <!-- TOOL 3: OFFICIAL & PERSONAL LETTER GENERATOR + A4 PDF SHARE -->
+              <div id="siaTabPane_letter" class="hidden">
+                <div class="bento-2">
+                  <div class="tile">
+                    <h4 style="margin-top:0;">✉️ Draft Official / Personal Letter</h4>
+                    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                      <select id="letCategorySel" style="flex:1;">
+                        <option value="official">🏛️ Official Letter</option>
+                        <option value="personal">💌 Personal Letter</option>
+                      </select>
+                      <select id="letTypeSel" style="flex:1;">
+                        <option value="leave">Leave Application</option>
+                        <option value="bonafide">Bonafide / TC / Certificate</option>
+                        <option value="petition">Govt / Collector / Civic Petition</option>
+                        <option value="bank_kyc">Bank / Request Letter</option>
+                        <option value="fee_concession">Fee / Scholarship Request</option>
+                        <option value="invitation">Invitation / Thank-You Note</option>
+                        <option value="custom">Other Custom Letter</option>
+                      </select>
+                    </div>
+                    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                      <select id="letToneSel" style="flex:1;">
+                        <option value="formal">Formal &amp; Respectful</option>
+                        <option value="urgent">Urgent / Priority</option>
+                        <option value="warm">Warm / Personal</option>
+                      </select>
+                      <select id="letLangSel" style="flex:1;">
+                        <option value="en">English PDF</option>
+                        <option value="ta">தமிழ் (Tamil)</option>
+                      </select>
+                    </div>
+                    <input id="letSenderInp" placeholder="From Name (auto-fills from your profile)" style="margin-bottom:6px;" />
+                    <input id="letAddrInp" placeholder="From Address / City / Class (optional)" style="margin-bottom:6px;" />
+                    <input id="letRecipInp" placeholder="To: Principal / Manager / Tahsildar / Friend" style="margin-bottom:6px;" />
+                    <input id="letSubjectInp" placeholder="Subject / Reason (e.g. 2 Days Medical Leave)" style="margin-bottom:6px;" />
+                    <textarea id="letDetailsInp" rows="3" placeholder="Key dates, roll number, or extra details to include..." style="margin-bottom:8px;"></textarea>
+                    <div class="row" style="gap:6px;flex-wrap:wrap;">
+                      <button type="button" class="btn btn-wa" style="flex:1;" onclick="generateSiaLetterUi(false)">✨ AI Draft Letter</button>
+                      <button type="button" class="btn btn-soft" onclick="generateSiaLetterUi(true)">📝 Quick Format</button>
+                    </div>
+                    <p id="siaLetterStatus" class="sub" style="margin-top:8px;font-size:12px;"></p>
+                  </div>
+
+                  <div class="tile">
+                    <div id="siaLetterEditorCard" class="hidden" style="margin-bottom:14px;">
+                      <h4 style="margin-top:0;">📄 Review &amp; Export Letter PDF</h4>
+                      <input id="letPreviewTitle" placeholder="Letter Subject" style="margin-bottom:6px;font-weight:700;" />
+                      <textarea id="letPreviewBody" rows="10" style="font-size:12.5px;line-height:1.5;margin-bottom:8px;"></textarea>
+                      <div class="row" style="gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-blue" onclick="openLetterPdfUi()">📄 Download / Print PDF</button>
+                        <button type="button" class="btn btn-wa" onclick="shareLetterWaUi()">💬 Share WhatsApp</button>
+                        <button type="button" class="btn btn-soft" onclick="saveEditedSiaLetterUi()">💾 Save Edits</button>
+                      </div>
+                    </div>
+                    <h4 style="margin-top:0;">📚 Saved Letters</h4>
+                    <div id="siaSavedLettersList"></div>
+                  </div>
                 </div>
-                <div id="eduDoubtsHistoryList" style="margin-top:8px;"></div>
+              </div>
+
+              <!-- TOOL 4: DAILY MILK & FLOWER VENDOR + LIVE CUSTOMER LEDGER -->
+              <div id="siaTabPane_commodity" class="hidden">
+                <div class="between" style="gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                  <div class="row" style="gap:6px;flex-wrap:wrap;">
+                    <button type="button" id="siaCommKind_milk" class="chip-btn active" onclick="switchCommodityKindUi('milk')">🥛 Milk Account</button>
+                    <button type="button" id="siaCommKind_flower" class="chip-btn" onclick="switchCommodityKindUi('flower')">🌸 Flower Account</button>
+                    <button type="button" id="siaRoleBtn_customer" class="chip-btn active" onclick="switchLedgerRoleViewUi('customer')">👤 My Live Account</button>
+                    <button type="button" id="siaRoleBtn_vendor" class="chip-btn" onclick="switchLedgerRoleViewUi('vendor')">🏪 Vendor Billing Mode</button>
+                  </div>
+                  <span id="siaLiveStreamBadge" class="badge ok" style="font-size:11px;">🟢 Live Sync Ready</span>
+                </div>
+
+                <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                  <input id="siaCommFromInp" type="date" style="width:145px;" onchange="refreshCommodityView()" />
+                  <span class="sub">to</span>
+                  <input id="siaCommToInp" type="date" style="width:145px;" onchange="refreshCommodityView()" />
+                  <button type="button" class="btn btn-soft" onclick="refreshCommodityView()">🔄 Sync Now</button>
+                </div>
+
+                <!-- CUSTOMER VIEW (LIVE INSTANT SYNC FROM VENDOR + SELF ENTRY) -->
+                <div id="siaLedgerCustomerPane">
+                  <div id="siaCustomerSummaryRow" class="goal-stat-row" style="margin-bottom:10px;"></div>
+                  <div class="tile" style="margin-bottom:12px;">
+                    <h4 style="margin:0 0 6px;">📝 Self-Log Local Purchase (Optional if vendor isn't on AISOLOGY)</h4>
+                    <div class="row" style="gap:6px;flex-wrap:wrap;">
+                      <input id="siaSelfVendorInp" placeholder="Vendor Name (optional)" style="flex:1;min-width:140px;" />
+                      <select id="siaSelfSessionSel" style="width:110px;">
+                        <option value="morning">Morning</option>
+                        <option value="evening">Evening</option>
+                      </select>
+                      <input id="siaSelfQtyInp" type="number" step="0.1" placeholder="Qty (L / Kg)" style="width:105px;" />
+                      <input id="siaSelfRateInp" type="number" step="0.5" placeholder="Rate ₹ (opt)" style="width:105px;" />
+                      <button type="button" class="btn btn-wa" onclick="saveSelfCustomerEntryUi()">+ Add</button>
+                    </div>
+                  </div>
+                  <div id="siaCustomerEntriesBox"></div>
+                </div>
+
+                <!-- VENDOR VIEW (MANAGE APP & NON-APP CONTACTS + DAILY ENTRY + DELAYED RATE CALC + INDIVIDUAL BILL PDF) -->
+                <div id="siaLedgerVendorPane" class="hidden">
+                  <div id="siaVendorSummaryRow" class="goal-stat-row" style="margin-bottom:10px;"></div>
+                  <p id="siaVendorStatusMsg" class="sub" style="margin:0 0 10px;color:#34d399;font-weight:700;"></p>
+
+                  <div class="bento-2" style="margin-bottom:12px;">
+                    <div class="tile">
+                      <h4 style="margin-top:0;">1️⃣ Quick Daily Quantity Entry (Instant Live Sync!)</h4>
+                      <select id="siaEntryPartySel" style="margin-bottom:6px;"></select>
+                      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                        <input id="siaEntryDateInp" type="date" style="flex:1;" />
+                        <select id="siaEntrySessionSel" style="width:115px;">
+                          <option value="morning">🌅 Morning</option>
+                          <option value="evening">🌆 Evening</option>
+                        </select>
+                      </div>
+                      <div class="row" style="gap:6px;flex-wrap:wrap;">
+                        <input id="siaEntryQtyInp" type="number" step="0.05" placeholder="Quantity (Litres / Kg)" style="flex:1;" />
+                        <input id="siaEntryRateInp" type="number" step="0.5" placeholder="Rate ₹ (blank = set later)" style="width:150px;" />
+                        <button type="button" class="btn btn-wa" onclick="recordQuickEntryUi()">⚡ Save Entry</button>
+                      </div>
+                    </div>
+
+                    <div class="tile">
+                      <h4 style="margin-top:0;">2️⃣ Set Daily Rate &amp; Auto-Calculate All Bills</h4>
+                      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                        <input id="siaRateFromInp" type="date" style="flex:1;" />
+                        <input id="siaRateToInp" type="date" style="flex:1;" />
+                      </div>
+                      <div class="row" style="gap:6px;flex-wrap:wrap;">
+                        <select id="siaRateSessionSel" style="width:120px;">
+                          <option value="all">Both M &amp; E</option>
+                          <option value="morning">Morning</option>
+                          <option value="evening">Evening</option>
+                        </select>
+                        <input id="siaRateAmountInp" type="number" step="0.25" placeholder="Rate ₹ / Unit (e.g. 42)" style="flex:1;" />
+                        <button type="button" class="btn btn-blue" onclick="saveCommodityDailyRateUi()">📊 Apply &amp; Calculate Bills</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="tile" style="margin-bottom:12px;">
+                    <h4 style="margin-top:0;">➕ Add Supplier / Customer (AISOLOGY User or Non-App Contact)</h4>
+                    <div class="row" style="gap:6px;flex-wrap:wrap;">
+                      <select id="siaPartyRoleSel" style="width:140px;">
+                        <option value="collector">Collect From (Pay)</option>
+                        <option value="seller">Supply To (Bill)</option>
+                      </select>
+                      <input id="siaPartyNameInp" placeholder="Person / Farm Name *" style="flex:1;min-width:140px;" />
+                      <input id="siaPartyPhoneInp" type="tel" maxlength="10" placeholder="10-digit Mobile (optional)" style="width:165px;" />
+                      <input id="siaPartyUnitInp" value="Litre" placeholder="Unit (Litre/Kg)" style="width:90px;" />
+                      <input id="siaPartyDefRateInp" type="number" step="0.5" placeholder="Default ₹ (opt)" style="width:110px;" />
+                      <button type="button" class="btn btn-wa" onclick="saveCommodityPartyUi()">+ Add Contact</button>
+                    </div>
+                  </div>
+
+                  <div id="siaBillDetailCard" class="tile hidden" style="margin-bottom:12px;border-color:#10b981;">
+                    <div id="siaBillDetailBody"></div>
+                  </div>
+
+                  <h4 style="margin:0 0 8px;">🧾 Separate Account Bills Per Member</h4>
+                  <div id="siaVendorPartiesBox"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -1158,6 +1379,7 @@
                   <button type="button" class="btn btn-soft" style="padding:6px 12px;font-size:12px;" id="admSubTabTestO" onclick="switchAdminStudioSubTab('testo')">📝 TestO 365×8 CBT</button>
                   <button type="button" class="btn btn-soft" style="padding:6px 12px;font-size:12px;" id="admSubTabSeries" onclick="switchAdminStudioSubTab('series')">📚 Test Series &amp; Courses</button>
                   <button type="button" class="btn btn-soft" style="padding:6px 12px;font-size:12px;" id="admSubTabMedia" onclick="switchAdminStudioSubTab('media')">📣 Media / Social / AI Studio</button>
+                  <button type="button" class="btn btn-soft" style="padding:6px 12px;font-size:12px;" id="admSubTabAlerts" onclick="switchAdminStudioSubTab('alerts')">📢 Broadcast Alerts</button>
                 </div>
                 <div class="row" style="gap:5px;flex-wrap:wrap;">
                   <button type="button" class="chip-btn" style="font-size:11px;" onclick="setAdminDayPreset(1)">D1 Quarterly</button>
@@ -1303,10 +1525,66 @@
                 </div>
                 <div id="admMediaResourcesList" style="margin-top:8px;">Loading resources...</div>
               </div>
+
+              <!-- Admin Broadcast Alerts to All Registered Students (Shown Across ALL Modules) -->
+              <div id="admAlertsPane" class="hidden" style="margin-top:12px;">
+                <div class="list-row" style="cursor:default;padding:14px;border-color:rgba(245,158,11,0.45);">
+                  <div class="between" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                    <div>
+                      <h4 style="margin:0;">📢 Send Important Alert to All Registered Students</h4>
+                      <p class="sub" style="margin:2px 0 0;font-size:11.5px;">Appears immediately inside the Alert Area across ALL modules (Home, TutO, TestO, Standalone CBT, SIA AI &amp; Mobile App) + Telegram.</p>
+                    </div>
+                  </div>
+                  <div class="row" style="gap:6px;flex-wrap:wrap;">
+                    <input id="admAlertTitleInp" type="text" placeholder="Alert Title (e.g. Exam Schedule Update / Live Class at 7 PM)" style="flex:2;min-width:200px;font-size:12px;" />
+                    <select id="admAlertPrioritySel" style="width:140px;font-size:12px;">
+                      <option value="urgent">🚨 Urgent Alert</option>
+                      <option value="important" selected>📢 Important</option>
+                      <option value="info">ℹ️ General Info</option>
+                    </select>
+                    <select id="admAlertTargetSel" style="width:170px;font-size:12px;">
+                      <option value="ALL">🌐 All Registered Students</option>
+                      <option value="class_10">Class 10 Students</option>
+                      <option value="class_12">Class 12 Students</option>
+                      <option value="neet">NEET Students</option>
+                      <option value="jee">JEE Students</option>
+                      <option value="tnpsc_4">TNPSC Group 4</option>
+                    </select>
+                  </div>
+                  <textarea id="admAlertMsgInp" rows="2" placeholder="Write important notification for all students..." style="margin-top:8px;font-size:12.5px;"></textarea>
+                  <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+                    <input id="admAlertUrlInp" type="url" placeholder="Optional Action URL (link to CBT, video, or notice)" style="flex:2;min-width:190px;font-size:12px;" />
+                    <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;"><input id="admAlertTgChk" type="checkbox" checked /> Send on Telegram too</label>
+                    <button type="button" class="btn btn-wa" id="admSendAlertBtn" onclick="sendAdminAlertUi()">📢 Publish Alert to All Modules</button>
+                  </div>
+                </div>
+                <div class="between" style="margin-top:12px;">
+                  <strong style="font-size:13px;">Active Student Broadcast Alerts</strong>
+                  <button type="button" class="chip-btn" onclick="loadAdminBroadcastAlertsUi(true)">🔄 Refresh</button>
+                </div>
+                <div id="admAlertsActiveList" style="margin-top:8px;">Loading alerts...</div>
+              </div>
             </div>
           </div>
         </section>
       </div>
+    </div>
+  </div>
+
+  <!-- Admin Important Notifications / Student Alert Center Modal -->
+  <div id="modalAdminAlerts" class="modal-bg hidden" style="z-index:116;" onclick="if(event.target===this)closeModal('modalAdminAlerts')">
+    <div class="modal-box" style="max-width:580px;max-height:85vh;overflow-y:auto;">
+      <div class="between" style="margin-bottom:10px;gap:8px;">
+        <div>
+          <span class="ver-pill">📢 ADMIN ANNOUNCEMENTS &amp; IMPORTANT ALERTS</span>
+          <h3 style="margin:6px 0 2px;">Latest Notices Across All AISOLOGY Modules</h3>
+        </div>
+        <div class="row" style="gap:6px;">
+          <button type="button" class="btn btn-soft" style="padding:5px 10px;font-size:11px;" onclick="markAdminAlertsReadUi()">✓ Mark All Read</button>
+          <button type="button" class="chip-btn" onclick="closeModal('modalAdminAlerts')">✕ Close</button>
+        </div>
+      </div>
+      <div id="adminAlertsModalBody">Loading alerts...</div>
     </div>
   </div>
 
@@ -1397,7 +1675,8 @@
     </div>
   </footer>
 
-  <script src="/assets/supro-2027-shell.js?v=202739"></script>
-  <script src="/assets/supro-os.js?v=202739"></script>
+  <script src="/assets/supro-2027-shell.js?v=202741"></script>
+  <script src="/assets/supro-os.js?v=202741"></script>
+  <script src="/assets/sia-toolbox.js?v=202741"></script>
 </body>
 </html>

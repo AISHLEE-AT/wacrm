@@ -111,7 +111,12 @@ router.post('/cbt/start', async (req, res) => {
     });
     return res.json(out);
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({
+      success: false,
+      code: err.code || 'CBT_START_ERROR',
+      unlocked_day: err.unlocked_day,
+      error: err.message,
+    });
   }
 });
 
@@ -155,7 +160,7 @@ router.post('/cbt/submit', async (req, res) => {
     });
     return res.json(out);
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -165,7 +170,7 @@ router.get('/cbt/review/:sessionToken', async (req, res) => {
     const out = await getSubmittedCbtReview(req.params.sessionToken);
     return res.json(out);
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -257,7 +262,7 @@ router.post('/admin/day-plan/save', async (req, res) => {
       row,
     });
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -291,7 +296,7 @@ router.post('/admin/day-plan/ai-generate', async (req, res) => {
     });
     return res.json(out);
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -307,7 +312,7 @@ router.post('/admin/sync-from-tuto', async (req, res) => {
     });
     return res.json(out);
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -369,7 +374,7 @@ router.post('/admin/series/save', async (req, res) => {
     });
     return res.json({ success: true, series });
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -407,7 +412,7 @@ router.post('/admin/series/item/save', async (req, res) => {
     });
     return res.json({ success: true, item });
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -444,7 +449,7 @@ router.post('/admin/series/item/ai-generate', async (req, res) => {
     });
     return res.json(out);
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -453,7 +458,7 @@ router.delete('/admin/series/:seriesId', async (req, res) => {
     const out = await deleteAdminTestSeries(req.params.seriesId);
     return res.json({ success: true, ...out });
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -462,7 +467,7 @@ router.delete('/admin/series/item/:itemId', async (req, res) => {
     const out = await deleteAdminTestSeriesItem(req.params.itemId);
     return res.json({ success: true, ...out });
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -505,7 +510,7 @@ router.post('/admin/course/save', async (req, res) => {
       ...out,
     });
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -514,7 +519,7 @@ router.delete('/admin/course/:trackKey', async (req, res) => {
     const out = await deleteAdminAdhocCourse(req.params.trackKey);
     return res.json({ success: true, ...out });
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -607,7 +612,7 @@ router.post('/admin/resource/save', async (req, res) => {
     });
     return res.json({ success: true, resource });
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -637,7 +642,7 @@ router.post('/admin/resource/ai-generate', async (req, res) => {
     });
     return res.json({ ...out, resource: out.saved_resource || null });
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -646,7 +651,7 @@ router.delete('/admin/resource/:id', async (req, res) => {
     const out = await deleteAdminResource(req.params.id);
     return res.json({ success: true, ...out });
   } catch (err) {
-    return res.status(400).json({ success: false, error: err.message });
+    return res.status(err.status || 400).json({ success: false, error: err.message });
   }
 });
 
@@ -656,6 +661,68 @@ router.get('/admin/missing-exams', async (req, res) => {
     return res.json({ success: true, count: courses.length, courses });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 13. Admin Broadcast Notifications (Visible in Alert Area across TestO & all modules)
+router.get('/alerts', async (req, res) => {
+  try {
+    const { listActiveAdminAlerts } = require('../services/adminAlertService');
+    const data = await listActiveAdminAlerts({
+      phone: req.query.phone || '',
+      track: req.query.track || 'ALL',
+      moduleName: req.query.module || 'testo',
+      limit: req.query.limit || 20,
+    });
+    return res.json({ success: true, ...data });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/alerts/read', async (req, res) => {
+  try {
+    const { markAdminAlertsRead } = require('../services/adminAlertService');
+    const b = req.body || {};
+    const out = await markAdminAlertsRead({
+      phone: b.phone || '',
+      alertId: b.alertId || b.alert_id || null,
+      markAll: Boolean(b.markAll ?? b.mark_all),
+    });
+    return res.json({ success: true, ...out });
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/admin/alerts/send', async (req, res) => {
+  try {
+    const { sendAdminBroadcastAlert } = require('../services/adminAlertService');
+    const b = req.body || {};
+    const out = await sendAdminBroadcastAlert({
+      title: b.title || '',
+      message: b.message || b.text || '',
+      priority: b.priority || 'important',
+      targetTrack: b.targetTrack || b.target_track || 'ALL',
+      targetModule: b.targetModule || b.target_module || 'all',
+      actionUrl: b.actionUrl || b.action_url || '',
+      sendTelegram: b.sendTelegram !== false && b.send_telegram !== false,
+      sentBy: b.sentBy || b.updatedBy || 'admin',
+      expiresHours: b.expiresHours || b.expires_hours || 168,
+    });
+    return res.json({ success: true, ...out });
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/admin/alerts/:id', async (req, res) => {
+  try {
+    const { deactivateAdminAlert } = require('../services/adminAlertService');
+    const out = await deactivateAdminAlert(req.params.id);
+    return res.json({ success: true, ...out });
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
   }
 });
 

@@ -7,6 +7,13 @@ const { quickSetupUserAndFamily } = require('./familyService');
 const SEEN_TG_UPDATES = new Map();
 const MAX_SEEN_TG_UPDATES = 10000;
 
+function escapeTelegramHtml(str = '') {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function getTelegramConfig() {
   const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
   const botUsername = (process.env.TELEGRAM_BOT_USERNAME || 'Aishleetech_bot').replace(/^@/, '').trim();
@@ -1136,6 +1143,41 @@ async function handleTelegramUpdate(update) {
       }
     );
     return { action: 'tg_admintesto_picker' };
+  }
+
+  // Admin Important Notification Broadcast via Telegram: `/alert Title | Message` or `/notify Message`
+  if (lower.startsWith('/alert') || lower.startsWith('/notify')) {
+    const { isTelegramAdminChat } = require('./tutoAdminReminderService');
+    const { sendAdminBroadcastAlert } = require('./adminAlertService');
+    const adminInfo = await isTelegramAdminChat(chatId);
+    if (!adminInfo) return { action: 'tg_adm_forbidden' };
+    const rawArgs = text.replace(/^\/(?:alert|notify)\s*/i, '').trim();
+    if (!rawArgs) {
+      await sendTelegramMessage(
+        chatId,
+        `📢 <b>Send Important Alert to All Students:</b>\nSend:\n<code>/alert Exam Notice | Tomorrow TestO CBT starts at 9 AM</code>\n(Appears in the Alert Area across ALL Web, TestO & Mobile modules immediately!)`,
+        { parse_mode: 'HTML' }
+      );
+      return { action: 'tg_admin_alert_help' };
+    }
+    const segs = rawArgs.split('|').map((x) => x.trim()).filter(Boolean);
+    const title = segs.length > 1 ? segs[0] : 'Important Admin Announcement';
+    const body = segs.length > 1 ? segs.slice(1).join(' | ') : rawArgs;
+    const out = await sendAdminBroadcastAlert({
+      title,
+      message: body,
+      priority: lower.startsWith('/alert') ? 'urgent' : 'important',
+      targetTrack: 'ALL',
+      targetModule: 'all',
+      sendTelegram: true,
+      sentBy: `tg_${chatId}`,
+    });
+    await sendTelegramMessage(
+      chatId,
+      `📢 <b>Admin Alert Published to All Modules!</b>\n🔔 Title: <b>${escapeTelegramHtml(out.alert.title)}</b>\n📝 ${escapeTelegramHtml(out.alert.message)}\n✈️ Direct Telegram alerts sent: <b>${out.telegram_notified_count}</b> students`,
+      { parse_mode: 'HTML' }
+    );
+    return { action: 'tg_admin_alert_sent', alertId: out.alert?.id, telegramCount: out.telegram_notified_count };
   }
 
   // Admin quick ad-hoc course creation via Telegram: `/addcourse Spoken English Pro | ALL | 1/0`

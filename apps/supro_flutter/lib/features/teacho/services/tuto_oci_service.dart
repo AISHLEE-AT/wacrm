@@ -880,4 +880,67 @@ class TutoOciService {
       return {'success': false, 'error': e.toString()};
     }
   }
+
+  /// List active Admin Broadcast Alerts across all modules
+  static Future<Map<String, dynamic>> listAdminAlerts({
+    String phone = '',
+    String track = 'ALL',
+  }) async {
+    try {
+      final clean10 = phone.replaceAll(RegExp(r'\D'), '');
+      final uri = Uri.parse('$baseUrl/api/edu/alerts').replace(queryParameters: {
+        if (clean10.isNotEmpty) 'phone': clean10,
+        if (track.isNotEmpty) 'track': track,
+        'limit': '20',
+      });
+      final res = await http.get(uri).timeout(const Duration(seconds: 7));
+      if (res.statusCode == 200) {
+        return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return {'success': false, 'alerts': <dynamic>[], 'unread_count': 0};
+  }
+
+  static Future<void> markAdminAlertsRead({required String phone, int? alertId}) async {
+    try {
+      final clean10 = phone.replaceAll(RegExp(r'\D'), '');
+      if (clean10.length < 10) return;
+      await http.post(
+        Uri.parse('$baseUrl/api/edu/alerts/read'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'phone': clean10,
+          if (alertId != null) 'alertId': alertId,
+        }),
+      ).timeout(const Duration(seconds: 6));
+    } catch (_) {}
+  }
+
+  static Future<Map<String, dynamic>> sendAdminBroadcastAlert({
+    required String title,
+    required String message,
+    String priority = 'important',
+    String targetTrack = 'ALL',
+    bool sendTelegram = true,
+    String phone = '',
+  }) async {
+    try {
+      final clean10 = phone.replaceAll(RegExp(r'\D'), '');
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/edu/admin/alerts/send'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'title': title,
+          'message': message,
+          'priority': priority,
+          'target_track': targetTrack,
+          'send_telegram': sendTelegram,
+          'phone': clean10,
+        }),
+      ).timeout(const Duration(seconds: 15));
+      return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
 }

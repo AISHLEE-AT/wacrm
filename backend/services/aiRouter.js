@@ -35,9 +35,36 @@ const GEMINI_CANDIDATE_MODELS = [
   'gemini-flash-latest',
 ];
 
-async function getUserGeminiKey(phone, explicitKey = '') {
+function getEnvGeminiKeyPool() {
+  const rawList = [];
+  if (process.env.GEMINI_API_KEYS) {
+    rawList.push(...String(process.env.GEMINI_API_KEYS).split(/[,;\s\n]+/));
+  }
+  if (process.env.GEMINI_API_KEY) {
+    rawList.push(String(process.env.GEMINI_API_KEY));
+  }
+  for (let i = 1; i <= 12; i += 1) {
+    const k = process.env[`GEMINI_API_KEY_${i}`];
+    if (k) rawList.push(String(k));
+  }
+  return Array.from(new Set(rawList.map((s) => String(s || '').trim()).filter((s) => s.length >= 10)));
+}
+
+function isAdminAiCaller(phone = '', role = '', explicitAdmin = false) {
+  if (explicitAdmin === true) return true;
+  if (String(role || '').trim().toLowerCase() === 'admin') return true;
+  const { clean10 } = normalizePhone(phone || '');
+  if (!clean10) return false;
+  const envAdmins = String(process.env.ADMIN_PHONES || '6381029380,9486335870')
+    .split(',')
+    .map((p) => p.replace(/\D/g, '').slice(-10))
+    .filter(Boolean);
+  return envAdmins.includes(clean10);
+}
+
+async function getUserGeminiKey(phone, explicitKey = '', { allowEnvFallback = true } = {}) {
   if (explicitKey && String(explicitKey).trim()) {
-    return { key: String(explicitKey).trim(), isPersonal: true };
+    return { key: String(explicitKey).trim(), isPersonal: true, source: 'explicit' };
   }
   const { clean10 } = normalizePhone(phone);
   if (clean10 && clean10.length === 10) {
@@ -60,12 +87,16 @@ async function getUserGeminiKey(phone, explicitKey = '') {
         );
       }
       if (r.rows[0]?.gemini_api_key) {
-        return { key: String(r.rows[0].gemini_api_key).trim(), isPersonal: true };
+        return { key: String(r.rows[0].gemini_api_key).trim(), isPersonal: true, source: 'user_profile' };
       }
     } catch (_) {}
   }
-  const serverKey = (process.env.GEMINI_API_KEY || '').trim();
-  return { key: serverKey, isPersonal: false };
+  if (!allowEnvFallback) {
+    return { key: '', isPersonal: false, source: 'none' };
+  }
+  const poolKeys = getEnvGeminiKeyPool();
+  const serverKey = poolKeys[0] || (process.env.GEMINI_API_KEY || '').trim();
+  return { key: serverKey, isPersonal: false, source: serverKey ? 'env' : 'none' };
 }
 
 function normalizeImageData(imageBase64, defaultMime = 'image/jpeg') {
@@ -253,6 +284,9 @@ async function askAiCascade({
   prompt,
   systemPrompt = '',
   phone = '',
+  role = '',
+  isAdmin = false,
+  strictUserGemini = false,
   userGeminiKey = '',
   imageBase64 = '',
   imageMimeType = 'image/jpeg',
@@ -272,34 +306,81 @@ async function askAiCascade({
     .replace(/^\[(?:audio|image|document|video|sticker|message)\]$/i, '')
     .trim();
 
+  const adminCaller = isAdminAiCaller(phone, role, isAdmin);
+
   if (audioData && !effectivePrompt) {
-    const transcript = await transcribeMetaAudio(audioData);
+    const transcript = adminCaller ? await transcribeMetaAudio(audioData) : null;
     if (transcript) {
       effectivePrompt = `Citizen voice message transcript: "${transcript}". Reply helpfully and concisely in Tamil or English matching the user.`;
     } else {
-      effectivePrompt = 'Listen carefully to this Tamil or English citizen voice note, summarize what they are asking, and give a clear, actionable 360-degree SuprO answer.';
+      effectivePrompt = 'Listen carefully to this Tamil or English citizen voice note, summarize what they are asking, and give a clear, actionable answer.';
     }
   }
   if (docData && !effectivePrompt) {
-    effectivePrompt = 'Read this document/form (Tamil Nadu Govt notice, Patta/EC, application form, marksheet, or startup/GST invoice), summarize what it says in simple Tamil + English, and list exact next steps & statutory fees.';
+    effectivePrompt = 'Read this document/PDF completely, summarize key takeaways clearly in Tamil + English, and list actionable points.';
   }
 
-  const { key: effectiveGeminiKey, isPersonal: hasPersonalGeminiKey } = await getUserGeminiKey(phone, userGeminiKey);
+  const userGemInfo = await getUserGeminiKey(phone, userGeminiKey, { allowEnvFallback: false });
+  const personalGeminiKey = userGemInfo?.key || '';
+  const hasPersonalGeminiKey = Boolean(personalGeminiKey);
+  const envGeminiPool = getEnvGeminiKeyPool();
+  const legacyEnvKey = String(process.env.GEMINI_API_KEY || '').trim();
+  const effectiveGeminiPool = adminCaller
+    ? Array.from(new Set([personalGeminiKey, ...envGeminiPool].filter(Boolean)))
+    : (personalGeminiKey ? [personalGeminiKey] : (!strictUserGemini && legacyEnvKey ? [legacyEnvKey] : []));
+
+  // STRICT USER MODE (Non-Admin ToolBox): ONLY runs using User's saved Profile Gemini API Key
+  if (strictUserGemini && !adminCaller && !hasPersonalGeminiKey) {
+    return {
+      source: 'gemini_key_prompt',
+      provider: 'fallback',
+      model: 'user_gemini_key_required',
+      needs_gemini_key: true,
+      gemini_key_url: GEMINI_KEY_ACCESS_URL,
+      gemini_setup_guide: GEMINI_SETUP_GUIDE,
+      reply:
+        `🔑 *Please Add Your Free Google Gemini API Key in Profile*\n\n` +
+        `SIA ToolBox runs on your personal Gemini API key saved in your AISOLOGY Profile.\n` +
+        `1. Open ${GEMINI_KEY_ACCESS_URL} and tap "Create API Key".\n` +
+        `2. Open AISOLOGY Profile / Settings -> paste your "AIza..." key and Save.\n` +
+        `3. Come back here to solve doubts, summarize PDFs & links, explain daily news, and generate Official/Personal Letter PDFs instantly!`,
+      attempts: ['strict_user_gemini_missing'],
+    };
+  }
+
   const metaKey = (process.env.META_MODEL_API_KEY || '').trim();
   const metaBase = (process.env.META_API_BASE || 'https://api.meta.ai/v1').trim();
   const basetenKey = (process.env.BASETEN_API_KEY || '').trim();
   const basetenBase = (process.env.BASETEN_API_BASE || 'https://inference.baseten.co/v1').trim();
-  const basetenModel = (process.env.BASETEN_MODEL_ID || 'meta-models/muse-spark-open-1026').trim();
+  const basetenModels = Array.from(
+    new Set(
+      [
+        ...(process.env.BASETEN_MODELS ? String(process.env.BASETEN_MODELS).split(/[,;\s]+/) : []),
+        process.env.BASETEN_MODEL_ID || 'meta-models/muse-spark-open-1026',
+      ]
+        .map((s) => s.trim())
+        .filter(Boolean)
+    )
+  );
 
-  const metaQueue = deepReasoning
-    ? [process.env.REASONING_MODEL || 'muse-wonder-1.0', process.env.DEFAULT_CHAT_MODEL || 'muse-spark-1.3', 'muse-ember-1.1']
-    : META_CHAT_MODELS;
+  const envMetaModels = process.env.META_CHAT_MODELS
+    ? String(process.env.META_CHAT_MODELS).split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean)
+    : [];
+  const metaQueue = Array.from(
+    new Set([
+      ...(deepReasoning
+        ? [process.env.REASONING_MODEL || 'muse-wonder-1.0', process.env.DEFAULT_CHAT_MODEL || 'muse-spark-1.3', 'muse-ember-1.1']
+        : META_CHAT_MODELS),
+      ...envMetaModels,
+    ])
+  );
+
+  const canUseAdminInfra = !strictUserGemini || adminCaller;
 
   const tryMetaChain = async () => {
-    // Meta chat/completions accepts text + image_url natively; skip only when raw binary audio/PDF wasn't transcribed
     const hasAudioOnly = Boolean(audioData && effectivePrompt.startsWith('Listen carefully to this Tamil or English'));
-    if (!metaKey || hasAudioOnly || docData) return null;
-    for (const model of Array.from(new Set(metaQueue))) {
+    if (!canUseAdminInfra || !metaKey || hasAudioOnly || docData) return null;
+    for (const model of metaQueue) {
       try {
         attempts.push(`meta:${model}`);
         const reply = await callMetaCompatibleProvider({
@@ -312,12 +393,12 @@ async function askAiCascade({
           reasoningEffort: deepReasoning ? 'medium' : 'low',
           timeoutMs: imageData || deepReasoning ? 22000 : 18000,
         });
-        if (reply) return { source: `meta_${model}`, provider: 'meta', model, reply, attempts, needs_gemini_key: false };
+        if (reply) return { source: `meta_${model}`, provider: 'meta', model, reply, attempts, needs_gemini_key: false, ai_tier: adminCaller ? 'admin_stack' : 'meta' };
       } catch (err) {
         const msg = err.message || '';
         const status = err.response?.status;
         console.warn(`[AI ROUTER META WARN ${model}]`, status || '', msg);
-        if (!status || status === 401 || status === 403 || status >= 500 || msg.includes('timeout')) {
+        if (!status || status === 401 || status === 403 || msg.includes('timeout')) {
           break;
         }
       }
@@ -326,41 +407,57 @@ async function askAiCascade({
   };
 
   const tryBaseten = async () => {
-    if (!basetenKey || audioData || imageData || docData || Date.now() < _basetenAuthDisabledUntil) return null;
-    try {
-      attempts.push(`baseten:${basetenModel}`);
-      const reply = await callMetaCompatibleProvider({
-        apiBase: basetenBase,
-        apiKey: basetenKey,
-        model: basetenModel,
-        systemPrompt,
-        userPrompt: effectivePrompt,
-        timeoutMs: 10000,
-      });
-      if (reply) return { source: 'meta_baseten', provider: 'baseten', model: basetenModel, reply, attempts, needs_gemini_key: false };
-    } catch (err) {
-      if (err.response?.status === 401 || err.response?.status === 403) {
-        _basetenAuthDisabledUntil = Date.now() + 30 * 60 * 1000;
+    if (!canUseAdminInfra || !basetenKey || audioData || docData || Date.now() < _basetenAuthDisabledUntil) return null;
+    for (const bModel of basetenModels) {
+      if (imageData && !bModel.toLowerCase().includes('vision') && !bModel.toLowerCase().includes('muse')) continue;
+      try {
+        attempts.push(`baseten:${bModel}`);
+        const reply = await callMetaCompatibleProvider({
+          apiBase: basetenBase,
+          apiKey: basetenKey,
+          model: bModel,
+          systemPrompt,
+          userPrompt: effectivePrompt,
+          imageData: imageData || undefined,
+          timeoutMs: 12000,
+        });
+        if (reply) return { source: `baseten_${bModel}`, provider: 'baseten', model: bModel, reply, attempts, needs_gemini_key: false, ai_tier: adminCaller ? 'admin_stack' : 'baseten' };
+      } catch (err) {
+        if (err.response?.status === 401 || err.response?.status === 403) {
+          _basetenAuthDisabledUntil = Date.now() + 30 * 60 * 1000;
+          break;
+        }
+        console.warn(`[AI ROUTER BASETEN WARN ${bModel}]`, err.message);
       }
-      console.warn('[AI ROUTER BASETEN WARN]', err.message);
     }
     return null;
   };
 
   const tryGeminiChain = async () => {
-    if (!effectiveGeminiKey) return null;
-    attempts.push('gemini');
-    const gem = await callGemini({
-      apiKey: effectiveGeminiKey,
-      systemPrompt,
-      userPrompt: effectivePrompt,
-      imageData,
-      audioData,
-      docData,
-      timeoutMs: 18000,
-    });
-    if (gem?.reply) {
-      return { source: `gemini_${gem.model}`, provider: 'gemini', model: gem.model, reply: gem.reply, attempts, needs_gemini_key: false };
+    if (!effectiveGeminiPool.length) return null;
+    for (let kIdx = 0; kIdx < effectiveGeminiPool.length; kIdx += 1) {
+      const gKey = effectiveGeminiPool[kIdx];
+      attempts.push(effectiveGeminiPool.length > 1 ? `gemini:k${kIdx + 1}` : 'gemini');
+      const gem = await callGemini({
+        apiKey: gKey,
+        systemPrompt,
+        userPrompt: effectivePrompt,
+        imageData,
+        audioData,
+        docData,
+        timeoutMs: 18000,
+      });
+      if (gem?.reply) {
+        return {
+          source: `gemini_${gem.model}`,
+          provider: 'gemini',
+          model: gem.model,
+          reply: gem.reply,
+          attempts,
+          needs_gemini_key: false,
+          ai_tier: adminCaller ? 'admin_env_gemini_pool' : (hasPersonalGeminiKey ? 'user_profile_gemini' : 'gemini'),
+        };
+      }
     }
     return null;
   };
@@ -369,11 +466,17 @@ async function askAiCascade({
   const cascadeStart = Date.now();
   const remainingBudget = () => cascadeBudgetMs - (Date.now() - cascadeStart);
 
-  // Use Gemini first automatically for Audio Voice Notes, PDF Documents, or when caller explicitly prefers Gemini
-  const effectivePrefer = (audioData || docData || prefer === 'gemini') ? 'gemini' : 'meta';
-  const runners = effectivePrefer === 'gemini'
-    ? [tryGeminiChain, tryMetaChain, tryBaseten]
-    : [tryMetaChain, tryGeminiChain, tryBaseten];
+  // Admin: Meta All Models -> Baseten Infra All Models -> All .env Gemini Keys Pool (Gemini first for Audio/PDF)
+  // Regular User (when not strict fallback): User Profile Gemini Key first, then fallback
+  const runners = strictUserGemini && !adminCaller
+    ? [tryGeminiChain]
+    : (adminCaller
+        ? ((audioData || docData || prefer === 'gemini')
+            ? [tryGeminiChain, tryMetaChain, tryBaseten]
+            : [tryMetaChain, tryBaseten, tryGeminiChain])
+        : ((hasPersonalGeminiKey || audioData || docData || prefer === 'gemini')
+            ? [tryGeminiChain, tryMetaChain, tryBaseten]
+            : [tryMetaChain, tryGeminiChain, tryBaseten]));
 
   for (const run of runners) {
     if (remainingBudget() < 2500) break;
@@ -383,7 +486,7 @@ async function askAiCascade({
 
   // Optional external SIA bridge (never stalls >1s)
   const bridgeUrl = process.env.SIA_BRIDGE_URL || 'http://127.0.0.1:7788';
-  if (bridgeUrl && bridgeUrl !== 'disabled' && remainingBudget() >= 1500 && !imageData && !audioData && !docData && effectivePrompt) {
+  if (canUseAdminInfra && bridgeUrl && bridgeUrl !== 'disabled' && remainingBudget() >= 1500 && !imageData && !audioData && !docData && effectivePrompt) {
     try {
       attempts.push('sia_bridge');
       const br = await axios.post(`${bridgeUrl}/sia/chat`, { message: effectivePrompt, phone: phone || '6381029380' }, { timeout: 1000 });
@@ -403,7 +506,7 @@ async function askAiCascade({
   }
 
   attempts.push('supro_fallback');
-  const needsGeminiForMedia = Boolean((audioData || docData) && !effectiveGeminiKey);
+  const needsGeminiForMedia = Boolean((strictUserGemini || audioData || docData) && !effectiveGeminiPool.length);
   if (needsGeminiForMedia) {
     return {
       source: 'gemini_key_prompt',
@@ -470,6 +573,8 @@ module.exports = {
   GEMINI_KEY_ACCESS_URL,
   GEMINI_SETUP_GUIDE,
   GEMINI_CANDIDATE_MODELS,
+  getEnvGeminiKeyPool,
+  isAdminAiCaller,
   callGemini,
   getUserGeminiKey,
   transcribeAudioMessage,

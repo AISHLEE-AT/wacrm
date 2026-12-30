@@ -913,7 +913,7 @@ async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', da
       })
     : [];
   const unlockInfo = profile?.phone
-    ? await getUnlockedDayAndProgress(profile.phone, track.resolved_course_id, learnerKey).catch(() => null)
+    ? await getUnlockedDayAndProgress(profile.phone, track.resolved_course_id, learnerKey, track.key).catch(() => null)
     : null;
   const requiredHours = calendarDay.required_hours_for_unlock || (calendarDay.is_holiday ? 1 : 6);
   const unlockedDay = unlockInfo?.unlocked_day || 1;
@@ -952,7 +952,7 @@ async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', da
   };
 }
 
-async function complete300x8Session({ phone, courseId = '', dayNumber = 1, sessionNumber = 1, scorePct = 90, notes = '', learnerKey = 'primary' } = {}) {
+async function complete300x8Session({ phone, courseId = '', dayNumber = 1, sessionNumber = 1, scorePct = 90, notes = '', learnerKey = 'primary', fullDayPass = false } = {}) {
   const { clean10 } = normalizePhone(phone || '');
   if (!clean10) throw new Error('Valid 10-digit phone required');
   const profile = await getOrSyncStudentExamProfile(clean10);
@@ -982,6 +982,7 @@ async function complete300x8Session({ phone, courseId = '', dayNumber = 1, sessi
     courseId: cId,
     dayNumber: day,
     learnerKey,
+    fullDayPass: Boolean(fullDayPass),
   }).catch(() => null);
   try {
     const { logStudyActivity } = require('./educationDashboardService');

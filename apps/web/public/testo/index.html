@@ -24,8 +24,8 @@
   <script>
     (function(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){document.documentElement.classList.add('is-tg-mini');tg.ready();tg.expand();if(typeof tg.requestFullscreen==='function'&&!tg.isFullscreen){tg.requestFullscreen();}if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#060A14');if(tg.setBackgroundColor)tg.setBackgroundColor('#060A14');}}catch(_){}})();
   </script>
-  <link rel="stylesheet" href="/assets/supro-2027.css?v=202739" />
-  <link rel="stylesheet" href="/assets/supro-studio.css?v=202739" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202740" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202740" />
 </head>
 <body>
   <div class="shell" id="cbtShellRoot">
@@ -47,10 +47,26 @@
       </div>
 
       <div id="hubHeaderActions" class="top-actions">
+        <button type="button" id="btnStandaloneAlerts" class="chip-btn" onclick="openStandaloneAlertsModal()">🔔 Alerts <span id="standaloneAlertUnreadCount" class="badge amber hidden" style="margin-left:4px;font-size:10px;padding:1px 6px;">0</span></button>
         <button type="button" class="chip-btn" onclick="toggleLang()" data-supro-lang-btn>தமிழ் / EN</button>
         <a class="chip-btn" href="/" data-en="← Study Home" data-ta="← படிப்பு முகப்பு">← Study Home</a>
       </div>
     </header>
+
+    <!-- Persistent Admin Alert Bar Across TestO -->
+    <div id="standaloneAdminAlertBar" class="glass-card hidden" style="padding:10px 14px;margin-top:10px;border-color:rgba(245,158,11,0.55);background:linear-gradient(90deg,rgba(245,158,11,0.14),rgba(56,189,248,0.08));">
+      <div class="between" style="gap:10px;flex-wrap:wrap;align-items:center;">
+        <div style="flex:1;min-width:220px;cursor:pointer;" onclick="openStandaloneAlertsModal()">
+          <span id="standaloneAlertBadge" class="badge amber" style="font-size:10px;margin-right:6px;">ADMIN ALERT</span>
+          <strong id="standaloneAlertTitle" style="font-size:13px;">Important Announcement</strong>
+          <span id="standaloneAlertPreview" class="sub" style="font-size:12px;margin-left:6px;"></span>
+        </div>
+        <div class="row" style="gap:6px;">
+          <button type="button" class="chip-btn" style="padding:4px 10px;font-size:11px;" onclick="openStandaloneAlertsModal()">View All</button>
+          <button type="button" class="chip-btn" style="padding:4px 8px;font-size:11px;" onclick="dismissStandaloneAlertBar()">✕</button>
+        </div>
+      </div>
+    </div>
 
     <!-- STAGE 1: COURSE-WISE 365x8 TESTO CBT SCHEDULE & HUB -->
     <main id="phaseRegister" style="margin-top:16px;">
@@ -122,6 +138,7 @@
         <div id="standaloneFamilyRow" class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap;align-items:center;"></div>
         <div id="standaloneStatsRow" class="goal-stat-row" style="margin-top:10px;"></div>
         <div id="standaloneIntegrityBanner" class="status-note" style="margin-top:10px;display:none;"></div>
+        <div id="standaloneDaysRow" class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap;align-items:center;"></div>
       </div>
 
       <section style="margin-top:16px;">
@@ -258,6 +275,8 @@
           </div>
         </div>
 
+        <div id="standaloneNextDayUnlockBanner" class="hidden" style="margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.45);"></div>
+
         <div class="stat-strip">
           <div class="stat-tile"><strong id="resScore">0 / 20</strong><span>Net Marks</span></div>
           <div class="stat-tile"><strong id="resAccuracy">0%</strong><span>Accuracy</span></div>
@@ -288,6 +307,19 @@
       </div>
     </main>
 
+    <div id="modalStandaloneAlerts" class="hidden" style="position:fixed;inset:0;z-index:9999;background:rgba(4,7,15,0.78);backdrop-filter:blur(6px);padding:16px;overflow-y:auto;">
+      <div class="glass-card" style="max-width:620px;margin:32px auto;padding:20px;">
+        <div class="between" style="gap:8px;border-bottom:1px solid var(--line);padding-bottom:10px;">
+          <h3 style="margin:0;">🔔 Admin Broadcast Alerts</h3>
+          <div class="row" style="gap:6px;">
+            <button type="button" class="chip-btn" style="font-size:11px;" onclick="markStandaloneAlertsRead()">✓ Mark All Read</button>
+            <button type="button" class="chip-btn" onclick="document.getElementById('modalStandaloneAlerts').classList.add('hidden')">✕ Close</button>
+          </div>
+        </div>
+        <div id="standaloneAlertsModalList" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
     <footer class="supro-footer">
       <div class="footer-bottom">
         <span class="footer-brand-line">AISOLOGY — The Study of Super-Intelligence</span>
@@ -297,7 +329,7 @@
     </footer>
   </div>
 
-  <script src="/assets/supro-2027-shell.js?v=202739"></script>
+  <script src="/assets/supro-2027-shell.js?v=202740"></script>
   <script>
     const API_BASE = localStorage.getItem('supro_api') ||
       ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8080' : 'https://api.aisology.win');
@@ -566,11 +598,40 @@
           }
         }
 
+        const daysRow = document.getElementById('standaloneDaysRow');
+        const unlockedDayNum = Number(res.unlocked_day || 1);
+        const daysWindow = Array.isArray(res.days_window) ? res.days_window : [];
+        if (daysRow) {
+          if (daysWindow.length) {
+            daysRow.innerHTML = `<span class="sub" style="font-size:11px;font-weight:700;">Sequential Days (Capacity Rule — Unlock Next Anytime Same Day):</span>` + daysWindow.map((dw) => {
+              const dNum = Number(dw.day);
+              const isAct = dNum === day;
+              const icon = dw.completed ? '✅' : (dw.locked ? '🔒' : '▶️');
+              const style = isAct
+                ? 'background:rgba(16,185,129,0.22);border-color:#10b981;color:#fff;font-weight:700;'
+                : (dw.locked ? 'opacity:0.65;' : '');
+              return `<button type="button" class="chip-btn" style="padding:4px 10px;font-size:11px;${style}" onclick="jumpStandaloneTermDay(${dNum})">${icon} Day ${dNum}</button>`;
+            }).join('');
+          } else {
+            daysRow.innerHTML = `<span class="badge ok" style="font-size:11px;">🔓 Unlocked up to Day ${unlockedDayNum}/365</span>`;
+          }
+        }
+
         const pat = res.pattern || {};
         const slots = res.slots || [];
         const doneCount = Number(res.day_completed_hours || slots.filter((s) => Boolean(s.attempt)).length);
         document.getElementById('patternLiveBadge').textContent = `${pat.patternName || 'CBT'} · +${pat.positiveMark ?? 1} / -${pat.negativeMark ?? 0} · ${doneCount}/8 Done`;
-        box.innerHTML = slots.map((s) => {
+        if (res.day_locked && phone.length >= 10) {
+          box.innerHTML = `
+            <div class="tile" style="grid-column:1/-1;border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.08);text-align:center;padding:24px;">
+              <div style="font-size:30px;">🔒</div>
+              <h3 style="margin:8px 0 4px;">Day ${day} is Locked — Complete Day ${unlockedDayNum} First</h3>
+              <p class="sub" style="margin:0 0 14px;">Sequential Capacity Progression: Finish <strong>${Number(res.required_hours || 6)} hours</strong> (or pass <strong>Hour 8 Full-Day Grand CBT</strong>) on Day ${unlockedDayNum} to unlock Day ${day} immediately — even on the exact same day!</p>
+              <button type="button" class="btn btn-wa" onclick="jumpStandaloneTermDay(${unlockedDayNum})">▶ Jump to Unlocked Day ${unlockedDayNum} →</button>
+            </div>
+          `;
+        } else {
+          box.innerHTML = slots.map((s) => {
           const hasYt = Boolean(extractYtId(s.youtube_url || ''));
           const isStrict = s.strict_cbt !== false;
           const att = s.attempt || null;
@@ -596,6 +657,7 @@
             </div>
           `;
         }).join('');
+        }
 
         // Separate Test Series (Strictly for selected course)
         const seriesList = Array.isArray(res.separate_series) ? res.separate_series : [];
@@ -718,6 +780,19 @@
       const phone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').slice(-10);
       const name = localStorage.getItem('supro_name') || 'AISOLOGY Scholar';
 
+      const nextBanner = document.getElementById('standaloneNextDayUnlockBanner');
+      if (nextBanner) {
+        if (out.day_unlock?.unlocked_next && Number(out.day_unlock?.unlocked_day || 0) > 1) {
+          const nextD = Number(out.day_unlock.unlocked_day);
+          localStorage.setItem('supro_unlocked_day', String(nextD));
+          nextBanner.classList.remove('hidden');
+          nextBanner.innerHTML = `<div class="between" style="gap:10px;flex-wrap:wrap;align-items:center;"><div><strong>🎉 Day ${Number(s.day_number || 1)} Complete! Day ${nextD} is NOW UNLOCKED</strong><div class="sub" style="font-size:12px;">Same-Day Capacity Progression active — keep studying today at your own pace!</div></div><button type="button" class="btn btn-wa" onclick="goToNextUnlockedStandaloneDay(${nextD})">🚀 Start Day ${nextD} CBT →</button></div>`;
+        } else {
+          nextBanner.classList.add('hidden');
+          nextBanner.innerHTML = '';
+        }
+      }
+
       document.getElementById('phaseRegister').classList.add('hidden');
       document.getElementById('phaseBriefing').classList.remove('hidden');
       document.getElementById('briefExamTitle').textContent = 'Initializing Encrypted Exam Session...';
@@ -725,7 +800,7 @@
       document.getElementById('briefLaunchBtn').disabled = true;
 
       try {
-        const res = await fetch(`${API_BASE}/api/testo/cbt/start`, {
+        const resp = await fetch(`${API_BASE}/api/testo/cbt/start`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -736,7 +811,18 @@
             board,
             ...(seriesItemId ? { seriesItemId } : { dayNumber: day, hourNumber: hour, subject }),
           }),
-        }).then((r) => r.json());
+        });
+        const res = await resp.json().catch(() => ({}));
+        if (!resp.ok || res.success === false) {
+          document.getElementById('briefExamTitle').textContent = res.code === 'DAY_LOCKED'
+            ? `🔒 Day ${day} Locked — Complete Day ${res.unlocked_day || 1} First`
+            : `Cannot Start CBT: ${res.error || 'Server error'}`;
+          document.getElementById('briefExamSub').textContent = res.error || 'Please finish your active unlocked day first (same-day unlock supported).';
+          if (res.unlocked_day) {
+            document.getElementById('briefInstList').innerHTML = `<li>Complete Day ${Number(res.unlocked_day)} first (pass Hour 8 Grand CBT or finish required hours).</li><li>Once done, Day ${day} unlocks immediately — even on the same calendar day!</li><li><button type="button" class="btn btn-wa" style="margin-top:8px;" onclick="cancelBriefing();jumpStandaloneTermDay(${Number(res.unlocked_day)})">▶ Go to Day ${Number(res.unlocked_day)} CBT</button></li>`;
+          }
+          return;
+        }
 
         activeSessionToken = res.session_token;
         activeExamMeta = res.exam;
@@ -987,6 +1073,19 @@
       document.getElementById('resVideoSection').classList.toggle('hidden', !hasYt);
       if (hasYt) mountCleanYtInto('resYoutubePlayerMount', ytUrl);
 
+      const nextBanner = document.getElementById('standaloneNextDayUnlockBanner');
+      if (nextBanner) {
+        if (out.day_unlock?.unlocked_next && Number(out.day_unlock?.unlocked_day || 0) > 1) {
+          const nextD = Number(out.day_unlock.unlocked_day);
+          localStorage.setItem('supro_unlocked_day', String(nextD));
+          nextBanner.classList.remove('hidden');
+          nextBanner.innerHTML = `<div class="between" style="gap:10px;flex-wrap:wrap;align-items:center;"><div><strong>🎉 Day ${Number(s.day_number || 1)} Complete! Day ${nextD} is NOW UNLOCKED</strong><div class="sub" style="font-size:12px;">Same-Day Capacity Progression active — keep studying today at your own pace!</div></div><button type="button" class="btn btn-wa" onclick="goToNextUnlockedStandaloneDay(${nextD})">🚀 Start Day ${nextD} CBT →</button></div>`;
+        } else {
+          nextBanner.classList.add('hidden');
+          nextBanner.innerHTML = '';
+        }
+      }
+
       document.getElementById('phaseRegister').classList.add('hidden');
       document.getElementById('phaseBriefing').classList.add('hidden');
       document.getElementById('phaseActive').classList.add('hidden');
@@ -1042,6 +1141,94 @@
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
+    function goToNextUnlockedStandaloneDay(nextDay) {
+      destroyCleanYt();
+      const inp = document.getElementById('cbtDayInp');
+      if (inp) inp.value = String(nextDay || 1);
+      document.getElementById('phaseResult').classList.add('hidden');
+      document.getElementById('phaseRegister').classList.remove('hidden');
+      loadScheduleFromServer(false, false);
+    }
+
+    let standaloneAlertsCache = [];
+    async function loadStandaloneAdminAlerts() {
+      try {
+        const phone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').slice(-10);
+        const track = document.getElementById('cbtTrackSel')?.value || localStorage.getItem('supro_edu_track') || 'ALL';
+        const res = await fetch(`${API_BASE}/api/testo/alerts?phone=${encodeURIComponent(phone)}&track=${encodeURIComponent(track)}`).then((r) => r.json());
+        const alerts = Array.isArray(res.alerts) ? res.alerts : [];
+        standaloneAlertsCache = alerts;
+        const unread = Number(res.unread_count || 0);
+        const badgeEl = document.getElementById('standaloneAlertUnreadCount');
+        if (badgeEl) {
+          badgeEl.textContent = String(unread);
+          badgeEl.classList.toggle('hidden', unread <= 0);
+        }
+        const bar = document.getElementById('standaloneAdminAlertBar');
+        const dismissedId = localStorage.getItem('supro_dismissed_alert_id') || '';
+        const topAlert = res.latest || alerts[0] || null;
+        if (bar) {
+          if (topAlert && String(topAlert.id) !== dismissedId) {
+            bar.classList.remove('hidden');
+            const badge = document.getElementById('standaloneAlertBadge');
+            const titleEl = document.getElementById('standaloneAlertTitle');
+            const prevEl = document.getElementById('standaloneAlertPreview');
+            if (badge) badge.textContent = String(topAlert.priority || 'IMPORTANT').toUpperCase();
+            if (titleEl) titleEl.textContent = topAlert.title || 'Admin Alert';
+            if (prevEl) prevEl.textContent = String(topAlert.message || '').slice(0, 120);
+            bar.dataset.alertId = String(topAlert.id);
+          } else {
+            bar.classList.add('hidden');
+          }
+        }
+      } catch {}
+    }
+
+    function dismissStandaloneAlertBar() {
+      const bar = document.getElementById('standaloneAdminAlertBar');
+      if (bar?.dataset?.alertId) localStorage.setItem('supro_dismissed_alert_id', bar.dataset.alertId);
+      bar?.classList.add('hidden');
+    }
+
+    function openStandaloneAlertsModal() {
+      const modal = document.getElementById('modalStandaloneAlerts');
+      const listEl = document.getElementById('standaloneAlertsModalList');
+      if (listEl) {
+        if (!standaloneAlertsCache.length) {
+          listEl.innerHTML = `<p class="sub">No active admin announcements right now.</p>`;
+        } else {
+          listEl.innerHTML = standaloneAlertsCache.map((a) => `
+            <div class="tile" style="margin-bottom:8px;border-color:${a.priority === 'urgent' ? 'rgba(239,68,68,.55)' : 'rgba(245,158,11,.45)'};">
+              <div class="between" style="gap:6px;">
+                <span class="badge ${a.priority === 'urgent' ? 'amber' : 'info'}">${esc(String(a.priority || 'important').toUpperCase())}</span>
+                <span class="sub" style="font-size:11px;">${esc(a.target_track || 'ALL')} · ${a.is_read ? 'Read' : 'New'}</span>
+              </div>
+              <h4 style="margin:6px 0 4px;">${esc(a.title)}</h4>
+              <p class="sub" style="margin:0;white-space:pre-line;">${esc(a.message)}</p>
+              ${a.action_url ? `<a href="${esc(a.action_url)}" class="chip-btn" style="display:inline-block;margin-top:8px;font-size:11px;">Open Link →</a>` : ''}
+            </div>
+          `).join('');
+        }
+      }
+      modal?.classList.remove('hidden');
+    }
+
+    async function markStandaloneAlertsRead() {
+      try {
+        const phone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').slice(-10);
+        if (phone.length >= 10) {
+          await fetch(`${API_BASE}/api/testo/alerts/read`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone }),
+          });
+        }
+        dismissStandaloneAlertBar();
+        await loadStandaloneAdminAlerts();
+        openStandaloneAlertsModal();
+      } catch {}
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       const cachedTrack = localStorage.getItem('supro_edu_track');
       if (cachedTrack && document.querySelector(`#cbtTrackSel option[value="${cachedTrack}"]`)) {
@@ -1049,6 +1236,8 @@
       }
       const hasPhone = (localStorage.getItem('supro_phone') || '').replace(/\D/g, '').length >= 10;
       loadScheduleFromServer(hasPhone);
+      loadStandaloneAdminAlerts();
+      setInterval(loadStandaloneAdminAlerts, 45000);
     });
   </script>
 </body>

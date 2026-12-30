@@ -263,7 +263,7 @@ async function deleteFamilyLearner(rawPhone, learnerKey) {
   return switchActiveFamilyLearner(clean10, 'primary');
 }
 
-async function getUnlockedDayAndProgress(rawPhone, courseId = 'school-std-10', learnerKey = 'primary') {
+async function getUnlockedDayAndProgress(rawPhone, courseId = 'school-std-10', learnerKey = 'primary', trackKey = '') {
   await ensureEducationV5Tables();
   const { clean10 } = normalizePhone(rawPhone || '');
   if (!clean10) {
@@ -277,7 +277,7 @@ async function getUnlockedDayAndProgress(rawPhone, courseId = 'school-std-10', l
 
   const [profRes, daysRes, sessRes, famRes] = await Promise.all([
     pool.query(
-      `SELECT COALESCE(unlocked_day, 1)::int AS unlocked_day, COALESCE(active_course_id, '') AS active_course_id FROM public.tuto_student_profiles WHERE user_phone = $1 LIMIT 1`,
+      `SELECT COALESCE(unlocked_day, 1)::int AS unlocked_day, COALESCE(active_course_id, '') AS active_course_id, COALESCE(academic_class, '') AS academic_class FROM public.tuto_student_profiles WHERE user_phone = $1 LIMIT 1`,
       [clean10]
     ).catch(() => ({ rows: [] })),
     pool.query(
@@ -294,7 +294,7 @@ async function getUnlockedDayAndProgress(rawPhone, courseId = 'school-std-10', l
       [clean10, storageCourseId]
     ).catch(() => ({ rows: [] })),
     pool.query(
-      `SELECT COALESCE(unlocked_day, 1)::int AS unlocked_day, course_id
+      `SELECT COALESCE(unlocked_day, 1)::int AS unlocked_day, course_id, COALESCE(track_key, '') AS track_key
        FROM public.edu_family_learners
        WHERE family_phone = $1 AND learner_key = $2 LIMIT 1`,
       [clean10, String(learnerKey || 'primary').toLowerCase()]
@@ -312,12 +312,23 @@ async function getUnlockedDayAndProgress(rawPhone, courseId = 'school-std-10', l
   while (completedSet.has(seqUnlock) && seqUnlock < 365) {
     seqUnlock += 1;
   }
+  const cleanTk = String(trackKey || '').trim().toLowerCase();
   const famRow = famRes.rows[0];
-  const famUnlocked = famRow && (!famRow.course_id || famRow.course_id === courseId)
+  const famMatchesCourse = famRow && (
+    !famRow.course_id ||
+    famRow.course_id === courseId ||
+    (cleanTk && String(famRow.track_key || '').toLowerCase() === cleanTk)
+  );
+  const famUnlocked = famMatchesCourse
     ? Number(famRow.unlocked_day || 1)
     : 1;
   const pRow = profRes.rows[0];
-  const profUnlocked = pRow && (!pRow.active_course_id || pRow.active_course_id === courseId) && (!learnerKey || learnerKey === 'primary')
+  const profMatchesCourse = pRow && (
+    !pRow.active_course_id ||
+    pRow.active_course_id === courseId ||
+    (cleanTk && String(pRow.academic_class || '').toLowerCase() === cleanTk)
+  );
+  const profUnlocked = profMatchesCourse && (!learnerKey || learnerKey === 'primary')
     ? Number(pRow.unlocked_day || 1)
     : 1;
   const unlockedDay = Math.max(1, Math.min(365, Math.max(seqUnlock, famUnlocked, profUnlocked)));
@@ -330,7 +341,7 @@ async function getUnlockedDayAndProgress(rawPhone, courseId = 'school-std-10', l
   };
 }
 
-async function completeDayAndUnlockNext({ phone, courseId = 'school-std-10', dayNumber = 1, completedHoursCount = 0, learnerKey = 'primary' } = {}) {
+async function completeDayAndUnlockNext({ phone, courseId = 'school-std-10', dayNumber = 1, completedHoursCount = 0, learnerKey = 'primary', fullDayPass = false } = {}) {
   await ensureEducationV5Tables();
   const { clean10 } = normalizePhone(phone || '');
   if (!clean10) return null;
@@ -350,7 +361,8 @@ async function completeDayAndUnlockNext({ phone, courseId = 'school-std-10', day
     hrsCount = Number(cntRes.rows[0]?.cnt || 0);
   }
 
-  const shouldCompleteDay = hrsCount >= required;
+  // Passing Full-Day TestO Grand Assessment (Hour 8) or explicit completion unlocks next day immediately (capacity-based: zero 1-day calendar limit!)
+  const shouldCompleteDay = Boolean(fullDayPass) || hrsCount >= required;
   if (!shouldCompleteDay) {
     return {
       day_number: day,
@@ -360,6 +372,7 @@ async function completeDayAndUnlockNext({ phone, courseId = 'school-std-10', day
       required_hours: required,
     };
   }
+  const effectiveHours = Math.max(hrsCount, fullDayPass ? required : hrsCount);
 
   const nextUnlocked = Math.min(365, day + 1);
   await Promise.all([
@@ -378,7 +391,7 @@ async function completeDayAndUnlockNext({ phone, courseId = 'school-std-10', day
     ).catch(() => {}),
     pool.query(
       `UPDATE public.edu_family_learners
-       SET unlocked_day = CASE WHEN course_id = $3 THEN GREATEST(COALESCE(unlocked_day, 1), $4) ELSE 1 END,
+       SET unlocked_day = CASE WHEN course_id = $3 THEN GREATEST(COALESCE(unlocked_day, 1), $4) ELSE GREATEST(1, $4) END,
            course_id = $3,
            updated_at = NOW()
        WHERE family_phone = $1 AND learner_key = $2`,
@@ -402,8 +415,9 @@ async function completeDayAndUnlockNext({ phone, courseId = 'school-std-10', day
     day_completed: true,
     unlocked_next: day < 365,
     unlocked_day: nextUnlocked,
-    completed_hours: hrsCount,
+    completed_hours: effectiveHours,
     required_hours: required,
+    same_day_capacity_unlock: true,
     holiday_type: meta.holiday_type,
     festival_name: meta.festival_name,
   };

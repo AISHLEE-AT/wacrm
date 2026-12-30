@@ -124,9 +124,10 @@ async function resolveAdminGeminiKey({ phone = '', explicitKey = '' } = {}) {
       return { key: String(tutoRow.rows[0].gemini_api_key).trim(), source: 'tuto_profile' };
     }
   } catch {}
-  const envKey = String(process.env.GEMINI_API_KEY || '').trim();
-  if (envKey) return { key: envKey, source: 'env' };
-  return { key: '', source: 'none' };
+  const { getEnvGeminiKeyPool } = require('./aiRouter');
+  const poolKeys = getEnvGeminiKeyPool();
+  if (poolKeys.length > 0) return { key: poolKeys[0], source: 'env', keyPool: poolKeys };
+  return { key: '', source: 'none', keyPool: [] };
 }
 
 function sanitizeUrl(url = '') {

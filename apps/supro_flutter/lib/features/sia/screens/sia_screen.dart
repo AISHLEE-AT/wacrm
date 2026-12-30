@@ -6,8 +6,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/aisology_3d_brand.dart';
 import '../../../core/env.dart';
+import '../widgets/sia_commodity_tab.dart';
+import '../widgets/sia_letter_tab.dart';
+import '../widgets/sia_news_tab.dart';
 
 class SiaScreen extends StatefulWidget {
   final bool isGuestPreview;
@@ -17,8 +21,10 @@ class SiaScreen extends StatefulWidget {
   State<SiaScreen> createState() => _SiaScreenState();
 }
 
-class _SiaScreenState extends State<SiaScreen> {
+class _SiaScreenState extends State<SiaScreen> with SingleTickerProviderStateMixin {
+  late final TabController _tabCtrl;
   final TextEditingController _msgController = TextEditingController();
+  final TextEditingController _urlController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _picker = ImagePicker();
   final stt.SpeechToText _speech = stt.SpeechToText();
@@ -27,53 +33,69 @@ class _SiaScreenState extends State<SiaScreen> {
     {
       'role': 'assistant',
       'text':
-          'வணக்கம்! நான் SIA — உங்கள் AISOLOGY கல்வி & கல்லூரி சேர்க்கை ஆலோசகர்.\n\n'
-              'LKG–12 பாடம், NEET/JEE/TNPSC சந்தேகங்கள், TNEA/NEET Cutoff, Scholarship மற்றும் Career வழிகாட்டுதலை தமிழ் & ஆங்கிலத்தில் கேளுங்கள்.',
+          'வணக்கம்! நான் SIA AI ToolBox — உங்கள் அன்றாட AI உதவியாளர்.\n\n'
+              'கேள்விகள்/சந்தேகங்கள், புகைப்படம், PDF/இணைய இணைப்பு சுருக்கம், தினசரி செய்தி, கடிதம் (PDF), மற்றும் பால் / பூ கணக்குகளை இங்கே பயன்படுத்தலாம்.',
     }
   ];
 
   bool _isLoading = false;
   bool _isListening = false;
   String _userPhone = '';
+  String _userName = '';
   String _attachedImgB64 = '';
   String _attachedImgName = '';
+  String _askMode = 'doubt'; // 'doubt' | 'summary' | 'detailed'
+  String _aiTierLabel = 'Checking Profile Gemini Key...';
+  bool _needsGeminiBanner = false;
+  bool _showUrlBar = false;
 
   static const List<Map<String, String>> _eduQuickPrompts = [
-    {
-      'label': '🎓 TNEA / NEET Cutoff',
-      'prompt': 'My 12th cutoff is 185 (BC). Suggest top Tamil Nadu Engineering Colleges & TNEA counseling steps in Tamil & English.',
-    },
-    {
-      'label': '📚 300×8 Study Plan',
-      'prompt': 'Give me today’s focused 8-slot study routine for Class 10 / 12 & Competitive Exams with high-yield revision.',
-    },
-    {
-      'label': '💰 Scholarships',
-      'prompt': 'List top Tamil Nadu & Central Government scholarships available for School (Class 1–12), UG, PG & Research students.',
-    },
-    {
-      'label': '✍️ Doubt & Derivation Help',
-      'prompt': 'Explain Newton’s laws, quadratic equations, and organic chemistry reaction mechanisms with simple memory tricks.',
-    },
+    {'label': '🎓 TNEA / NEET', 'prompt': 'My 12th cutoff is 185 (BC). Suggest top Tamil Nadu Engineering Colleges & TNEA counseling steps.'},
+    {'label': '📚 300×8 Routine', 'prompt': 'Give me a crisp 8-hour study plan for school boards and entrance exams.'},
+    {'label': '💰 Scholarships', 'prompt': 'List top Tamil Nadu & Central Government scholarships for students.'},
+    {'label': '✍️ Explain Simply', 'prompt': 'Explain step-by-step how to solve quadratic equations with a simple example.'},
   ];
+
+  String get _base => AppEnv.apiUrl.isNotEmpty ? AppEnv.apiUrl : 'https://api.aisology.win';
 
   @override
   void initState() {
     super.initState();
-    _loadPhone();
+    _tabCtrl = TabController(length: 4, vsync: this);
+    _loadUserAndAiStatus();
   }
 
-  Future<void> _loadPhone() async {
+  Future<void> _loadUserAndAiStatus() async {
     final prefs = await SharedPreferences.getInstance();
+    final phone = prefs.getString('user_phone') ?? '';
+    final name = prefs.getString('user_name') ?? '';
     if (mounted) {
-      setState(() => _userPhone = prefs.getString('user_phone') ?? '');
+      setState(() {
+        _userPhone = phone;
+        _userName = name;
+      });
     }
+    try {
+      final res = await http
+          .get(Uri.parse('$_base/api/sia/toolbox/status?phone=${Uri.encodeComponent(phone)}'))
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200 && mounted) {
+        final st = jsonDecode(res.body) as Map<String, dynamic>;
+        final ok = st['is_admin'] == true || st['has_personal_gemini_key'] == true;
+        setState(() {
+          _aiTierLabel = (st['mode_label'] ?? 'SIA ToolBox').toString();
+          _needsGeminiBanner = !ok;
+        });
+      }
+    } catch (_) {}
   }
 
   @override
   void dispose() {
     _speech.stop();
+    _tabCtrl.dispose();
     _msgController.dispose();
+    _urlController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -115,21 +137,28 @@ class _SiaScreenState extends State<SiaScreen> {
 
   Future<void> _sendMessage([String? quickText]) async {
     final typed = quickText ?? _msgController.text.trim();
+    final urlTxt = _urlController.text.trim();
     final hasImg = _attachedImgB64.isNotEmpty;
     final text = typed.isNotEmpty
         ? typed
-        : (hasImg ? 'Solve and explain this textbook question / marksheet step-by-step in Tamil & English.' : '');
+        : (urlTxt.isNotEmpty
+            ? 'Summarize and explain this link (${_askMode == 'detailed' ? 'detailed' : 'summary'})'
+            : (hasImg ? 'Solve and explain this photo / document step-by-step.' : ''));
     if (text.isEmpty || _isLoading) return;
 
     setState(() {
-      _messages.add({'role': 'user', 'text': text});
+      _messages.add({
+        'role': 'user',
+        'text': '${urlTxt.isNotEmpty ? '[🔗 $urlTxt]\n' : ''}${hasImg ? '[📸 $_attachedImgName]\n' : ''}$text',
+      });
       _msgController.clear();
       _isLoading = true;
     });
     _scrollToBottom();
 
     try {
-      final base = AppEnv.apiUrl.isNotEmpty ? AppEnv.apiUrl : 'https://api.aisology.win';
+      final prefs = await SharedPreferences.getInstance();
+      final localKey = prefs.getString('gemini_api_key') ?? '';
       final imgPayload = _attachedImgB64;
       setState(() {
         _attachedImgB64 = '';
@@ -138,22 +167,26 @@ class _SiaScreenState extends State<SiaScreen> {
 
       final res = await http
           .post(
-            Uri.parse('$base/api/sia/chat'),
+            Uri.parse('$_base/api/sia/toolbox/ask'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({
-              'message': text,
               'phone': _userPhone,
-              'hub': 'student',
-              'context': 'education_admissions_ages_3_25',
-              if (imgPayload.isNotEmpty) 'image_base64': imgPayload,
+              'query': text,
+              'mode': urlTxt.isNotEmpty && _askMode == 'doubt' ? 'summary' : _askMode,
+              'url': urlTxt,
+              'gemini_api_key': localKey,
+              if (imgPayload.isNotEmpty) 'imageBase64': imgPayload,
             }),
           )
-          .timeout(const Duration(seconds: 25));
+          .timeout(const Duration(seconds: 30));
 
-      String reply = 'Unable to reach AISOLOGY AI Tutor right now. Please try again.';
-      if (res.statusCode == 200) {
+      String reply = 'Unable to reach SIA ToolBox right now. Please try again.';
+      if (res.statusCode == 200 || res.statusCode == 400) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
-        reply = (data['reply'] ?? data['answer'] ?? data['message'] ?? reply).toString();
+        reply = (data['reply'] ?? data['error'] ?? reply).toString();
+        if (data['needs_gemini_key'] == true && mounted) {
+          setState(() => _needsGeminiBanner = true);
+        }
       }
       if (mounted) {
         setState(() => _messages.add({'role': 'assistant', 'text': reply}));
@@ -182,19 +215,219 @@ class _SiaScreenState extends State<SiaScreen> {
     });
   }
 
+  Widget _buildAskTab() {
+    return Column(
+      children: [
+        if (_needsGeminiBanner)
+          Container(
+            margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF10B981).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+            ),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text('🔑 Add free Gemini API Key in Profile for SIA ToolBox AI', style: TextStyle(color: Color(0xFF6EE7B7), fontSize: 11, fontWeight: FontWeight.w700)),
+                ),
+                TextButton(
+                  onPressed: () => launchUrl(Uri.parse('https://aistudio.google.com/apikey'), mode: LaunchMode.externalApplication),
+                  style: TextButton.styleFrom(minimumSize: Size.zero, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4)),
+                  child: const Text('Get Key ↗', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w800)),
+                ),
+                TextButton(
+                  onPressed: () => context.go('/profile'),
+                  style: TextButton.styleFrom(minimumSize: Size.zero, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4)),
+                  child: const Text('Save', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ),
+          ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: Row(
+            children: _eduQuickPrompts.map((p) {
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ActionChip(
+                  backgroundColor: const Color(0xFF0F172A),
+                  side: const BorderSide(color: Color(0xFF1E293B)),
+                  label: Text(p['label']!, style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 11)),
+                  onPressed: () => _sendMessage(p['prompt']!),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              ChoiceChip(
+                label: const Text('Doubt', style: TextStyle(fontSize: 10.5)),
+                selected: _askMode == 'doubt',
+                selectedColor: const Color(0xFF10B981),
+                onSelected: (_) => setState(() => _askMode = 'doubt'),
+              ),
+              const SizedBox(width: 6),
+              ChoiceChip(
+                label: const Text('Summary', style: TextStyle(fontSize: 10.5)),
+                selected: _askMode == 'summary',
+                selectedColor: const Color(0xFF38BDF8),
+                onSelected: (_) => setState(() => _askMode = 'summary'),
+              ),
+              const SizedBox(width: 6),
+              ChoiceChip(
+                label: const Text('Detailed', style: TextStyle(fontSize: 10.5)),
+                selected: _askMode == 'detailed',
+                selectedColor: const Color(0xFFA78BFA),
+                onSelected: (_) => setState(() => _askMode = 'detailed'),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => setState(() => _showUrlBar = !_showUrlBar),
+                icon: const Icon(LucideIcons.link, size: 13, color: Color(0xFF38BDF8)),
+                label: Text(_showUrlBar ? 'Hide Link' : 'Paste Link/PDF URL', style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11)),
+              ),
+            ],
+          ),
+        ),
+        if (_showUrlBar)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+            child: TextField(
+              controller: _urlController,
+              style: const TextStyle(color: Colors.white, fontSize: 12.5),
+              decoration: InputDecoration(
+                hintText: 'https://... (Paste article, study link or PDF URL)',
+                hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11.5),
+                filled: true,
+                fillColor: const Color(0xFF0F172A),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF1E293B))),
+              ),
+            ),
+          ),
+        Expanded(
+          child: ListView.builder(
+            controller: _scrollController,
+            padding: const EdgeInsets.all(12),
+            itemCount: _messages.length,
+            itemBuilder: (ctx, i) {
+              final m = _messages[i];
+              final isUser = m['role'] == 'user';
+              return Align(
+                alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.84),
+                  decoration: BoxDecoration(
+                    color: isUser ? const Color(0xFF10B981) : const Color(0xFF0F172A),
+                    borderRadius: BorderRadius.circular(16),
+                    border: isUser ? null : Border.all(color: const Color(0xFF1E293B)),
+                  ),
+                  child: Text(
+                    m['text'] ?? '',
+                    style: TextStyle(
+                      color: isUser ? const Color(0xFF060A14) : Colors.white,
+                      fontSize: 13.5,
+                      height: 1.4,
+                      fontWeight: isUser ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (_isLoading)
+          const LinearProgressIndicator(color: Color(0xFF10B981), backgroundColor: Color(0xFF0F172A)),
+        if (_attachedImgName.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            color: const Color(0xFF0F172A),
+            child: Row(
+              children: [
+                const Icon(LucideIcons.image, size: 14, color: Color(0xFF38BDF8)),
+                const SizedBox(width: 6),
+                Expanded(child: Text(_attachedImgName, style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11), overflow: TextOverflow.ellipsis)),
+                IconButton(
+                  icon: const Icon(LucideIcons.x, size: 14, color: Color(0xFF94A3B8)),
+                  onPressed: () => setState(() {
+                    _attachedImgB64 = '';
+                    _attachedImgName = '';
+                  }),
+                ),
+              ],
+            ),
+          ),
+        SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            decoration: const BoxDecoration(
+              color: Color(0xFF0D1526),
+              border: Border(top: BorderSide(color: Color(0xFF1E293B))),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(LucideIcons.camera, color: Color(0xFF38BDF8), size: 19),
+                  tooltip: 'Camera / Snap Question',
+                  onPressed: () => _pickPhoto(ImageSource.camera),
+                ),
+                IconButton(
+                  icon: const Icon(LucideIcons.image, color: Color(0xFFA78BFA), size: 19),
+                  tooltip: 'Pick Gallery Photo',
+                  onPressed: () => _pickPhoto(ImageSource.gallery),
+                ),
+                IconButton(
+                  icon: Icon(_isListening ? LucideIcons.micOff : LucideIcons.mic, color: _isListening ? Colors.redAccent : const Color(0xFF10B981), size: 19),
+                  tooltip: 'Voice',
+                  onPressed: _toggleMic,
+                ),
+                Expanded(
+                  child: TextField(
+                    controller: _msgController,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    onSubmitted: (_) => _sendMessage(),
+                    decoration: const InputDecoration(
+                      hintText: 'Ask doubts, summarize link or photo...',
+                      hintStyle: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                      border: InputBorder.none,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(LucideIcons.send, color: Color(0xFF10B981), size: 19),
+                  onPressed: () => _sendMessage(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isTa = Localizations.localeOf(context).languageCode == 'ta';
     return Scaffold(
       backgroundColor: const Color(0xFF0A0F1E),
       bottomNavigationBar: widget.isGuestPreview ? const AisologyBrandFooter() : null,
       appBar: AppBar(
         backgroundColor: const Color(0xFF0D1526),
         elevation: 0,
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('AISOLOGY · SIA AI Tutor', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-            Text('The Study of Super-Intelligence', style: TextStyle(fontSize: 10.5, color: Color(0xFF34D399))),
+            const Text('SIA AI ToolBox', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: Colors.white)),
+            Text(_aiTierLabel, style: const TextStyle(fontSize: 10, color: Color(0xFF34D399)), overflow: TextOverflow.ellipsis),
           ],
         ),
         actions: [
@@ -205,125 +438,42 @@ class _SiaScreenState extends State<SiaScreen> {
               label: const Text('Sign In', style: TextStyle(color: Color(0xFF10B981), fontSize: 12, fontWeight: FontWeight.bold)),
             ),
         ],
+        bottom: TabBar(
+          controller: _tabCtrl,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          indicatorColor: const Color(0xFF10B981),
+          labelColor: const Color(0xFF10B981),
+          unselectedLabelColor: const Color(0xFF94A3B8),
+          labelStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+          tabs: const [
+            Tab(text: '🧠 Ask / Link / Photo'),
+            Tab(text: '📰 Daily News'),
+            Tab(text: '✉️ Letter PDF'),
+            Tab(text: '🥛 Milk & 🌸 Flower'),
+          ],
+        ),
       ),
-      body: Column(
+      body: TabBarView(
+        controller: _tabCtrl,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-            child: Row(
-              children: _eduQuickPrompts.map((p) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ActionChip(
-                    backgroundColor: const Color(0xFF0F172A),
-                    side: const BorderSide(color: Color(0xFF1E293B)),
-                    label: Text(p['label']!, style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 11.5)),
-                    onPressed: () => _sendMessage(p['prompt']!),
-                  ),
-                );
-              }).toList(),
-            ),
+          _buildAskTab(),
+          SiaNewsTab(
+            userPhone: _userPhone,
+            isTa: isTa,
+            onNeedsGeminiKey: () {
+              if (mounted) setState(() => _needsGeminiBanner = true);
+            },
           ),
-          Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.all(14),
-              itemCount: _messages.length,
-              itemBuilder: (ctx, i) {
-                final m = _messages[i];
-                final isUser = m['role'] == 'user';
-                return Align(
-                  alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(13),
-                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
-                    decoration: BoxDecoration(
-                      color: isUser ? const Color(0xFF10B981) : const Color(0xFF0F172A),
-                      borderRadius: BorderRadius.circular(16),
-                      border: isUser ? null : Border.all(color: const Color(0xFF1E293B)),
-                    ),
-                    child: Text(
-                      m['text'] ?? '',
-                      style: TextStyle(
-                        color: isUser ? const Color(0xFF060A14) : Colors.white,
-                        fontSize: 13.5,
-                        height: 1.4,
-                        fontWeight: isUser ? FontWeight.w600 : FontWeight.normal,
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
+          SiaLetterTab(
+            userPhone: _userPhone,
+            userName: _userName,
+            isTa: isTa,
+            onNeedsGeminiKey: () {
+              if (mounted) setState(() => _needsGeminiBanner = true);
+            },
           ),
-          if (_isLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 6),
-              child: LinearProgressIndicator(color: Color(0xFF10B981), backgroundColor: Color(0xFF0F172A)),
-            ),
-          if (_attachedImgName.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              color: const Color(0xFF0F172A),
-              child: Row(
-                children: [
-                  const Icon(LucideIcons.image, size: 14, color: Color(0xFF38BDF8)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(_attachedImgName, style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11), overflow: TextOverflow.ellipsis),
-                  ),
-                  IconButton(
-                    icon: const Icon(LucideIcons.x, size: 14, color: Color(0xFF94A3B8)),
-                    onPressed: () => setState(() {
-                      _attachedImgB64 = '';
-                      _attachedImgName = '';
-                    }),
-                  ),
-                ],
-              ),
-            ),
-          SafeArea(
-            top: false,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-              decoration: const BoxDecoration(
-                color: Color(0xFF0D1526),
-                border: Border(top: BorderSide(color: Color(0xFF1E293B))),
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(LucideIcons.camera, color: Color(0xFF38BDF8), size: 20),
-                    tooltip: 'Snap & Solve Textbook / Cutoff Card',
-                    onPressed: () => _pickPhoto(ImageSource.camera),
-                  ),
-                  IconButton(
-                    icon: Icon(_isListening ? LucideIcons.micOff : LucideIcons.mic, color: _isListening ? Colors.redAccent : const Color(0xFF10B981), size: 20),
-                    tooltip: 'Voice Doubt',
-                    onPressed: _toggleMic,
-                  ),
-                  Expanded(
-                    child: TextField(
-                      controller: _msgController,
-                      style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                      onSubmitted: (_) => _sendMessage(),
-                      decoration: const InputDecoration(
-                        hintText: 'Ask lesson doubt or college admission question...',
-                        hintStyle: TextStyle(color: Color(0xFF64748B), fontSize: 12.5),
-                        border: InputBorder.none,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(LucideIcons.send, color: Color(0xFF10B981), size: 20),
-                    onPressed: () => _sendMessage(),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          SiaCommodityTab(userPhone: _userPhone),
         ],
       ),
     );

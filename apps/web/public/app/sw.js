@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aisology-win-2027-v33';
+const CACHE_NAME = 'aisology-win-2027-v35';
 const SHELL_URLS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const SHELL_URLS = [
   './assets/supro-studio.css',
   './assets/supro-2027-shell.js',
   './assets/supro-os.js',
+  './assets/sia-toolbox.js',
 ];
 
 self.addEventListener('install', (event) => {

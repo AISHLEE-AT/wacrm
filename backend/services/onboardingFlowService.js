@@ -91,14 +91,43 @@ const ONBOARDING_SCHEMA = {
       ],
       dropdown: {
         key: 'academic_class',
-        label_en: 'Current Class / Level',
-        label_ta: 'தற்போதைய வகுப்பு / நிலை',
+        label_en: 'Select Your Course / Class',
+        label_ta: 'உங்கள் பாடப்பிரிவு / வகுப்பைத் தேர்ந்தெடுக்கவும்',
         options: [
-          { id: 'class_lkg_5', label: 'Primary (LKG – 5th)' },
-          { id: 'class_6_9', label: 'Middle School (6th – 9th)' },
-          { id: 'class_10', label: '10th Standard (SSLC / CBSE)' },
-          { id: 'class_11_12', label: '11th / 12th Higher Secondary' },
-          { id: 'college_grad', label: 'College / Graduate / Competitive' },
+          { id: 'lkg', label: 'LKG Foundation' },
+          { id: 'ukg', label: 'UKG Mastery' },
+          { id: 'class_1', label: '1st Standard (Class 1)' },
+          { id: 'class_2', label: '2nd Standard (Class 2)' },
+          { id: 'class_3', label: '3rd Standard (Class 3)' },
+          { id: 'class_4', label: '4th Standard (Class 4)' },
+          { id: 'class_5', label: '5th Standard (Class 5)' },
+          { id: 'class_6', label: '6th Standard (Class 6)' },
+          { id: 'class_7', label: '7th Standard (Class 7)' },
+          { id: 'class_8', label: '8th Standard (NTSE / NMMS)' },
+          { id: 'class_9', label: '9th Standard (Class 9)' },
+          { id: 'class_10', label: '10th Board (SSLC / CBSE)' },
+          { id: 'class_11', label: '11th (+1 Higher Secondary)' },
+          { id: 'class_12', label: '12th Board (+2 HSC / CBSE)' },
+          { id: 'international', label: 'International (ICSE / IB)' },
+          { id: 'college_ug', label: 'College UG (B.Sc / B.Com / B.A)' },
+          { id: 'college_engg', label: 'College Engineering (B.E / B.Tech)' },
+          { id: 'neet', label: 'NEET (UG) Medical (/720)' },
+          { id: 'jee', label: 'JEE Main & Advanced' },
+          { id: 'nda', label: 'NDA & NA Defence' },
+          { id: 'gate', label: 'GATE Engineering / PSU' },
+          { id: 'cuet', label: 'CUET Central Universities' },
+          { id: 'clat', label: 'CLAT Law Entrance' },
+          { id: 'tnpsc_4', label: 'TNPSC Group 4 & VAO' },
+          { id: 'tnpsc_2', label: 'TNPSC Group 2 & 2A' },
+          { id: 'tnpsc_1', label: 'TNPSC Group 1 (DC / DSP)' },
+          { id: 'tnusrb', label: 'TNUSRB Police SI / Constable' },
+          { id: 'trb_tet', label: 'TRB & TNTET Teacher Exam' },
+          { id: 'upsc', label: 'UPSC CSE (IAS / IPS)' },
+          { id: 'ifs', label: 'UPSC IFS / Forest' },
+          { id: 'banking', label: 'Banking (IBPS / SBI / RBI)' },
+          { id: 'ssc', label: 'SSC CGL / CHSL / RRB' },
+          { id: 'mba', label: 'MBA (CAT / TANCET)' },
+          { id: 'sports_academy', label: 'SAI Sports Academy Track' },
         ],
       },
       extra_input: {
@@ -477,17 +506,19 @@ async function completeRoleOnboarding({
     ).catch(() => {});
   }
 
-  // Auto-provision student Education OS profile + default subject mastery on student onboarding
-  if (roleCfg.id === 'student' || selections?.exam_goal) {
+  // Auto-provision student Education OS profile + start at Day 1 for new student onboarding
+  let seededStudent = null;
+  if (roleCfg.id === 'student' || selections?.exam_goal || selections?.academic_class) {
     try {
       const { mapOnboardingSelectionsToTrack, ensureEduSeedForStudent } = require('./educationDashboardService');
       const mapped = mapOnboardingSelectionsToTrack(selections || {});
-      await ensureEduSeedForStudent(clean10, {
+      seededStudent = await ensureEduSeedForStudent(clean10, {
         fullName: full_name || setup?.profile?.full_name,
         examGoal: mapped.trackKey,
-        schoolBoard: mapped.board,
+        schoolBoard: selections?.school_board || mapped.board,
         preferredLang: selections?.medium === 'tamil' ? 'ta' : 'en',
-      }).catch(() => {});
+        resetDayOne: roleCfg.id === 'student' && !prevAnswers?.completed_at,
+      }).catch(() => null);
     } catch (_) {}
   }
 
@@ -497,6 +528,10 @@ async function completeRoleOnboarding({
     answers: cleanAnswers,
     setup,
     next_steps,
+    unlocked_day: 1,
+    selected_track: seededStudent?.track?.key || String(seededStudent?.academic_class || selections?.academic_class || 'class_10').toLowerCase(),
+    selected_board: seededStudent?.school_board || selections?.school_board || 'TNSB',
+    selected_course_id: seededStudent?.active_course_id || 'school-std-10',
   };
 }
 
@@ -506,10 +541,11 @@ function resolveCanonicalRoleId({ onboardingAnswers = {}, activeHub = '', mainCa
   const onb = String(onboardingAnswers?.role_id || '').trim().toLowerCase();
   const r = String(role || '').trim().toLowerCase();
 
-  if (hub === 'parent' || hub === 'family' || cat.includes('parent') || cat.includes('family') || onb === 'parent') return 'parent';
-  if (hub === 'educator' || cat.includes('teach') || cat.includes('educator') || cat.includes('coach') || onb === 'educator' || r === 'educator' || r === 'teacher') return 'educator';
-  if (hub === 'counselor' || cat.includes('counselor') || cat.includes('admission') || onb === 'counselor' || r === 'counselor') return 'counselor';
+  if (hub === 'parent' || onb === 'parent' || cat.includes('parent')) return 'parent';
+  if (hub === 'educator' || onb === 'educator' || cat.includes('teach') || cat.includes('educator') || cat.includes('coach') || r === 'educator' || r === 'teacher') return 'educator';
+  if (hub === 'counselor' || onb === 'counselor' || cat.includes('counselor') || cat.includes('admission') || r === 'counselor') return 'counselor';
   if (hub === 'student' || hub === 'learn' || onb === 'student' || cat.includes('stud') || r === 'student') return 'student';
+  if (hub === 'family' || cat.includes('family')) return 'parent';
   return 'student';
 }
 

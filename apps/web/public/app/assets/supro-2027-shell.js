@@ -499,7 +499,13 @@
       }
       localStorage.setItem('supro_pin_lock_enabled', pinLockEnabled ? 'true' : 'false');
       sessionStorage.setItem('aisology_pin_unlocked', '1');
-      window.suproToast?.('4-Digit App PIN & Profile saved across Web & Mobile!');
+      const selTrack = res?.selected_track || onbSelections?.academic_class || '';
+      const selBoard = res?.selected_board || onbSelections?.school_board || '';
+      if (selTrack) localStorage.setItem('supro_edu_track', selTrack);
+      if (selBoard) localStorage.setItem('supro_edu_board', selBoard);
+      localStorage.setItem('supro_active_learner_key', 'primary');
+      localStorage.setItem('supro_unlocked_day', String(Number(res?.unlocked_day || 1)));
+      window.suproToast?.('Student Profile & Course saved — Starting Day 1!');
       window.handlePostAuthTransition({ ...res, needs_pin_setup: false, needs_onboarding: false });
     } catch (e) {
       showDrawerNote(e.message, true);
@@ -788,19 +794,39 @@
     window.goOnbWizardStep(4);
   };
 
+  window.goToStudentCourseOnboardingStep = async function () {
+    selectedOnbRoleId = 'student';
+    await window.pickOnbRole('student');
+  };
+
   window.pickOnbRole = async function (roleId) {
-    selectedOnbRoleId = roleId;
+    selectedOnbRoleId = roleId || 'student';
     onbSelections = {};
     const schema = await ensureOnbSchema();
-    const roleCfg = schema?.roles?.find((r) => r.id === roleId);
+    const roleCfg = schema?.roles?.find((r) => r.id === selectedOnbRoleId) || schema?.roles?.[0];
     if (!roleCfg) return;
     window.goOnbWizardStep(5);
     const badge = document.getElementById('onbChosenRoleBadge');
-    if (badge) badge.textContent = roleCfg.title_en.toUpperCase();
+    if (badge) badge.textContent = selectedOnbRoleId === 'student' ? 'SELECT YOUR COURSE · STEP 4' : roleCfg.title_en.toUpperCase();
 
     const box = document.getElementById('onbDynamicQuestions');
     if (!box) return;
     let html = '';
+    if (roleCfg.dropdown) {
+      const d = roleCfg.dropdown;
+      let opts = Array.isArray(d.options) ? [...d.options] : [];
+      try {
+        const cRes = await standaloneApi('/api/testo/courses');
+        const customCourses = (cRes?.courses || []).filter((c) => c && c.key && !opts.some((o) => o.id === c.key));
+        customCourses.forEach((c) => opts.push({ id: c.key, label: `⭐ ${c.label || c.key}` }));
+      } catch {}
+      const defOpt = opts.find((o) => o.id === 'class_10') ? 'class_10' : (opts[0]?.id || 'class_10');
+      onbSelections[d.key] = defOpt;
+      html += `<label for="onbDropdown_${escHtml(d.key)}">${escHtml(d.label_en)} *</label>`;
+      html += `<select id="onbDropdown_${escHtml(d.key)}" onchange="window.setOnbDropdown('${escHtml(d.key)}', this.value)">`;
+      html += opts.map((o) => `<option value="${escHtml(o.id)}" ${o.id === defOpt ? 'selected' : ''}>${escHtml(o.label)}</option>`).join('');
+      html += '</select>';
+    }
     (roleCfg.chip_groups || []).forEach((grp) => {
       const def = grp.options?.[0]?.id || '';
       onbSelections[grp.key] = def;
@@ -813,14 +839,6 @@
         .join('');
       html += '</div>';
     });
-    if (roleCfg.dropdown) {
-      const d = roleCfg.dropdown;
-      onbSelections[d.key] = d.options?.[0]?.id || '';
-      html += `<label for="onbDropdown_${escHtml(d.key)}">${escHtml(d.label_en)}</label>`;
-      html += `<select id="onbDropdown_${escHtml(d.key)}" onchange="window.setOnbDropdown('${escHtml(d.key)}', this.value)">`;
-      html += d.options.map((o) => `<option value="${escHtml(o.id)}">${escHtml(o.label)}</option>`).join('');
-      html += '</select>';
-    }
     if (roleCfg.extra_input) {
       const ex = roleCfg.extra_input;
       html += `<label for="onbExtra_${escHtml(ex.key)}">${escHtml(ex.label_en)}</label>`;

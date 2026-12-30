@@ -108,6 +108,18 @@ function getDefaultSubjectsForTrack(trackKey = 'class_10') {
 function mapOnboardingSelectionsToTrack(selections = {}) {
   const goal = String(selections?.exam_goal || '').toLowerCase();
   const cls = String(selections?.academic_class || '').toLowerCase();
+  const customCourse = String(selections?.exam_track || selections?.course || '').trim();
+  const rawPicked = (customCourse || cls || '').trim();
+  const legacyBuckets = new Set(['class_lkg_5', 'class_6_9', 'class_11_12', 'college_grad']);
+  if (rawPicked && !legacyBuckets.has(rawPicked.toLowerCase())) {
+    const exactTrack = resolveExamTrack(rawPicked, selections?.school_board || 'TNSB');
+    if (exactTrack && exactTrack.key) {
+      return {
+        trackKey: exactTrack.key,
+        board: selections?.school_board || exactTrack.school_board || exactTrack.board_default || 'TNSB',
+      };
+    }
+  }
   if (goal.includes('neet') || cls.includes('neet')) return { trackKey: 'neet', board: 'CBSE' };
   if (goal.includes('jee') || cls.includes('jee')) return { trackKey: 'jee', board: 'CBSE' };
   if (goal.includes('ifs') || cls.includes('ifs')) return { trackKey: 'ifs', board: 'CBSE' };
@@ -132,7 +144,7 @@ function mapOnboardingSelectionsToTrack(selections = {}) {
   }
   if (cls.includes('11_12') || cls.includes('12') || cls.includes('+2')) return { trackKey: 'class_12', board: 'TNSB' };
   if (cls.includes('6_9') || cls.includes('8')) return { trackKey: 'class_8', board: 'TNSB' };
-  if (cls.includes('lkg_5') || cls.includes('5')) return { trackKey: 'class_5', board: 'TNSB' };
+  if (cls.includes('lkg_5') || cls.includes('5')) return { trackKey: 'lkg', board: 'TNSB' };
   return { trackKey: cls || 'class_10', board: 'TNSB' };
 }
 
@@ -142,6 +154,7 @@ async function ensureEduSeedForStudent(rawPhone, {
   academicClass,
   schoolBoard,
   preferredLang = 'en',
+  resetDayOne = false,
 } = {}) {
   await ensureEducationOsTables();
   const { clean10 } = normalizePhone(rawPhone || '');
@@ -159,11 +172,28 @@ async function ensureEduSeedForStudent(rawPhone, {
     `UPDATE public.tuto_student_profiles
      SET exam_goal = $2,
          preferred_lang = COALESCE(NULLIF($3, ''), preferred_lang),
+         unlocked_day = CASE WHEN $4 THEN 1 ELSE GREATEST(COALESCE(unlocked_day, 1), 1) END,
          onboarding_synced = TRUE,
          updated_at = NOW()
      WHERE user_phone = $1`,
-    [clean10, track.key, preferredLang]
+    [clean10, track.key, preferredLang, Boolean(resetDayOne)]
   ).catch(() => {});
+
+  if (resetDayOne) {
+    await pool.query(
+      `INSERT INTO public.edu_family_learners (
+         family_phone, learner_key, learner_name, track_key, school_board, course_id, exam_term, unlocked_day, is_active, updated_at
+       ) VALUES ($1, 'primary', $2, $3, $4, $5, 'annual', 1, TRUE, NOW())
+       ON CONFLICT (family_phone, learner_key) DO UPDATE SET
+         track_key = EXCLUDED.track_key,
+         school_board = EXCLUDED.school_board,
+         course_id = EXCLUDED.course_id,
+         unlocked_day = CASE WHEN public.edu_family_learners.course_id = EXCLUDED.course_id THEN GREATEST(COALESCE(public.edu_family_learners.unlocked_day, 1), 1) ELSE 1 END,
+         is_active = TRUE,
+         updated_at = NOW()`,
+      [clean10, String(fullName || 'Scholar').slice(0, 80), track.key, track.school_board, track.resolved_course_id]
+    ).catch(() => {});
+  }
 
   const subjects = getDefaultSubjectsForTrack(track.key);
   await Promise.all(
@@ -493,6 +523,15 @@ async function getStudentDashboardPayload(rawPhone) {
   });
   profile = await getOrSyncStudentExamProfile(clean10);
 
+  const { getUnlockedDayAndProgress } = require('./academicCalendarService');
+  const { listActiveAdminAlerts } = require('./adminAlertService');
+  const resolvedCourseId = profile?.active_course_id || profile?.track?.resolved_course_id || 'school-std-10';
+  const [unlockProg, alertsSummary] = await Promise.all([
+    getUnlockedDayAndProgress(clean10, resolvedCourseId, 'primary').catch(() => ({ unlocked_day: 1, completed_days: [] })),
+    listActiveAdminAlerts({ phone: clean10, track: trackKey, limit: 10 }).catch(() => ({ alerts: [], unread_count: 0, latest_alert: null })),
+  ]);
+  const unlockedDay = Math.max(1, Number(unlockProg?.unlocked_day || 1));
+
   const [actRes, masteryRes, testsRes, bmRes, doubtsRes, schRes, lesson] = await Promise.all([
     pool.query(
       `SELECT activity_date::text AS date, minutes_spent, lessons_done, tests_done, doubts_asked, xp_earned
@@ -521,7 +560,7 @@ async function getStudentDashboardPayload(rawPhone) {
       `SELECT scholarship_code, status FROM public.edu_scholarships_saved WHERE user_phone = $1`,
       [clean10]
     ).catch(() => ({ rows: [] })),
-    getDailyTutoLesson({ phone: clean10, trackInput: trackKey, board: profile?.school_board || 'TNSB' }).catch(() => null),
+    getDailyTutoLesson({ phone: clean10, trackInput: trackKey, board: profile?.school_board || 'TNSB', dayNumber: unlockedDay }).catch(() => null),
   ]);
 
   const actMap = new Map(actRes.rows.map((r) => [String(r.date).slice(0, 10), r]));
@@ -579,6 +618,8 @@ async function getStudentDashboardPayload(rawPhone) {
     student: {
       ...profile,
       exam_goal: trackKey,
+      unlocked_day: unlockedDay,
+      completed_days_count: Array.isArray(unlockProg?.completed_days) ? unlockProg.completed_days.length : 0,
       daily_target_minutes: targetMins,
       today_minutes: todayStats.minutes_spent,
       today_goal_pct: Math.min(100, Math.round((todayStats.minutes_spent / Math.max(1, targetMins)) * 100)),
@@ -587,6 +628,10 @@ async function getStudentDashboardPayload(rawPhone) {
       leaderboard_percentile: percentile,
       bookmark_count: bmRes.length,
     },
+    unlocked_day: unlockedDay,
+    admin_alerts: alertsSummary?.alerts || [],
+    admin_alerts_unread: Number(alertsSummary?.unread_count || 0),
+    latest_admin_alert: alertsSummary?.latest_alert || null,
     next_lesson: lesson,
     activity_7d,
     subject_mastery: mastery,

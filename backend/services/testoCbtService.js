@@ -851,13 +851,17 @@ async function getTestoDaySchedule({ trackInput = 'class_10', courseId = '', boa
   const tplMeta = buildAdaptiveTutOTemplate({ trackInput: track.key, board: normBoard, dayNumber: cleanDay });
   const gen = generateUniqueTenClassesForDay(baseCourseId, 'jr-ias', cleanDay);
   const rawClasses = Array.isArray(gen?.classes) ? gen.classes : [];
-  const [storedRows, attemptMap, tutoMerged, tutoDoneSet, separateSeries, courseResources] = await Promise.all([
+  const { getUnlockedDayAndProgress, getDayCalendarMetadata } = require('./academicCalendarService');
+  const resolvedCourseForUnlock = track.resolved_course_id || track.course_id || baseCourseId;
+  const calDayMeta = getDayCalendarMetadata(cleanDay);
+  const [storedRows, attemptMap, tutoMerged, tutoDoneSet, separateSeries, courseResources, unlockProg] = await Promise.all([
     fetchStoredDayExams(lookupKeys, cleanDay),
     phone ? fetchDayAttemptMap({ phone, learnerKey, trackKey: track.key, dayNumber: cleanDay }) : Promise.resolve(new Map()),
     buildMergedHourlySlots({ trackInput: track.key, courseId: baseCourseId, board: normBoard, dayNumber: cleanDay }).catch(() => ({ slots: [] })),
     phone ? fetchTutoDayCompletedSet({ phone, learnerKey, baseCourseId: track.resolved_course_id || baseCourseId, dayNumber: cleanDay }) : Promise.resolve(new Set()),
     listSeparateTestSeries({ trackInput: track.key, board: normBoard, phone, learnerKey, includeUnpublished: false }).catch(() => []),
     listCourseResources({ trackInput: track.key, board: normBoard, targetApp: 'testo', includeUnpublished: false, limit: 25 }).catch(() => []),
+    phone ? getUnlockedDayAndProgress(phone, resolvedCourseForUnlock, learnerKey, track.key).catch(() => ({ unlocked_day: 1, completed_days: [] })) : Promise.resolve({ unlocked_day: 1, completed_days: [] }),
   ]);
   const tutoSlots = Array.isArray(tutoMerged?.slots) ? tutoMerged.slots : [];
 
@@ -970,6 +974,27 @@ async function getTestoDaySchedule({ trackInput = 'class_10', courseId = '', boa
   const supportedBoards = Array.isArray(tplMeta?.supported_boards) ? tplMeta.supported_boards : [];
   const boardLocked = supportedBoards.length <= 1;
 
+  const unlockedDay = Math.max(1, Math.min(365, Number(unlockProg?.unlocked_day || 1)));
+  const completedDaysSet = new Set(Array.isArray(unlockProg?.completed_days) ? unlockProg.completed_days.map(Number) : []);
+  const requiredHours = calDayMeta?.required_hours_for_unlock || (calDayMeta?.is_holiday ? 1 : 6);
+  const hasPhone = Boolean(String(phone || '').replace(/\D/g, '').length >= 10);
+  const isCompletedDay = Boolean(completedDaysSet.has(cleanDay) || (completedHoursCount >= requiredHours && completedHoursCount > 0));
+  const dayLocked = hasPhone ? (cleanDay > unlockedDay && !isCompletedDay) : (cleanDay > 1);
+  const winStart = Math.max(1, Math.min(351, Math.floor((cleanDay - 1) / 15) * 15 + 1));
+  const daysWindow = [];
+  for (let d = winStart; d <= Math.min(365, winStart + 14); d++) {
+    const dMeta = getDayCalendarMetadata(d);
+    daysWindow.push({
+      day: d,
+      day_number: d,
+      completed: completedDaysSet.has(d),
+      locked: hasPhone ? (d > unlockedDay && !completedDaysSet.has(d)) : (d > 1),
+      is_active: d === unlockedDay,
+      is_holiday: Boolean(dMeta?.is_holiday),
+      festival_name: dMeta?.festival_name || null,
+    });
+  }
+
   return {
     track,
     board: normBoard,
@@ -981,6 +1006,13 @@ async function getTestoDaySchedule({ trackInput = 'class_10', courseId = '', boa
     base_course_id: baseCourseId,
     write_course_id: writeKey,
     day_number: cleanDay,
+    unlocked_day: unlockedDay,
+    completed_days: Array.from(completedDaysSet).sort((a, b) => a - b),
+    required_hours: requiredHours,
+    day_completed: isCompletedDay,
+    day_locked: dayLocked,
+    same_day_capacity_unlock: true,
+    days_window: daysWindow,
     day_completed_hours: completedHoursCount,
     tuto_completed_hours: tutoCompletedCount,
     integrity_summary: {
@@ -1481,8 +1513,17 @@ async function startSecureCbtSession({
     };
   }
 
-  const schedule = await getTestoDaySchedule({ trackInput, courseId, board, dayNumber });
+  const schedule = await getTestoDaySchedule({ trackInput, courseId, board, dayNumber, phone, learnerKey });
   const cleanHour = Math.max(1, Math.min(8, Number(hourNumber) || 1));
+  if (clean10 && clean10.length >= 10 && schedule.day_locked) {
+    const err = new Error(
+      `Day ${schedule.day_number} CBT is locked. Finish Day ${schedule.unlocked_day} first to automatically unlock Day ${schedule.day_number}!`
+    );
+    err.status = 403;
+    err.code = 'DAY_LOCKED';
+    err.unlocked_day = schedule.unlocked_day;
+    throw err;
+  }
   const hourCfg = schedule.slots.find((s) => Number(s.hour_number) === cleanHour) || schedule.slots[0];
 
   const targetSubject = String(subject || hourCfg?.subject || '').trim();
@@ -1879,6 +1920,7 @@ async function submitSecureCbtSession({
         scorePct: Math.round(accuracyPct),
         notes: 'Completed via Linked TestO CBT Pass',
         learnerKey: sess.learner_key || 'primary',
+        fullDayPass: Number(sess.hour_number || 0) === 8,
       }).catch(() => null);
     } catch {}
   }
@@ -1889,6 +1931,12 @@ async function submitSecureCbtSession({
     status: finalStatus,
     youtube_url: sess.youtube_url || '',
     tuto_sync: tutoSync,
+    day_unlock: tutoSync?.day_unlock || {
+      day_number: Number(sess.day_number || 1),
+      day_completed: Boolean(tutoSync?.day_completed),
+      unlocked_next: Boolean(tutoSync?.unlocked_next),
+      unlocked_day: tutoSync?.unlocked_day || Number(sess.day_number || 1),
+    },
     exam: {
       track_key: sess.track_key,
       board: sess.school_board,
