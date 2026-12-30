@@ -106,27 +106,38 @@ export default function SiaEducationTutorPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400">
-            <Bot className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="text-xl font-black text-foreground">AI Tutor &amp; Admissions Counselor</h1>
-            <p className="text-xs text-muted-foreground">
-              Doubt solving, study roadmaps &amp; college admissions guidance (English &amp; தமிழ்)
-            </p>
-          </div>
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center bg-card/80 border border-purple-500/30 rounded-2xl p-3.5">
+        <div className="md:col-span-4">
+          <img
+            src="/images/aisology/vis_sia_helper.jpg"
+            alt="SIA 4 Daily Tools: Photo Doubt, News, Letter PDF, Milk & Flower"
+            width={768}
+            height={432}
+            className="w-full aspect-video object-cover rounded-xl border border-white/10"
+          />
         </div>
-        <div className="flex items-center gap-2">
-          <Link href="/admissions" className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5">
-            <Compass className="w-3.5 h-3.5" />
-            <span>Cutoffs &amp; Admissions</span>
-          </Link>
-          <Link href="/tuto" className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>300×8 Courses</span>
-          </Link>
+        <div className="md:col-span-8 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400">
+              <Bot className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-black text-foreground">AI Tutor &amp; Admissions Counselor</h1>
+              <p className="text-xs text-muted-foreground">
+                Photo doubts, daily news, letter PDFs, study roadmaps &amp; admissions help (English &amp; தமிழ்)
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link href="/admissions" className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5">
+              <Compass className="w-3.5 h-3.5" />
+              <span>Cutoffs &amp; Admissions</span>
+            </Link>
+            <Link href="/tuto" className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>365×8 Courses</span>
+            </Link>
+          </div>
         </div>
       </div>
 

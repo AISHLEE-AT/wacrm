@@ -463,8 +463,23 @@ export default function TutOWebPage() {
         </div>
       </div>
 
-      {/* 1.5 TACTILE 3D QUICK ACTIONS HERO BAR */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {/* 1.5 TACTILE 3D QUICK ACTIONS HERO BAR + VISUAL CLASSROOM BANNER */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <div className="lg:col-span-5 flex items-center gap-3 p-3 bg-card/85 border border-emerald-500/30 rounded-2xl">
+          <img
+            src="/images/aisology/vis_tuto_study.jpg"
+            alt="TutO 365x8 Visual Study Plan"
+            width={768}
+            height={432}
+            className="w-28 sm:w-32 aspect-video object-cover rounded-xl border border-white/10 shrink-0"
+          />
+          <div className="min-w-0">
+            <p className="text-[10px] font-black uppercase tracking-wider text-emerald-400">365×8 Visual Study</p>
+            <p className="text-xs font-extrabold text-foreground mt-0.5">Clean Videos + Sequential Day Lock</p>
+            <p className="text-[11px] text-muted-foreground line-clamp-2">Finish Day N work to automatically unlock Day N+1.</p>
+          </div>
+        </div>
+        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button
           onClick={() => {
             setActiveTab('daily_mission');
@@ -514,6 +529,7 @@ export default function TutOWebPage() {
           </div>
           <ChevronRight className="w-4 h-4 text-sky-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
         </button>
+        </div>
       </div>
 
       {/* 2. FAMILY LEARNERS + ADAPTIVE SYLLABUS & EXAM TEMPLATE */}

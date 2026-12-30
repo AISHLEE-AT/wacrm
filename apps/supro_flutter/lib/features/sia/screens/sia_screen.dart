@@ -223,6 +223,34 @@ class _SiaScreenState extends State<SiaScreen> with SingleTickerProviderStateMix
   Widget _buildAskTab() {
     return Column(
       children: [
+        Container(
+          margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0F172A),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFA78BFA).withValues(alpha: 0.35)),
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.asset('assets/vis_sia_helper.jpg', width: 90, height: 50, fit: BoxFit.cover),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('🧰 4 Everyday AI Tools in One Screen', style: TextStyle(color: Color(0xFFD8B4FE), fontSize: 11.5, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 2),
+                    Text('Snap Doubt • Today News • Letter PDF • Live Milk/Flower Ledger', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 10)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
         if (_needsGeminiBanner)
           Container(
             margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),

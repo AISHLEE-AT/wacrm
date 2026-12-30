@@ -1270,6 +1270,34 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F172A),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset('assets/vis_testo_exam.jpg', width: 92, height: 52, fit: BoxFit.cover),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('🛡️ Timed CBT Exam & Instant Score', style: TextStyle(color: Color(0xFF7DD3FC), fontSize: 11.5, fontWeight: FontWeight.w900)),
+                      SizedBox(height: 2),
+                      Text('Linked to your course Day plan, Solution Video & Separate Test Series.', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 10)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: const Color(0xFF111827),

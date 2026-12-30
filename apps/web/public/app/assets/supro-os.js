@@ -544,28 +544,28 @@ function renderRoleBasedHomeLayout(curMode, isAdmin = false) {
 
   const cardSpecsByRole = {
     parent: [
-      { ico: '📊', title: 'Child Progress & Reports', sub: 'Weekly Report, Daily Study & Marks', fn: () => { switchWorkspaceTileView('edu_analytics'); loadParentWeeklyReportUi?.(); } },
-      { ico: '📚', title: 'TutO Daily Study', sub: 'See Your Child Daily 8-Hour Lessons', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
-      { ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Best Schools (CBSE/IB), Colleges, SWOT & Abroad', fn: () => switchWorkspaceTileView('edu_admito') },
-      { ico: '🤖', title: 'SIA AI Helper', sub: 'Ask Doubts, News, Letters & Milk/Flower', fn: () => switchWorkspaceTileView('edu_doubts') },
+      { img: '/assets/visuals/vis_ecosystem_journey.jpg', ico: '📊', title: 'Child Progress & Reports', sub: 'Weekly Report, Daily Study & Marks', fn: () => { switchWorkspaceTileView('edu_analytics'); loadParentWeeklyReportUi?.(); } },
+      { img: '/assets/visuals/vis_tuto_study.jpg', ico: '📚', title: 'TutO Daily Study', sub: 'See Your Child Daily 8-Hour Lessons', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
+      { img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Best Schools (CBSE/IB), Colleges, SWOT & Abroad', fn: () => switchWorkspaceTileView('edu_admito') },
+      { img: '/assets/visuals/vis_sia_helper.jpg', ico: '🤖', title: 'SIA AI Helper', sub: 'Ask Doubts, News, Letters & Milk/Flower', fn: () => switchWorkspaceTileView('edu_doubts') },
     ],
     educator: [
-      { ico: '✍️', title: 'Check Answer Sheets & OMR', sub: 'Grade Written Sheets & Bubble OMR Fast', fn: () => switchWorkspaceTileView('edu_mains') },
-      { ico: '📚', title: 'TutO Daily Study', sub: 'Course-Wise Teaching Plans & Videos', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
-      { ico: '📝', title: 'TestO Mock Tests', sub: 'Online Tests, Series & Student Ranks', fn: () => switchWorkspaceTileView('edu_mock') },
-      { ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Student SWOT, Colleges & Video Guidance', fn: () => switchWorkspaceTileView('edu_admito') },
+      { img: '/assets/visuals/vis_testo_exam.jpg', ico: '✍️', title: 'Check Answer Sheets & OMR', sub: 'Grade Written Sheets & Bubble OMR Fast', fn: () => switchWorkspaceTileView('edu_mains') },
+      { img: '/assets/visuals/vis_tuto_study.jpg', ico: '📚', title: 'TutO Daily Study', sub: 'Course-Wise Teaching Plans & Videos', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
+      { img: '/assets/visuals/vis_testo_exam.jpg', ico: '📝', title: 'TestO Mock Tests', sub: 'Online Tests, Series & Student Ranks', fn: () => switchWorkspaceTileView('edu_mock') },
+      { img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Student SWOT, Colleges & Video Guidance', fn: () => switchWorkspaceTileView('edu_admito') },
     ],
     counselor: [
-      { ico: '🎓', title: 'AdmitO Admission Guide', sub: 'School, UG/PG, SWOT & Recorded Videos', fn: () => switchWorkspaceTileView('edu_admito') },
-      { ico: '🏅', title: 'Free Govt Scholarships', sub: 'Tamil Pudhalvan, Pudhumai Penn & Fee Aid', fn: () => switchWorkspaceTileView('edu_scholarships') },
-      { ico: '📊', title: 'Marks & College Cutoffs', sub: 'TNEA, NEET & Exam Rank Checker', fn: () => switchWorkspaceTileView('edu_analytics') },
-      { ico: '🤖', title: 'SIA AI Helper', sub: 'Tamil/English Letters, PDF & Counseling', fn: () => switchWorkspaceTileView('edu_doubts') },
+      { img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'School, UG/PG, SWOT & Recorded Videos', fn: () => switchWorkspaceTileView('edu_admito') },
+      { img: '/assets/visuals/vis_ecosystem_journey.jpg', ico: '🏅', title: 'Free Govt Scholarships', sub: 'Tamil Pudhalvan, Pudhumai Penn & Fee Aid', fn: () => switchWorkspaceTileView('edu_scholarships') },
+      { img: '/assets/visuals/vis_testo_exam.jpg', ico: '📊', title: 'Marks & College Cutoffs', sub: 'TNEA, NEET & Exam Rank Checker', fn: () => switchWorkspaceTileView('edu_analytics') },
+      { img: '/assets/visuals/vis_sia_helper.jpg', ico: '🤖', title: 'SIA AI Helper', sub: 'Tamil/English Letters, PDF & Counseling', fn: () => switchWorkspaceTileView('edu_doubts') },
     ],
     student: [
-      { ico: '📚', title: 'TutO Daily Study', sub: 'LKG–12, College & Exam Videos', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
-      { ico: '📝', title: 'TestO Mock Tests', sub: 'Daily Tests: School, NEET, JEE & TNPSC', fn: () => switchWorkspaceTileView('edu_mock') },
-      { ico: '🤖', title: 'SIA AI Helper', sub: 'Ask Doubts, News, Letters & Milk/Flower', fn: () => switchWorkspaceTileView('edu_doubts') },
-      { ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Courses (CA, Law, Film, Fashion, ITI, Diploma), Schools & PG', fn: () => switchWorkspaceTileView('edu_admito') },
+      { img: '/assets/visuals/vis_tuto_study.jpg', ico: '📚', title: 'TutO Daily Study', sub: 'LKG–12, College & Exam Videos', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
+      { img: '/assets/visuals/vis_testo_exam.jpg', ico: '📝', title: 'TestO Mock Tests', sub: 'Daily Tests: School, NEET, JEE & TNPSC', fn: () => switchWorkspaceTileView('edu_mock') },
+      { img: '/assets/visuals/vis_sia_helper.jpg', ico: '🤖', title: 'SIA AI Helper', sub: 'Ask Doubts, News, Letters & Milk/Flower', fn: () => switchWorkspaceTileView('edu_doubts') },
+      { img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Courses (CA, Law, Film, Fashion, ITI, Diploma), Schools & PG', fn: () => switchWorkspaceTileView('edu_admito') },
     ],
   };
   const specs = cardSpecsByRole[mode] || cardSpecsByRole.student;
@@ -580,9 +580,14 @@ function renderRoleBasedHomeLayout(curMode, isAdmin = false) {
   }
   specs.forEach((sp, idx) => {
     const card = document.getElementById(`dashSectionCard${idx}`);
+    const imgEl = document.getElementById(`dashSectionImg${idx}`);
     const icoEl = document.getElementById(`dashSectionIcon${idx}`);
     const tEl = document.getElementById(`dashSectionTitle${idx}`);
     const sEl = document.getElementById(`dashSectionSub${idx}`);
+    if (imgEl && sp.img) {
+      imgEl.src = sp.img;
+      imgEl.alt = sp.title;
+    }
     if (icoEl) icoEl.textContent = sp.ico;
     if (tEl) tEl.textContent = sp.title;
     if (sEl) sEl.textContent = sp.sub;

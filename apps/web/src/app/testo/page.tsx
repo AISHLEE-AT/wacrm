@@ -24,6 +24,7 @@ export default function TestOPage() {
             AISOLOGY Home
           </Link>
           <div className="flex items-center gap-2">
+            <img src="/images/aisology/vis_testo_exam.jpg" alt="TestO CBT" className="w-9 h-6 rounded object-cover border border-sky-400/40 hidden sm:block" />
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <h1 className="text-sm font-bold tracking-tight text-white">
               AISOLOGY TestO <span className="text-xs font-normal text-emerald-400 ml-1">The Study of Super-Intelligence</span>

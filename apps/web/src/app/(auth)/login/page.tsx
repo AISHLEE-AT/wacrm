@@ -450,7 +450,20 @@ function LoginPageInner() {
 
               {/* ── Step: PHONE ── */}
               {step === 'phone' && (
-                <motion.div key="phone" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-5">
+                <motion.div key="phone" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
+                  <div className="flex items-center gap-3 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                    <img
+                      src="/images/aisology/vis_wa_tg_connect.jpg"
+                      alt="WhatsApp and Telegram Quick Connect"
+                      width={768}
+                      height={432}
+                      className="w-24 aspect-video object-cover rounded-lg border border-white/10 shrink-0"
+                    />
+                    <div className="text-[11px] leading-snug">
+                      <p className="font-extrabold text-emerald-300">{isTa ? '💬 WhatsApp / ✈️ Telegram உடனடி உள்நுழைவு' : '💬 WhatsApp / ✈️ Telegram 1-Tap Login'}</p>
+                      <p className="text-slate-300">{isTa ? 'கீழே எண் உள்ளிட்டு OTP அல்லது 4-இலக்க PIN மூலம் திறக்கவும்.' : 'Quick OTP unlock & daily ₹0 study notifications.'}</p>
+                    </div>
+                  </div>
                   <div>
                     <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Mobile Number</label>
                     <div className="relative flex items-center">

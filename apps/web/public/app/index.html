@@ -174,6 +174,38 @@
           <button type="button" class="chip-btn" style="border-color:rgba(168,85,247,0.42);color:#d8b4fe;" onclick="window.openGuestSiaSampleModal?.()" data-en="🧰 Try SIA AI Demo" data-ta="🧰 SIA AI மாதிரி">🧰 Try SIA AI Demo</button>
         </div>
 
+        <!-- Low-Weight Pictorial Preview Cards for Instant Clarity -->
+        <div class="ais-visual-strip" aria-label="AISOLOGY Visual Modules">
+          <button type="button" class="ais-vis-tile" onclick="openAuthDrawer()">
+            <img src="/assets/visuals/vis_tuto_study.jpg" alt="TutO Daily Study" width="768" height="432" loading="lazy" />
+            <div class="ais-vis-cap">
+              <strong style="color:#34d399;" data-en="📚 TutO Daily Study" data-ta="📚 TutO தினசரி பாடம்">📚 TutO Daily Study</strong>
+              <small data-en="LKG–12, College &amp; Exam Videos" data-ta="பள்ளி, கல்லூரி &amp; தேர்வுப் பாடங்கள்">LKG–12, College &amp; Exam Videos</small>
+            </div>
+          </button>
+          <button type="button" class="ais-vis-tile" onclick="window.openGuestSampleCbtModal?.()">
+            <img src="/assets/visuals/vis_testo_exam.jpg" alt="TestO Mock Exams" width="768" height="432" loading="lazy" />
+            <div class="ais-vis-cap">
+              <strong style="color:#38bdf8;" data-en="📝 TestO Mock Lab" data-ta="📝 TestO தேர்வு பயிற்சி">📝 TestO Mock Lab</strong>
+              <small data-en="Timed CBT &amp; Scorecards" data-ta="நேரக் கணக்கு மாதிரித் தேர்வு">Timed CBT &amp; Scorecards</small>
+            </div>
+          </button>
+          <button type="button" class="ais-vis-tile" onclick="window.openGuestSiaSampleModal?.()">
+            <img src="/assets/visuals/vis_sia_helper.jpg" alt="SIA Daily AI Helper" width="768" height="432" loading="lazy" />
+            <div class="ais-vis-cap">
+              <strong style="color:#c084fc;" data-en="🤖 SIA Daily Helper" data-ta="🤖 SIA தினசரி உதவி">🤖 SIA Daily Helper</strong>
+              <small data-en="Photo Doubt, News, Letter, Milk" data-ta="சந்தேகம், செய்தி, கடிதம், பால் கணக்கு">Photo Doubt, News, Letter, Milk</small>
+            </div>
+          </button>
+          <button type="button" class="ais-vis-tile" onclick="openAuthDrawer()">
+            <img src="/assets/visuals/vis_admito_pathways.jpg" alt="AdmitO Career & Admissions Guide" width="768" height="432" loading="lazy" />
+            <div class="ais-vis-cap">
+              <strong style="color:#fbbf24;" data-en="🎓 AdmitO Guide" data-ta="🎓 AdmitO சேர்க்கை">🎓 AdmitO Guide</strong>
+              <small data-en="Schools, CA, Law, PG &amp; Abroad" data-ta="பள்ளி, CA, Law, PG &amp; வெளிநாடு">Schools, CA, Law, PG &amp; Abroad</small>
+            </div>
+          </button>
+        </div>
+
         <div id="pureWaInlineStatus" class="hidden" style="margin-top:10px;max-width:420px;">
           <div class="status-note" id="pureWaNote" data-en="Tap Send in WhatsApp (+91 63810 29380) — AISOLOGY unlocks automatically!" data-ta="WhatsApp (+91 63810 29380)-ல் Send பொத்தானை அழுத்தவும் — AISOLOGY தானாகத் திறக்கும்!">Tap Send in WhatsApp (+91 63810 29380) — AISOLOGY unlocks automatically!</div>
           <div style="margin-top:10px;">
@@ -199,7 +231,14 @@
 
         <!-- STEP 1: 1-TAP WHATSAPP LOGIN OR PHONE + RETURNING PIN -->
         <div id="authStepPhone">
-          <div style="margin-top:12px;">
+          <div style="margin-top:12px;display:grid;grid-template-columns:112px 1fr;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);">
+            <img src="/assets/visuals/vis_wa_tg_connect.jpg" alt="WhatsApp &amp; Telegram Quick Unlock" width="768" height="432" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;" loading="lazy" />
+            <div style="font-size:11.5px;line-height:1.35;">
+              <strong style="color:#34d399;display:block;" data-en="💬 WhatsApp / ✈️ Telegram Instant Link" data-ta="💬 WhatsApp / ✈️ Telegram உடனடி இணைப்பு">💬 WhatsApp / ✈️ Telegram Instant Link</strong>
+              <span class="sub" style="margin:0;font-size:10.5px;" data-en="Tap once below to get OTP &amp; daily ₹0 study alerts." data-ta="கீழே தட்டி OTP &amp; இலவச தினசரி நினைவூட்டலைப் பெறுக.">Tap once below to get OTP &amp; daily ₹0 study alerts.</span>
+            </div>
+          </div>
+          <div style="margin-top:10px;">
             <button type="button" class="btn btn-wa" style="width:100%;padding:13px 16px;font-size:14.5px;font-weight:800;" onclick="startWhatsAppLogin()" data-en="⚡ 1-Tap Login via WhatsApp (Zero Typing)" data-ta="⚡ WhatsApp மூலம் 1-தட்டல் உள்நுழைவு">
               ⚡ 1-Tap Login via WhatsApp (Zero Typing)
             </button>
@@ -522,26 +561,53 @@
                 Study, Mock Tests, AI Help &amp; Admission Guide
               </p>
               <div id="dashRoleSectionGrid" class="pro-modules-grid">
-                <button type="button" id="dashSectionCard0" class="tile" style="text-align:left;cursor:pointer;padding:16px;background:linear-gradient(135deg,rgba(16,185,129,0.18),rgba(10,15,30,0.94));border:1px solid rgba(16,185,129,0.45);" onclick="switchWorkspaceTileView('edu_lessons');load300x8Schedule()">
-                  <div id="dashSectionIcon0" style="font-size:21px;">📚</div>
-                  <strong id="dashSectionTitle0" style="display:block;font-size:14px;color:#34d399;margin-top:6px;" data-en="TutO Daily Study" data-ta="TutO தினசரி பாடம்">TutO Daily Study</strong>
+                <button type="button" id="dashSectionCard0" class="tile" style="text-align:left;cursor:pointer;padding:12px 14px;background:linear-gradient(135deg,rgba(16,185,129,0.18),rgba(10,15,30,0.94));border:1px solid rgba(16,185,129,0.45);" onclick="switchWorkspaceTileView('edu_lessons');load300x8Schedule()">
+                  <img id="dashSectionImg0" class="ais-mod-thumb" src="/assets/visuals/vis_tuto_study.jpg" alt="TutO Daily Study" width="768" height="432" loading="lazy" />
+                  <div class="row" style="gap:6px;align-items:center;">
+                    <span id="dashSectionIcon0" style="font-size:18px;">📚</span>
+                    <strong id="dashSectionTitle0" style="font-size:13.5px;color:#34d399;" data-en="TutO Daily Study" data-ta="TutO தினசரி பாடம்">TutO Daily Study</strong>
+                  </div>
                   <small id="dashSectionSub0" class="sub" style="display:block;font-size:11.5px;margin:4px 0 0;color:#cbd5e1;" data-en="LKG–12, College &amp; Exam Videos" data-ta="பள்ளி, கல்லூரி &amp; தேர்வுப் பாடங்கள்">LKG–12, College &amp; Exam Videos</small>
                 </button>
-                <button type="button" id="dashSectionCard1" class="tile" style="text-align:left;cursor:pointer;padding:16px;background:linear-gradient(135deg,rgba(56,189,248,0.18),rgba(10,15,30,0.94));border:1px solid rgba(56,189,248,0.45);" onclick="switchWorkspaceTileView('edu_mock')">
-                  <div id="dashSectionIcon1" style="font-size:21px;">📝</div>
-                  <strong id="dashSectionTitle1" style="display:block;font-size:14px;color:#38bdf8;margin-top:6px;" data-en="TestO Mock Tests" data-ta="TestO தேர்வு பயிற்சி">TestO Mock Tests</strong>
+                <button type="button" id="dashSectionCard1" class="tile" style="text-align:left;cursor:pointer;padding:12px 14px;background:linear-gradient(135deg,rgba(56,189,248,0.18),rgba(10,15,30,0.94));border:1px solid rgba(56,189,248,0.45);" onclick="switchWorkspaceTileView('edu_mock')">
+                  <img id="dashSectionImg1" class="ais-mod-thumb" src="/assets/visuals/vis_testo_exam.jpg" alt="TestO Mock Tests" width="768" height="432" loading="lazy" />
+                  <div class="row" style="gap:6px;align-items:center;">
+                    <span id="dashSectionIcon1" style="font-size:18px;">📝</span>
+                    <strong id="dashSectionTitle1" style="font-size:13.5px;color:#38bdf8;" data-en="TestO Mock Tests" data-ta="TestO தேர்வு பயிற்சி">TestO Mock Tests</strong>
+                  </div>
                   <small id="dashSectionSub1" class="sub" style="display:block;font-size:11.5px;margin:4px 0 0;color:#cbd5e1;" data-en="Daily Tests: School, NEET, JEE &amp; TNPSC" data-ta="பள்ளி, NEET, JEE &amp; TNPSC மாதிரித் தேர்வுகள்">Daily Tests: School, NEET, JEE &amp; TNPSC</small>
                 </button>
-                <button type="button" id="dashSectionCard2" class="tile" style="text-align:left;cursor:pointer;padding:16px;background:linear-gradient(135deg,rgba(168,85,247,0.18),rgba(10,15,30,0.94));border:1px solid rgba(168,85,247,0.45);" onclick="switchWorkspaceTileView('edu_doubts')">
-                  <div id="dashSectionIcon2" style="font-size:21px;">🤖</div>
-                  <strong id="dashSectionTitle2" style="display:block;font-size:14px;color:#c084fc;margin-top:6px;" data-en="SIA AI Helper" data-ta="SIA AI உதவி">SIA AI Helper</strong>
+                <button type="button" id="dashSectionCard2" class="tile" style="text-align:left;cursor:pointer;padding:12px 14px;background:linear-gradient(135deg,rgba(168,85,247,0.18),rgba(10,15,30,0.94));border:1px solid rgba(168,85,247,0.45);" onclick="switchWorkspaceTileView('edu_doubts')">
+                  <img id="dashSectionImg2" class="ais-mod-thumb" src="/assets/visuals/vis_sia_helper.jpg" alt="SIA AI Helper" width="768" height="432" loading="lazy" />
+                  <div class="row" style="gap:6px;align-items:center;">
+                    <span id="dashSectionIcon2" style="font-size:18px;">🤖</span>
+                    <strong id="dashSectionTitle2" style="font-size:13.5px;color:#c084fc;" data-en="SIA AI Helper" data-ta="SIA AI உதவி">SIA AI Helper</strong>
+                  </div>
                   <small id="dashSectionSub2" class="sub" style="display:block;font-size:11.5px;margin:4px 0 0;color:#cbd5e1;" data-en="Ask Doubts, News, Letters &amp; Milk/Flower" data-ta="சந்தேகம், செய்தி, கடிதம் &amp; பால்/பூ கணக்கு">Ask Doubts, News, Letters &amp; Milk/Flower</small>
                 </button>
-                <button type="button" id="dashSectionCard3" class="tile" style="text-align:left;cursor:pointer;padding:16px;background:linear-gradient(135deg,rgba(245,158,11,0.18),rgba(10,15,30,0.94));border:1px solid rgba(245,158,11,0.45);" onclick="switchWorkspaceTileView('edu_admito')">
-                  <div id="dashSectionIcon3" style="font-size:21px;">🎓</div>
-                  <strong id="dashSectionTitle3" style="display:block;font-size:14px;color:#fbbf24;margin-top:6px;" data-en="AdmitO Admission Guide" data-ta="AdmitO சேர்க்கை வழிகாட்டி">AdmitO Admission Guide</strong>
+                <button type="button" id="dashSectionCard3" class="tile" style="text-align:left;cursor:pointer;padding:12px 14px;background:linear-gradient(135deg,rgba(245,158,11,0.18),rgba(10,15,30,0.94));border:1px solid rgba(245,158,11,0.45);" onclick="switchWorkspaceTileView('edu_admito')">
+                  <img id="dashSectionImg3" class="ais-mod-thumb" src="/assets/visuals/vis_admito_pathways.jpg" alt="AdmitO Admission Guide" width="768" height="432" loading="lazy" />
+                  <div class="row" style="gap:6px;align-items:center;">
+                    <span id="dashSectionIcon3" style="font-size:18px;">🎓</span>
+                    <strong id="dashSectionTitle3" style="font-size:13.5px;color:#fbbf24;" data-en="AdmitO Admission Guide" data-ta="AdmitO சேர்க்கை வழிகாட்டி">AdmitO Admission Guide</strong>
+                  </div>
                   <small id="dashSectionSub3" class="sub" style="display:block;font-size:11.5px;margin:4px 0 0;color:#cbd5e1;" data-en="School (CBSE/IB), College UG/PG, SWOT &amp; Abroad" data-ta="பள்ளி (CBSE/IB), கல்லூரி (UG/PG), SWOT &amp; வெளிநாடு">School (CBSE/IB), College UG/PG, SWOT &amp; Abroad</small>
                 </button>
+              </div>
+            </div>
+
+            <!-- 4. Visual Step-by-Step LKG -> Career Roadmap Strip -->
+            <div class="ais-journey-card">
+              <img src="/assets/visuals/vis_ecosystem_journey.jpg" alt="AISOLOGY LKG to Career Journey" width="768" height="432" loading="lazy" />
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <span class="ver-pill" style="align-self:flex-start;font-size:10px;" data-en="🪜 HOW AISOLOGY WORKS (4 EASY STEPS)" data-ta="🪜 AISOLOGY 4 எளிய படிகள்">🪜 HOW AISOLOGY WORKS (4 EASY STEPS)</span>
+                <strong style="font-size:15px;color:#f8fafc;" data-en="From Day 1 School Lessons to College Admissions &amp; Daily Life" data-ta="முதல் நாள் பாடம் முதல் கல்லூரி சேர்க்கை &amp; அன்றாட உதவி வரை">From Day 1 School Lessons to College Admissions &amp; Daily Life</strong>
+                <div class="row" style="gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="chip-btn" style="font-size:11px;border-color:rgba(16,185,129,0.4);color:#6ee7b7;" onclick="switchWorkspaceTileView('edu_lessons');load300x8Schedule()" data-en="1️⃣ Watch 8-Hr Video Class" data-ta="1️⃣ 8 மணி நேரப் பாடம் பார்">1️⃣ Watch 8-Hr Video Class</button>
+                  <button type="button" class="chip-btn" style="font-size:11px;border-color:rgba(56,189,248,0.4);color:#7dd3fc;" onclick="switchWorkspaceTileView('edu_mock')" data-en="2️⃣ Pass CBT to Unlock Next Day" data-ta="2️⃣ தேர்வு முடித்து அடுத்த நாள் திற">2️⃣ Pass CBT to Unlock Next Day</button>
+                  <button type="button" class="chip-btn" style="font-size:11px;border-color:rgba(168,85,247,0.4);color:#d8b4fe;" onclick="switchWorkspaceTileView('edu_doubts')" data-en="3️⃣ Photo Doubt, News, Letter, Milk" data-ta="3️⃣ படம், செய்தி, கடிதம், பால் கணக்கு">3️⃣ Photo Doubt, News, Letter, Milk</button>
+                  <button type="button" class="chip-btn" style="font-size:11px;border-color:rgba(245,158,11,0.4);color:#fcd34d;" onclick="switchWorkspaceTileView('edu_admito')" data-en="4️⃣ Pick Course &amp; Best College" data-ta="4️⃣ சிறந்த படிப்பு &amp; கல்லூரி தேர்வு">4️⃣ Pick Course &amp; Best College</button>
+                </div>
               </div>
             </div>
           </div>
@@ -709,6 +775,14 @@
 
               <!-- Card 2: Adaptive Curriculum, Syllabus Blueprint & Exam Term Morphing -->
               <div class="tile" style="grid-column:1 / -1;">
+                <div class="ais-hero-banner" style="background:linear-gradient(135deg,rgba(16,185,129,0.14),rgba(15,23,42,0.92));border-color:rgba(16,185,129,0.36);">
+                  <img src="/assets/visuals/vis_tuto_study.jpg" alt="TutO Daily Video Classroom" width="768" height="432" loading="lazy" />
+                  <div>
+                    <span class="badge ok" style="font-size:10px;" data-en="📚 VISUAL STUDY PLAN · 365 DAYS × 8 HOURS" data-ta="📚 காட்சிப் படிப்புத் திட்டம் · 365 நாள் × 8 மணி">📚 VISUAL STUDY PLAN · 365 DAYS × 8 HOURS</span>
+                    <h4 style="margin:6px 0 4px;font-size:15px;color:#6ee7b7;" data-en="Step-by-Step Video Classes for Every Standard &amp; Exam" data-ta="ஒவ்வொரு வகுப்பு &amp; தேர்வுக்கும் தினசரி வீடியோ பாடங்கள்">Step-by-Step Video Classes for Every Standard &amp; Exam</h4>
+                    <p class="sub" style="margin:0;font-size:12px;" data-en="Select a child profile above, pick Samacheer/CBSE/International board, watch Day 1 videos cleanly without ads, and complete work to unlock Day 2." data-ta="குழந்தை/மாணவர் சுயவிவரத்தைத் தேர்ந்தெடுத்து Day 1 பாடங்களை முடித்தால் அடுத்த நாள் தானாகத் திறக்கும்.">Select a child profile above, pick Samacheer/CBSE/International board, watch Day 1 videos cleanly without ads, and complete work to unlock Day 2.</p>
+                  </div>
+                </div>
                 <div class="between" style="flex-wrap:wrap;gap:6px;">
                   <h3 id="tutoTemplateHeading">🎯 Adaptive Syllabus &amp; Exam Template (LKG → Career)</h3>
                   <span class="badge ok" id="examTrackBadge">TNSB • Class 10</span>
@@ -799,6 +873,14 @@
           <div id="viewEduMock" class="edu-view-pane hidden">
             <div class="bento-2">
               <div class="tile" style="grid-column:1 / -1;">
+                <div class="ais-hero-banner" style="background:linear-gradient(135deg,rgba(56,189,248,0.14),rgba(15,23,42,0.92));border-color:rgba(56,189,248,0.36);">
+                  <img src="/assets/visuals/vis_testo_exam.jpg" alt="TestO CBT Mock Exam Arena" width="768" height="432" loading="lazy" />
+                  <div>
+                    <span class="badge info" style="font-size:10px;" data-en="🛡️ REAL EXAM SCREEN + SCORE &amp; SOLUTION VIDEO" data-ta="🛡️ உண்மையான தேர்வுத் திரை + மதிப்பெண் &amp; விளக்க வீடியோ">🛡️ REAL EXAM SCREEN + SCORE &amp; SOLUTION VIDEO</span>
+                    <h4 style="margin:6px 0 4px;font-size:15px;color:#7dd3fc;" data-en="Timed MCQ Practice Linked to Your Daily TutO Lessons" data-ta="தினசரி TutO பாடத்துடன் இணைந்த நேரக் கணக்குத் தேர்வுகள்">Timed MCQ Practice Linked to Your Daily TutO Lessons</h4>
+                    <p class="sub" style="margin:0;font-size:12px;" data-en="Full timer, option bubbles, proctored shield when enabled by Teacher/Admin, and instant scorecard to unlock your next day." data-ta="நேரக் கடிகாரம், விடை வட்டங்கள் &amp; உடனடி மதிப்பெண் சான்றிதழ்.">Full timer, option bubbles, proctored shield when enabled by Teacher/Admin, and instant scorecard to unlock your next day.</p>
+                  </div>
+                </div>
                 <div class="between" style="flex-wrap:wrap;gap:8px;">
                   <div>
                     <span class="ver-pill" style="background:rgba(16,185,129,.14);color:#6ee7b7;border-color:rgba(16,185,129,.35);">🛡️ COURSE &amp; PROFILE CBT PORTAL</span>
@@ -888,6 +970,14 @@
           <!-- ══ VIEW 4: SIA AI TOOLBOX (DOUBTS, LINKS/PDF, NEWS, LETTERS, MILK/FLOWER) ══ -->
           <div id="viewEduDoubts" class="edu-view-pane hidden">
             <div class="glass-card" style="padding:16px 18px;">
+              <div class="ais-hero-banner" style="background:linear-gradient(135deg,rgba(168,85,247,0.14),rgba(15,23,42,0.92));border-color:rgba(168,85,247,0.38);">
+                <img src="/assets/visuals/vis_sia_helper.jpg" alt="SIA 4 Everyday Tools: Photo Doubt, News, Letter PDF, Milk and Flower Ledger" width="768" height="432" loading="lazy" />
+                <div>
+                  <span class="ver-pill" style="background:rgba(168,85,247,0.18);color:#d8b4fe;border-color:rgba(168,85,247,0.4);font-size:10px;" data-en="🖼️ 4 DAILY USE-CASES IN ONE TOOLBOX" data-ta="🖼️ ஒரே இடத்தில் 4 அன்றாடப் பயன்பாடுகள்">🖼️ 4 DAILY USE-CASES IN ONE TOOLBOX</span>
+                  <h4 style="margin:6px 0 4px;font-size:15px;color:#e9d5ff;" data-en="1) Snap Study Photo / Link · 2) Today News · 3) Letter PDF · 4) Milk &amp; Flower Account" data-ta="1) புகைப்பட சந்தேகம் · 2) செய்தி · 3) கடிதம் PDF · 4) பால் &amp; பூ கணக்கு">1) Snap Study Photo / Link · 2) Today News · 3) Letter PDF · 4) Milk &amp; Flower Account</h4>
+                  <p class="sub" style="margin:0;font-size:12px;" data-en="Tap any of the 4 tabs below — vendor milk litres sync live straight to the customer's AISOLOGY screen!" data-ta="கீழே உள்ள 4 பொத்தான்களில் ஒன்றைத் தட்டவும் — பால்/பூ கணக்கு உடனுக்குடன் வாடிக்கையாளர் திரையில் தெரியும்!">Tap any of the 4 tabs below — vendor milk litres sync live straight to the customer's AISOLOGY screen!</p>
+                </div>
+              </div>
               <div class="between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px;">
                 <div>
                   <span class="ver-pill" style="background:rgba(168,85,247,0.18);color:#d8b4fe;border-color:rgba(168,85,247,0.4);">🧰 SUPER INTELLIGENT AGENT · DAILY TOOLBOX</span>
@@ -1851,9 +1941,9 @@
     </div>
   </footer>
 
-  <script src="/assets/supro-2027-shell.js?v=202747"></script>
-  <script src="/assets/supro-os.js?v=202746"></script>
-  <script src="/assets/sia-toolbox.js?v=202746"></script>
-  <script src="/assets/admito-center.js?v=202747"></script>
+  <script src="/assets/supro-2027-shell.js?v=202748"></script>
+  <script src="/assets/supro-os.js?v=202748"></script>
+  <script src="/assets/sia-toolbox.js?v=202748"></script>
+  <script src="/assets/admito-center.js?v=202748"></script>
 </body>
 </html>

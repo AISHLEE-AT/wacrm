@@ -20,6 +20,7 @@ class _BrandSectionItem {
   final Color color;
   final IconData icon;
   final String route;
+  final String imageAsset;
 
   const _BrandSectionItem({
     required this.title,
@@ -27,6 +28,7 @@ class _BrandSectionItem {
     required this.color,
     required this.icon,
     required this.route,
+    required this.imageAsset,
   });
 }
 
@@ -63,6 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       color: Color(0xFF10B981),
       icon: LucideIcons.graduationCap,
       route: '/teacho',
+      imageAsset: 'assets/vis_tuto_study.jpg',
     ),
     _BrandSectionItem(
       title: 'TestO Mock Tests',
@@ -70,6 +73,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       color: Color(0xFF38BDF8),
       icon: LucideIcons.clipboardCheck,
       route: '/testo',
+      imageAsset: 'assets/vis_testo_exam.jpg',
     ),
     _BrandSectionItem(
       title: 'SIA AI Helper',
@@ -77,6 +81,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       color: Color(0xFFA78BFA),
       icon: LucideIcons.sparkles,
       route: '/sia',
+      imageAsset: 'assets/vis_sia_helper.jpg',
     ),
     _BrandSectionItem(
       title: 'AdmitO Admission Guide',
@@ -84,6 +89,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       color: Color(0xFFFBBF24),
       icon: LucideIcons.compass,
       route: '/admissions',
+      imageAsset: 'assets/vis_admito_pathways.jpg',
     ),
   ];
 
@@ -449,6 +455,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFF10B981),
             icon: LucideIcons.graduationCap,
             route: '/teacho',
+            imageAsset: 'assets/vis_tuto_study.jpg',
           ),
           _BrandSectionItem(
             title: 'Family Progress Report',
@@ -456,6 +463,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFF38BDF8),
             icon: LucideIcons.trendingUp,
             route: '/edu/analytics',
+            imageAsset: 'assets/vis_ecosystem_journey.jpg',
           ),
           _BrandSectionItem(
             title: 'AdmitO Admission Guide',
@@ -463,6 +471,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFFFBBF24),
             icon: LucideIcons.compass,
             route: '/admissions',
+            imageAsset: 'assets/vis_admito_pathways.jpg',
           ),
           _BrandSectionItem(
             title: 'SIA AI Helper',
@@ -470,6 +479,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFFA78BFA),
             icon: LucideIcons.sparkles,
             route: '/sia',
+            imageAsset: 'assets/vis_sia_helper.jpg',
           ),
         ],
       SuproRoleMode.educator => const [
@@ -479,6 +489,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFF10B981),
             icon: LucideIcons.bookOpen,
             route: '/teacho',
+            imageAsset: 'assets/vis_tuto_study.jpg',
           ),
           _BrandSectionItem(
             title: 'Answer Sheet & OMR Check',
@@ -486,6 +497,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFF38BDF8),
             icon: LucideIcons.fileCheck2,
             route: '/edu/mains',
+            imageAsset: 'assets/vis_testo_exam.jpg',
           ),
           _BrandSectionItem(
             title: 'TestO Mock Tests',
@@ -493,6 +505,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFFA78BFA),
             icon: LucideIcons.clipboardCheck,
             route: '/testo',
+            imageAsset: 'assets/vis_testo_exam.jpg',
           ),
           _BrandSectionItem(
             title: 'AdmitO Admission Guide',
@@ -500,6 +513,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFFFBBF24),
             icon: LucideIcons.compass,
             route: '/admissions',
+            imageAsset: 'assets/vis_admito_pathways.jpg',
           ),
         ],
       SuproRoleMode.counselor => const [
@@ -509,6 +523,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFFFBBF24),
             icon: LucideIcons.compass,
             route: '/admissions',
+            imageAsset: 'assets/vis_admito_pathways.jpg',
           ),
           _BrandSectionItem(
             title: 'Free Govt Scholarships',
@@ -516,6 +531,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFF38BDF8),
             icon: LucideIcons.award,
             route: '/edu/analytics',
+            imageAsset: 'assets/vis_ecosystem_journey.jpg',
           ),
           _BrandSectionItem(
             title: 'SIA AI Helper',
@@ -523,6 +539,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFFA78BFA),
             icon: LucideIcons.sparkles,
             route: '/sia',
+            imageAsset: 'assets/vis_sia_helper.jpg',
           ),
           _BrandSectionItem(
             title: 'TutO Daily Study',
@@ -530,6 +547,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             color: Color(0xFF10B981),
             icon: LucideIcons.graduationCap,
             route: '/teacho',
+            imageAsset: 'assets/vis_tuto_study.jpg',
           ),
         ],
       _ => _brandSections,
@@ -904,27 +922,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                   crossAxisAlignment: CrossAxisAlignment.start,
                                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                   children: [
-                                                    Container(
-                                                      padding: const EdgeInsets.all(7),
-                                                      decoration: BoxDecoration(
-                                                        color: item.color.withValues(alpha: 0.18),
-                                                        borderRadius: BorderRadius.circular(10),
+                                                    ClipRRect(
+                                                      borderRadius: BorderRadius.circular(10),
+                                                      child: AspectRatio(
+                                                        aspectRatio: 16 / 9,
+                                                        child: Image.asset(
+                                                          item.imageAsset,
+                                                          fit: BoxFit.cover,
+                                                        ),
                                                       ),
-                                                      child: Icon(item.icon, color: item.color, size: 18),
                                                     ),
-                                                    const SizedBox(height: 10),
+                                                    const SizedBox(height: 8),
                                                     Column(
                                                       crossAxisAlignment: CrossAxisAlignment.start,
                                                       children: [
-                                                        Text(
-                                                          title,
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: TextStyle(
-                                                            color: item.color,
-                                                            fontSize: 12.5,
-                                                            fontWeight: FontWeight.w900,
-                                                          ),
+                                                        Row(
+                                                          children: [
+                                                            Icon(item.icon, color: item.color, size: 15),
+                                                            const SizedBox(width: 5),
+                                                            Expanded(
+                                                              child: Text(
+                                                                title,
+                                                                maxLines: 1,
+                                                                overflow: TextOverflow.ellipsis,
+                                                                style: TextStyle(
+                                                                  color: item.color,
+                                                                  fontSize: 12.2,
+                                                                  fontWeight: FontWeight.w900,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
                                                         ),
                                                         const SizedBox(height: 2),
                                                         Text(
@@ -933,7 +961,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                           overflow: TextOverflow.ellipsis,
                                                           style: const TextStyle(
                                                             color: Color(0xFFCBD5E1),
-                                                            fontSize: 10.5,
+                                                            fontSize: 10.3,
                                                           ),
                                                         ),
                                                       ],
@@ -952,6 +980,56 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ],
                     ],
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // 3B. Visual Journey Card (How AISOLOGY Works LKG -> Career)
+                  InkWell(
+                    onTap: () => context.go('/teacho'),
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.35)),
+                      ),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.asset(
+                              'assets/vis_ecosystem_journey.jpg',
+                              width: 108,
+                              height: 61,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isTa ? '🪜 4 எளிய படிகள் · LKG → கல்லூரி' : '🪜 4-Step Visual Learning Flow',
+                                  style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11.5, fontWeight: FontWeight.w900),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isTa
+                                      ? 'பாடம் பார் → தேர்வு எழுது → SIA உதவி → கல்லூரி சேர்க்கை'
+                                      : 'Watch Class → Pass Test → Ask SIA AI → Pick College & Career',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 10.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
 
                   const SizedBox(height: 12),

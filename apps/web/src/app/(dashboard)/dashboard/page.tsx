@@ -102,6 +102,7 @@ export default function EducationDashboardPage() {
           href: '/tuto',
           icon: GraduationCap,
           color: 'emerald',
+          img: '/images/aisology/vis_tuto_study.jpg',
           title: isTa ? 'குழந்தையின் TutO பாடங்கள்' : 'TutO Daily Study',
           desc: isTa ? 'தினசரி படிப்பு & வீடியோ பாடங்கள்' : 'Monitor Child Daily 8-Hour Lessons',
         },
@@ -109,6 +110,7 @@ export default function EducationDashboardPage() {
           href: '/testo',
           icon: Award,
           color: 'sky',
+          img: '/images/aisology/vis_testo_exam.jpg',
           title: isTa ? 'தேர்வு மதிப்பெண் & அறிக்கை' : 'Family Progress Report',
           desc: isTa ? 'மதிப்பெண், தவறுகள் & வாராந்திர அறிக்கை' : 'Check Marks, Mistakes & Progress',
         },
@@ -116,6 +118,7 @@ export default function EducationDashboardPage() {
           href: '/admissions',
           icon: Compass,
           color: 'amber',
+          img: '/images/aisology/vis_admito_pathways.jpg',
           title: isTa ? 'AdmitO சேர்க்கை வழிகாட்டி' : 'AdmitO Admission Guide',
           desc: isTa ? 'பள்ளி (CBSE/IB), கல்லூரி, SWOT & வெளிநாடு' : 'Schools (CBSE/IB), Colleges, SWOT & Abroad',
         },
@@ -123,6 +126,7 @@ export default function EducationDashboardPage() {
           href: '/sia',
           icon: Bot,
           color: 'purple',
+          img: '/images/aisology/vis_sia_helper.jpg',
           title: isTa ? 'SIA AI உதவி' : 'SIA AI Helper',
           desc: isTa ? 'கடிதங்கள், செய்திகள் & தினசரி உதவி' : 'Letters, News & Daily Help Tools',
         },
@@ -134,6 +138,7 @@ export default function EducationDashboardPage() {
           href: '/tuto',
           icon: BookOpen,
           color: 'emerald',
+          img: '/images/aisology/vis_tuto_study.jpg',
           title: isTa ? 'ஆசிரியர் பாடத் தொகுப்பு' : 'TutO Daily Study',
           desc: isTa ? 'LKG–25 பாடங்கள் & பயிற்சி' : 'Course-Wise Lessons & Teaching Plans',
         },
@@ -141,6 +146,7 @@ export default function EducationDashboardPage() {
           href: '/testo',
           icon: Award,
           color: 'sky',
+          img: '/images/aisology/vis_testo_exam.jpg',
           title: isTa ? 'TestO தேர்வு & விடைத்தாள்' : 'TestO Mock Tests',
           desc: isTa ? 'பயிற்சித் தேர்வுகள் & OMR மதிப்பீடு' : 'Online Tests & OMR Evaluation',
         },
@@ -148,6 +154,7 @@ export default function EducationDashboardPage() {
           href: '/admissions',
           icon: Compass,
           color: 'amber',
+          img: '/images/aisology/vis_admito_pathways.jpg',
           title: isTa ? 'AdmitO சேர்க்கை வழிகாட்டி' : 'AdmitO Admission Guide',
           desc: isTa ? 'மாணவர் SWOT, கல்லூரிகள் & வீடியோ' : 'Student SWOT, Colleges & Video Guide',
         },
@@ -155,6 +162,7 @@ export default function EducationDashboardPage() {
           href: '/sia',
           icon: Bot,
           color: 'purple',
+          img: '/images/aisology/vis_sia_helper.jpg',
           title: isTa ? 'SIA AI உதவி' : 'SIA AI Helper',
           desc: isTa ? 'வினாத்தாள் தயாரிப்பு & PDF சுருக்கம்' : 'Notes, Question Prep & Utility Tools',
         },
@@ -166,6 +174,7 @@ export default function EducationDashboardPage() {
           href: '/admissions',
           icon: Compass,
           color: 'amber',
+          img: '/images/aisology/vis_admito_pathways.jpg',
           title: isTa ? 'AdmitO சேர்க்கை வழிகாட்டி' : 'AdmitO Admission Guide',
           desc: isTa ? 'பள்ளி, கல்லூரி (UG/PG) SWOT & வீடியோ' : 'School (CBSE/IB), UG/PG SWOT & Videos',
         },
@@ -173,6 +182,7 @@ export default function EducationDashboardPage() {
           href: '/tuto',
           icon: Layers,
           color: 'emerald',
+          img: '/images/aisology/vis_tuto_study.jpg',
           title: isTa ? 'பாடப்பிரிவு வழிகாட்டி' : 'TutO Daily Study',
           desc: isTa ? 'LKG முதல் கல்லூரி & போட்டித் தேர்வுகள்' : 'School, College & Entrance Pathways',
         },
@@ -180,6 +190,7 @@ export default function EducationDashboardPage() {
           href: '/testo',
           icon: Award,
           color: 'sky',
+          img: '/images/aisology/vis_testo_exam.jpg',
           title: isTa ? 'TestO தேர்வு & கட்-ஆஃப்' : 'TestO Mock Tests',
           desc: isTa ? 'NEET, JEE, TNPSC மதிப்பெண் கணிப்பு' : 'Rank & Score Checks',
         },
@@ -187,6 +198,7 @@ export default function EducationDashboardPage() {
           href: '/sia',
           icon: Bot,
           color: 'purple',
+          img: '/images/aisology/vis_sia_helper.jpg',
           title: isTa ? 'SIA AI உதவி' : 'SIA AI Helper',
           desc: isTa ? 'சேர்க்கை ஆலோசனை & அதிகாரப்பூர்வ கடிதம்' : 'Counseling AI, Letters & PDF Briefs',
         },
@@ -197,6 +209,7 @@ export default function EducationDashboardPage() {
         href: '/tuto',
         icon: GraduationCap,
         color: 'emerald',
+        img: '/images/aisology/vis_tuto_study.jpg',
         title: isTa ? 'TutO தினசரி பாடம்' : 'TutO Daily Study',
         desc: isTa ? 'பள்ளி, கல்லூரி & தேர்வுப் பாடங்கள்' : 'LKG–12, College & Exam Videos',
       },
@@ -204,6 +217,7 @@ export default function EducationDashboardPage() {
         href: '/testo',
         icon: Award,
         color: 'sky',
+        img: '/images/aisology/vis_testo_exam.jpg',
         title: isTa ? 'TestO தேர்வு பயிற்சி' : 'TestO Mock Tests',
         desc: isTa ? 'பள்ளி, NEET, JEE & TNPSC மாதிரித் தேர்வு' : 'Daily Tests: School, NEET, JEE & TNPSC',
       },
@@ -211,6 +225,7 @@ export default function EducationDashboardPage() {
         href: '/sia',
         icon: Bot,
         color: 'purple',
+        img: '/images/aisology/vis_sia_helper.jpg',
         title: isTa ? 'SIA AI உதவி' : 'SIA AI Helper',
         desc: isTa ? 'சந்தேகம், செய்தி, கடிதம் & பால்/பூ கணக்கு' : 'Doubts, News, Letters & Milk/Flower',
       },
@@ -218,6 +233,7 @@ export default function EducationDashboardPage() {
         href: '/admissions',
         icon: Compass,
         color: 'amber',
+        img: '/images/aisology/vis_admito_pathways.jpg',
         title: isTa ? 'AdmitO சேர்க்கை வழிகாட்டி' : 'AdmitO Admission Guide',
         desc: isTa ? 'படிப்புகள் (CA, Law, ITI, பேஷன்), பள்ளி & PG' : 'Courses (CA, Law, Film, Fashion, ITI, Diploma), Schools & PG',
       },
@@ -429,12 +445,22 @@ export default function EducationDashboardPage() {
                 <Link
                   key={card.title}
                   href={card.href}
-                  className={`p-4 rounded-2xl bg-gradient-to-br ${palette} to-card border transition flex items-center gap-3.5 shadow-sm`}
+                  className={`p-3.5 rounded-2xl bg-gradient-to-br ${palette} to-card border transition flex flex-col gap-2.5 shadow-sm overflow-hidden`}
                 >
-                  <Icon className={`w-6 h-6 ${iconColor} shrink-0`} />
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm truncate">{card.title}</p>
-                    <p className="text-xs text-slate-300 truncate">{card.desc}</p>
+                  <img
+                    src={card.img}
+                    alt={card.title}
+                    width={768}
+                    height={432}
+                    loading="lazy"
+                    className="w-full aspect-video object-cover rounded-xl border border-white/10"
+                  />
+                  <div className="flex items-center gap-3">
+                    <Icon className={`w-5 h-5 ${iconColor} shrink-0`} />
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm truncate">{card.title}</p>
+                      <p className="text-xs text-slate-300 truncate">{card.desc}</p>
+                    </div>
                   </div>
                 </Link>
               );

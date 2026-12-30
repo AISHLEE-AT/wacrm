@@ -115,59 +115,88 @@ export default function AisologyLandingPage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-12 flex flex-col justify-center gap-10">
-        <section className="max-w-3xl space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
-            <span>The Study of Super-Intelligence</span>
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-10 flex flex-col justify-center gap-8">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+              <span>The Study of Super-Intelligence</span>
+            </div>
+            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
+              {isTa
+                ? 'மாணவர் மற்றும் பெற்றோருக்கான வேகமான, எளிய கல்வித் தளம்.'
+                : 'One fast, lightweight workspace for every student & parent.'}
+            </h1>
+            <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
+              {isTa
+                ? '365×8 தினசரி பாடங்கள் (LKG–12, கல்லூரி, NEET, JEE, TNPSC, UPSC), நேரக் கணக்கு மாதிரித் தேர்வுகள், தமிழ்-ஆங்கில AI சந்தேகத் தீர்வு மற்றும் கல்லூரி சேர்க்கை வழிகாட்டல்.'
+                : 'Structured 365×8 daily classes (LKG–Class 12, College, NEET, JEE, TNPSC, UPSC), timed CBT mock exams, bilingual AI doubt solving, and complete Admissions & SWOT consultancy.'}
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link
+                href="/login"
+                className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center gap-2 transition"
+              >
+                <span>{isTa ? 'படிப்பைத் தொடங்கு / உள்நுழைக' : 'Start Learning / Login'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/tuto"
+                className="px-5 py-3 rounded-2xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-white font-bold text-sm flex items-center gap-2 transition"
+              >
+                <BookOpen className="w-4 h-4 text-sky-400" />
+                <span>{isTa ? '365×8 பாடங்களைப் பார்க்க' : 'Explore 365×8 Courses'}</span>
+              </Link>
+            </div>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
-            {isTa
-              ? 'மாணவர் மற்றும் பெற்றோருக்கான வேகமான, எளிய கல்வித் தளம்.'
-              : 'One fast, lightweight workspace for every student & parent.'}
-          </h1>
-          <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
-            {isTa
-              ? '300×8 தினசரி பாடங்கள் (LKG–12, கல்லூரி, NEET, JEE, TNPSC, UPSC), நேரக் கணக்கு மாதிரித் தேர்வுகள், தமிழ்-ஆங்கில AI சந்தேகத் தீர்வு மற்றும் கல்லூரி சேர்க்கை வழிகாட்டல்.'
-              : 'Structured 300×8 daily classes (LKG–Class 12, College, NEET, JEE, TNPSC, UPSC), timed CBT mock exams, bilingual AI doubt solving, and complete College Admissions & Cutoff consultancy.'}
-          </p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            <Link
-              href="/login"
-              className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center gap-2 transition"
-            >
-              <span>{isTa ? 'படிப்பைத் தொடங்கு / உள்நுழைக' : 'Start Learning / Login'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/tuto"
-              className="px-5 py-3 rounded-2xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-white font-bold text-sm flex items-center gap-2 transition"
-            >
-              <BookOpen className="w-4 h-4 text-sky-400" />
-              <span>{isTa ? '300×8 பாடங்களைப் பார்க்க' : 'Explore 300×8 Courses'}</span>
-            </Link>
+          <div className="lg:col-span-5">
+            <div className="rounded-3xl overflow-hidden border border-emerald-500/35 bg-[#0a0f1e] shadow-2xl">
+              <img
+                src="/images/aisology/vis_ecosystem_journey.jpg"
+                alt="AISOLOGY Visual Learning & Admissions Journey"
+                width={768}
+                height={432}
+                className="w-full aspect-video object-cover block"
+              />
+              <div className="px-4 py-2.5 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between text-[11px] font-bold">
+                <span className="text-emerald-300">{isTa ? '🪜 4 எளிய படிகள்: பள்ளி → தேர்வு → AI → கல்லூரி' : '🪜 4 Simple Steps: School → Test → AI → College'}</span>
+                <span className="text-amber-300">LKG – Career</span>
+              </div>
+            </div>
           </div>
         </section>
 
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-500/15 to-slate-900/80 border border-emerald-500/35 space-y-2">
-            <GraduationCap className="w-6 h-6 text-emerald-400" />
-            <h2 className="font-bold text-white text-base">{isTa ? 'பள்ளிப் படிப்பு (LKG–12)' : 'Kids & School (LKG–12)'}</h2>
-            <p className="text-xs text-slate-300">{isTa ? 'சமச்சீர் மற்றும் CBSE தினசரி 300×8 பாடத் திட்டங்கள் மற்றும் பொதுத்தேர்வுப் பயிற்சி.' : 'LKG, UKG & Class 1–12 Samacheer + CBSE daily 300×8 study plans, videos, and board prep.'}</p>
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/15 to-slate-900/80 border border-emerald-500/35 space-y-2.5">
+            <img src="/images/aisology/vis_tuto_study.jpg" alt="TutO Daily Classes" width={768} height={432} loading="lazy" className="w-full aspect-video object-cover rounded-xl border border-white/10" />
+            <div className="flex items-center gap-2">
+              <GraduationCap className="w-5 h-5 text-emerald-400 shrink-0" />
+              <h2 className="font-bold text-white text-base">{isTa ? 'பள்ளிப் படிப்பு (LKG–12)' : 'Kids & School (LKG–12)'}</h2>
+            </div>
+            <p className="text-xs text-slate-300">{isTa ? 'சமச்சீர் மற்றும் CBSE தினசரி 365×8 பாடத் திட்டங்கள் மற்றும் பொதுத்தேர்வுப் பயிற்சி.' : 'LKG, UKG & Class 1–12 Samacheer + CBSE daily 365×8 study plans, videos, and board prep.'}</p>
           </div>
-          <div className="p-5 rounded-2xl bg-gradient-to-br from-sky-500/15 to-slate-900/80 border border-sky-500/35 space-y-2">
-            <Award className="w-6 h-6 text-sky-400" />
-            <h2 className="font-bold text-white text-base">{isTa ? 'பயிற்சி & மாதிரித் தேர்வு' : 'Coaching & Mock Exams'}</h2>
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-500/15 to-slate-900/80 border border-sky-500/35 space-y-2.5">
+            <img src="/images/aisology/vis_testo_exam.jpg" alt="TestO CBT Mock Exams" width={768} height={432} loading="lazy" className="w-full aspect-video object-cover rounded-xl border border-white/10" />
+            <div className="flex items-center gap-2">
+              <Award className="w-5 h-5 text-sky-400 shrink-0" />
+              <h2 className="font-bold text-white text-base">{isTa ? 'பயிற்சி & மாதிரித் தேர்வு' : 'Coaching & Mock Exams'}</h2>
+            </div>
             <p className="text-xs text-slate-300">{isTa ? 'NEET, JEE, TNPSC & UPSC நேரக் கணக்கு மாதிரித் தேர்வுகள் மற்றும் வேகப் பகுப்பாய்வு.' : 'NEET, JEE, TNPSC & UPSC timed CBT practice tests with speed analytics & revision replay.'}</p>
           </div>
-          <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-500/15 to-slate-900/80 border border-amber-500/35 space-y-2">
-            <Compass className="w-6 h-6 text-amber-400" />
-            <h2 className="font-bold text-white text-base">{isTa ? 'கல்லூரி சேர்க்கை வழிகாட்டி' : 'Admissions Consultancy'}</h2>
-            <p className="text-xs text-slate-300">{isTa ? 'TNEA பொறியியல், NEET மருத்துவக் கட்ஆஃப் மற்றும் கல்வி உதவித்தொகை வழிகாட்டல்.' : 'TNEA Engineering, NEET Medical, College cutoffs & scholarships for learners & graduates.'}</p>
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 to-slate-900/80 border border-amber-500/35 space-y-2.5">
+            <img src="/images/aisology/vis_admito_pathways.jpg" alt="AdmitO College & Career Guide" width={768} height={432} loading="lazy" className="w-full aspect-video object-cover rounded-xl border border-white/10" />
+            <div className="flex items-center gap-2">
+              <Compass className="w-5 h-5 text-amber-400 shrink-0" />
+              <h2 className="font-bold text-white text-base">{isTa ? 'கல்லூரி சேர்க்கை வழிகாட்டி' : 'Admissions Consultancy'}</h2>
+            </div>
+            <p className="text-xs text-slate-300">{isTa ? 'TNEA பொறியியல், NEET, CA, Law, பேஷன், ITI & கல்வி உதவித்தொகை வழிகாட்டல்.' : 'TNEA, NEET, CA, Law, Film, Fashion, ITI, Diploma & PG Admissions Guide.'}</p>
           </div>
-          <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-500/15 to-slate-900/80 border border-purple-500/35 space-y-2">
-            <Bot className="w-6 h-6 text-purple-400" />
-            <h2 className="font-bold text-white text-base">{isTa ? 'தமிழ் / EN AI ஆசிரியர்' : 'Bilingual AI Tutor'}</h2>
-            <p className="text-xs text-slate-300">{isTa ? 'புகைப்படம், குரல் மற்றும் உரை மூலம் உடனடி சந்தேகத் தீர்வு.' : 'Instant photo, voice & text doubt solving in English and Tamil across all subjects.'}</p>
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-500/15 to-slate-900/80 border border-purple-500/35 space-y-2.5">
+            <img src="/images/aisology/vis_sia_helper.jpg" alt="SIA AI Helper & Daily Tools" width={768} height={432} loading="lazy" className="w-full aspect-video object-cover rounded-xl border border-white/10" />
+            <div className="flex items-center gap-2">
+              <Bot className="w-5 h-5 text-purple-400 shrink-0" />
+              <h2 className="font-bold text-white text-base">{isTa ? 'தமிழ் / EN AI உதவி' : 'SIA AI & Daily Helper'}</h2>
+            </div>
+            <p className="text-xs text-slate-300">{isTa ? 'புகைப்பட சந்தேகம், தினசரி செய்தி, கடிதம் PDF மற்றும் பால்/பூ கணக்கு.' : 'Photo doubt solver, news brief, official letter PDF & live milk/flower ledger.'}</p>
           </div>
         </section>
       </main>
