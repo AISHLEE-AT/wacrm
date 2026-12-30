@@ -1751,6 +1751,16 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
       cbtSessionsDb.set(session_token, row);
       return { rows: [row] };
     }
+    if (q.includes('DISTINCT ON (hour_number)') && q.includes('FROM public.testo_cbt_sessions')) {
+      const [phoneArg, learnerArg, trackArg, dayArg] = params;
+      const out = [];
+      for (const s of cbtSessionsDb.values()) {
+        if (s.user_phone !== String(phoneArg) || s.status === 'in_progress') continue;
+        if (s.learner_key !== String(learnerArg) || s.track_key !== String(trackArg) || Number(s.day_number) !== Number(dayArg)) continue;
+        out.push(s);
+      }
+      return { rows: out };
+    }
     if (q.includes('FROM public.testo_cbt_sessions') && q.includes('WHERE session_token')) {
       const s = cbtSessionsDb.get(String(params[0]));
       return { rows: s ? [s] : [] };
@@ -2019,7 +2029,33 @@ async function testTestoBankingSecureCbtAndAdminAiStudio() {
     assert.strictEqual(emptyChildHist.history.length, 0);
     assert.strictEqual(emptyChildHist.summary.attempts, 0);
 
-    console.log('✅ TestO Banking/NTA Secure CBT, Configurable Security Toggles, Profile/Course Filtering, AI CBT Builder & Video Solution assertions passed!');
+    // 11. Per-hour completion badge + Review Scorecard endpoint (locks in_progress, returns submitted review) + board_locked & term_options
+    assert.strictEqual(profSched.board_locked, false);
+    assert.strictEqual(profSched.supported_boards.length, 3);
+    assert.ok(Array.isArray(profSched.term_options) && profSched.term_options.length >= 3);
+
+    const bankingWithAttempt = await fetch(`http://127.0.0.1:${port}/api/testo/schedule?track=banking&board=ALL&day=2&phone=9876543210&learnerKey=primary`).then((r) => r.json());
+    assert.strictEqual(bankingWithAttempt.board_locked, true);
+    assert.strictEqual(bankingWithAttempt.supported_boards.length, 1);
+    assert.strictEqual(bankingWithAttempt.day_completed_hours, 1);
+    assert.strictEqual(bankingWithAttempt.slots[0].attempt.session_token, started.session_token);
+    assert.strictEqual(bankingWithAttempt.slots[0].attempt.net_marks, 0.75);
+    assert.strictEqual(bankingWithAttempt.slots[1].attempt, null);
+
+    const reviewOk = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/review/${started.session_token}`).then((r) => r.json());
+    assert.strictEqual(reviewOk.success, true);
+    assert.strictEqual(reviewOk.youtube_url, 'https://youtu.be/testoSolV11');
+    assert.strictEqual(reviewOk.review[0].correct_option, q0Correct);
+
+    const activeUnfinished = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '9876543210', track: 'banking', board: 'ALL', dayNumber: 2, hourNumber: 2 }),
+    }).then((r) => r.json());
+    const reviewBlockedRes = await fetch(`http://127.0.0.1:${port}/api/testo/cbt/review/${activeUnfinished.session_token}`);
+    assert.strictEqual(reviewBlockedRes.status, 400);
+
+    console.log('✅ TestO Banking/NTA Secure CBT, Configurable Security Toggles, Per-Hour Completion, Review API, Term Jump & Board Lock assertions passed!');
   } finally {
     pool.query = origQuery;
     axios.post = origAxiosPost;

@@ -8,6 +8,7 @@ const {
   saveCbtProgressHeartbeat,
   reportCbtProctorViolation,
   submitSecureCbtSession,
+  getSubmittedCbtReview,
   listStudentCbtHistory,
   summarizeCbtHistory,
   findCoursesMissingNextDayTestoExams,
@@ -25,10 +26,11 @@ router.get('/schedule', async (req, res) => {
     const phone = String(req.query.phone || '').trim();
     let familyState = null;
 
+    const reqLearnerKey = String(req.query.learnerKey || req.query.learner_key || '').trim();
     if (phone) {
       familyState = await listFamilyLearners(phone).catch(() => null);
-      const reqLearnerKey = String(req.query.learnerKey || req.query.learner_key || '').trim();
-      const chosen = (familyState?.learners || []).find((l) => l.learner_key === (reqLearnerKey || familyState?.active_learner_key))
+      const effectiveLearnerKey = reqLearnerKey || familyState?.active_learner_key || 'primary';
+      const chosen = (familyState?.learners || []).find((l) => l.learner_key === effectiveLearnerKey)
         || familyState?.learners?.[0];
       if (chosen) {
         if (!trackInput) trackInput = chosen.track_key || 'class_10';
@@ -41,7 +43,13 @@ router.get('/schedule', async (req, res) => {
     board = board || 'ALL';
     dayNumber = Math.max(1, Math.min(365, dayNumber || 1));
 
-    const schedule = await getTestoDaySchedule({ trackInput, board, dayNumber });
+    const schedule = await getTestoDaySchedule({
+      trackInput,
+      board,
+      dayNumber,
+      phone,
+      learnerKey: reqLearnerKey || familyState?.active_learner_key || 'primary',
+    });
     const { EXAM_TRACK_CATALOG } = require('../services/waExamCoachingService');
 
     return res.json({
@@ -124,6 +132,16 @@ router.post('/cbt/submit', async (req, res) => {
       responses: b.responses || {},
       reason: b.reason || 'user_submit',
     });
+    return res.json(out);
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// 5b. Retrieve Verified Post-Submission CBT Scorecard & Review
+router.get('/cbt/review/:sessionToken', async (req, res) => {
+  try {
+    const out = await getSubmittedCbtReview(req.params.sessionToken);
     return res.json(out);
   } catch (err) {
     return res.status(400).json({ success: false, error: err.message });

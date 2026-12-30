@@ -8,6 +8,7 @@ const {
   resolveAdminGeminiKey,
   sanitizeUrl,
 } = require('./tutoHourlyPlanService');
+const { buildAdaptiveTutOTemplate } = require('./tutoTemplateService');
 const { submitDetailedCbtTest } = require('./testSeriesEngineService');
 
 let _testoSchemaPromise = null;
@@ -500,14 +501,57 @@ async function fetchStoredDayExams(lookupKeys, dayNumber) {
   }
 }
 
-async function getTestoDaySchedule({ trackInput = 'class_10', courseId = '', board = 'ALL', dayNumber = 1 } = {}) {
+async function fetchDayAttemptMap({ phone = '', learnerKey = 'primary', trackKey = '', dayNumber = 1 } = {}) {
+  const { clean10 } = normalizePhone(phone || '');
+  const map = new Map();
+  if (!clean10 || !trackKey) return map;
+  try {
+    const res = await pool.query(
+      `SELECT DISTINCT ON (hour_number)
+              hour_number, session_token, status, violation_count, score_summary, submitted_at
+       FROM public.testo_cbt_sessions
+       WHERE user_phone = $1
+         AND learner_key = $2
+         AND track_key = $3
+         AND day_number = $4
+         AND status <> 'in_progress'
+       ORDER BY hour_number ASC, submitted_at DESC NULLS LAST, started_at DESC`,
+      [clean10, String(learnerKey || 'primary'), String(trackKey), Number(dayNumber) || 1]
+    );
+    for (const r of res.rows || []) {
+      const hr = Number(r.hour_number);
+      if (!hr || map.has(hr)) continue;
+      const sc = r.score_summary && typeof r.score_summary === 'object' ? r.score_summary : {};
+      map.set(hr, {
+        session_token: r.session_token,
+        status: r.status,
+        net_marks: Number(sc.net_marks ?? 0),
+        max_marks: Number(sc.max_marks ?? 0),
+        accuracy_pct: Number(sc.accuracy_pct ?? 0),
+        correct_count: Number(sc.correct_count ?? 0),
+        wrong_count: Number(sc.wrong_count ?? 0),
+        skipped_count: Number(sc.skipped_count ?? 0),
+        proctor_status: sc.proctor_status || 'verified_clean',
+        violation_count: Number(r.violation_count || 0),
+        submitted_at: r.submitted_at || null,
+      });
+    }
+  } catch {}
+  return map;
+}
+
+async function getTestoDaySchedule({ trackInput = 'class_10', courseId = '', board = 'ALL', dayNumber = 1, phone = '', learnerKey = 'primary' } = {}) {
   await ensureTestoCbtSchema();
   const cleanDay = Math.max(1, Math.min(365, Number(dayNumber) || 1));
   const { track, normBoard, baseCourseId, writeKey, lookupKeys } = resolvePlanStorageKeys({ trackInput, courseId, board });
   const pattern = getExamPatternForTrack(track.key);
+  const tplMeta = buildAdaptiveTutOTemplate({ trackInput: track.key, board: normBoard, dayNumber: cleanDay });
   const gen = generateUniqueTenClassesForDay(baseCourseId, 'jr-ias', cleanDay);
   const rawClasses = Array.isArray(gen?.classes) ? gen.classes : [];
-  const storedRows = await fetchStoredDayExams(lookupKeys, cleanDay);
+  const [storedRows, attemptMap] = await Promise.all([
+    fetchStoredDayExams(lookupKeys, cleanDay),
+    phone ? fetchDayAttemptMap({ phone, learnerKey, trackKey: track.key, dayNumber: cleanDay }) : Promise.resolve(new Map()),
+  ]);
 
   const slots = HOUR_CBT_TEMPLATES.map((tpl, idx) => {
     const hourNum = tpl.hour;
@@ -562,16 +606,27 @@ async function getTestoDaySchedule({ trackInput = 'class_10', courseId = '', boa
       ai_generated: Boolean(matched?.ai_generated),
       is_admin_published: Boolean(matched),
       updated_at: matched?.updated_at || null,
+      attempt: attemptMap.get(hourNum) || null,
       questions: qList,
     };
   });
 
+  const completedHoursCount = slots.filter((s) => Boolean(s.attempt)).length;
+  const supportedBoards = Array.isArray(tplMeta?.supported_boards) ? tplMeta.supported_boards : [];
+  const boardLocked = supportedBoards.length <= 1;
+
   return {
     track,
     board: normBoard,
+    domain: tplMeta?.domain || 'school',
+    supported_boards: supportedBoards,
+    recommended_board: supportedBoards[0]?.id || normBoard,
+    board_locked: boardLocked,
+    term_options: Array.isArray(tplMeta?.term_options) ? tplMeta.term_options : [],
     base_course_id: baseCourseId,
     write_course_id: writeKey,
     day_number: cleanDay,
+    day_completed_hours: completedHoursCount,
     pattern,
     theme_of_day: gen?.themeOfTheDay || `${track.label} Day ${cleanDay} CBT Blueprint`,
     is_custom_day: storedRows.length > 0,
@@ -1271,6 +1326,42 @@ async function submitSecureCbtSession({
   };
 }
 
+async function getSubmittedCbtReview(sessionToken = '') {
+  await ensureTestoCbtSchema();
+  if (!sessionToken) throw new Error('session_token is required');
+  const res = await pool.query(
+    `SELECT session_token, exam_title, track_key, school_board, learner_key, day_number, hour_number,
+            strict_cbt, status, violation_count, score_summary, youtube_url, question_snapshot, responses
+     FROM public.testo_cbt_sessions
+     WHERE session_token = $1
+     LIMIT 1`,
+    [String(sessionToken)]
+  );
+  const sess = res.rows[0];
+  if (!sess) throw new Error('CBT session not found');
+  if (sess.status === 'in_progress') {
+    throw new Error('Review unlocks only after CBT exam submission');
+  }
+  const questions = Array.isArray(sess.question_snapshot) ? sess.question_snapshot : [];
+  return {
+    success: true,
+    session_token: sess.session_token,
+    status: sess.status,
+    youtube_url: sess.youtube_url || '',
+    exam: {
+      track_key: sess.track_key,
+      board: sess.school_board,
+      learner_key: sess.learner_key,
+      day_number: Number(sess.day_number || 1),
+      hour_number: Number(sess.hour_number || 1),
+      exam_title: sess.exam_title,
+      strict_cbt: Boolean(sess.strict_cbt),
+    },
+    score_summary: sess.score_summary || {},
+    review: buildPostExamReview(questions, sess.responses || {}),
+  };
+}
+
 function buildPostExamReview(questions = [], responses = {}) {
   return questions.map((q, idx) => {
     const r = responses[String(idx)] || responses[idx] || {};
@@ -1452,6 +1543,7 @@ module.exports = {
   saveCbtProgressHeartbeat,
   reportCbtProctorViolation,
   submitSecureCbtSession,
+  getSubmittedCbtReview,
   listStudentCbtHistory,
   summarizeCbtHistory,
   findCoursesMissingNextDayTestoExams,

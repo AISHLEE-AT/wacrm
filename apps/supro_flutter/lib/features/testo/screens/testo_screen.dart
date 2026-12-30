@@ -26,6 +26,10 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
   String _cbtBoard = 'TNSB';
   int _cbtDay = 1;
   int _unlockedDay = 1;
+  int _dayCompletedHours = 0;
+  bool _boardLocked = false;
+  List<Map<String, dynamic>> _supportedBoards = [];
+  List<Map<String, dynamic>> _termOptions = [];
   bool _loadingSchedule = true;
   List<Map<String, dynamic>> _cbtScheduleSlots = [];
   List<Map<String, dynamic>> _cbtCatalog = [];
@@ -94,7 +98,7 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
 
   String get _apiBase => AppEnv.apiUrl.isNotEmpty ? AppEnv.apiUrl : 'https://api.aisology.win';
 
-  Future<void> _loadCourseCbtSchedule({bool syncFromProfile = false}) async {
+  Future<void> _loadCourseCbtSchedule({bool syncFromProfile = false, bool trackJustChanged = false}) async {
     setState(() => _loadingSchedule = true);
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -102,7 +106,7 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
       final queryParams = <String, String>{};
       if (!syncFromProfile || phone.length < 10) {
         queryParams['track'] = _cbtTrack;
-        queryParams['board'] = _cbtBoard;
+        if (!trackJustChanged) queryParams['board'] = _cbtBoard;
         queryParams['day'] = '$_cbtDay';
       }
       if (phone.length >= 10) {
@@ -121,9 +125,21 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
             .cast<Map<String, dynamic>?>()
             .firstWhere((l) => l?['learner_key']?.toString() == actKey, orElse: () => learners.isNotEmpty ? learners.first : null);
         final resolvedTrack = data['track']?['key']?.toString() ?? _cbtTrack;
-        final resolvedBoard = data['board']?.toString() ?? _cbtBoard;
+        final supBoards = ((data['supported_boards'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        final isLocked = data['board_locked'] == true || (supBoards.isNotEmpty && supBoards.length <= 1);
+        final recBoard = (data['recommended_board'] ?? supBoards.firstOrNull?['id'] ?? data['board'] ?? _cbtBoard).toString();
+        final resolvedBoard = isLocked ? recBoard : (data['board']?.toString() ?? _cbtBoard);
         final resolvedDay = int.tryParse('${data['day_number'] ?? _cbtDay}') ?? _cbtDay;
         final unlockDay = int.tryParse('${actLearner?['unlocked_day'] ?? resolvedDay}') ?? resolvedDay;
+        final termOpts = ((data['term_options'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        final slots = ((data['slots'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        final doneHours = int.tryParse('${data['day_completed_hours'] ?? slots.where((s) => s['attempt'] != null).length}') ?? 0;
 
         await prefs.setString('supro_edu_track', resolvedTrack);
         await prefs.setString('supro_edu_board', resolvedBoard);
@@ -135,12 +151,14 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
           _familyLearners = learners;
           _cbtTrack = resolvedTrack;
           _cbtBoard = resolvedBoard;
+          _boardLocked = isLocked;
+          _supportedBoards = supBoards;
+          _termOptions = termOpts;
           _cbtDay = resolvedDay;
           _unlockedDay = unlockDay;
+          _dayCompletedHours = doneHours;
           _cbtPattern = (data['pattern'] as Map?)?.cast<String, dynamic>() ?? {};
-          _cbtScheduleSlots = ((data['slots'] as List?) ?? [])
-              .map((e) => Map<String, dynamic>.from(e as Map))
-              .toList();
+          _cbtScheduleSlots = slots;
           if (data['catalog'] is List) {
             _cbtCatalog = (data['catalog'] as List)
                 .map((e) => Map<String, dynamic>.from(e as Map))
@@ -153,6 +171,33 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
       }
     } catch (_) {}
     if (mounted) setState(() => _loadingSchedule = false);
+  }
+
+  Future<void> _openSubmittedReview(String sessionToken) async {
+    if (sessionToken.isEmpty) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final res = await http
+          .get(Uri.parse('$_apiBase/api/testo/cbt/review/${Uri.encodeComponent(sessionToken)}'))
+          .timeout(const Duration(seconds: 8));
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      if (res.statusCode != 200 || data['success'] != true) {
+        throw Exception(data['error'] ?? 'Unable to load review');
+      }
+      final summary = (data['score_summary'] as Map?)?.cast<String, dynamic>() ?? {};
+      final revList = (data['review'] as List?) ?? [];
+      if (!mounted) return;
+      setState(() {
+        _secureSessionToken = '';
+        _secureExamMeta = (data['exam'] as Map?)?.cast<String, dynamic>();
+        _secureResultPayload = data;
+        score = (num.tryParse('${summary['correct_count'] ?? 0}') ?? 0).toInt();
+        questions = revList;
+        viewMode = 'result';
+      });
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Review unavailable: $e')));
+    }
   }
 
   Future<void> _loadCourseHistory(String phone, String track, String learnerKey) async {
@@ -1022,13 +1067,17 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
         ? _cbtTrack
         : trackOptions.first['key']!;
 
-    const boards = [
-      ('TNSB', '📗 TNSB'),
-      ('CBSE', '📘 CBSE'),
-      ('INTL', '🌍 INTL'),
-      ('ALL', '🌐 All/Nat.'),
-    ];
-    final activeBoardVal = boards.any((b) => b.$1 == _cbtBoard) ? _cbtBoard : 'TNSB';
+    final boardOptions = _supportedBoards.isNotEmpty
+        ? _supportedBoards
+            .map((b) => (b['id'].toString(), '${_boardLocked ? '🔒 ' : ''}${(_cbtTamilLang && (b['label_ta'] ?? '').toString().isNotEmpty ? b['label_ta'] : b['label']).toString()}'))
+            .toList()
+        : const [
+            ('TNSB', '📗 TNSB'),
+            ('CBSE', '📘 CBSE'),
+            ('INTL', '🌍 INTL'),
+            ('ALL', '🌐 All/Nat.'),
+          ];
+    final activeBoardVal = boardOptions.any((b) => b.$1 == _cbtBoard) ? _cbtBoard : boardOptions.first.$1;
     final strictCount = _cbtScheduleSlots.where((s) => s['strict_cbt'] != false).length;
     final secLabel = _cbtScheduleSlots.isEmpty
         ? '...'
@@ -1081,6 +1130,7 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                     Expanded(
                       flex: 3,
                       child: DropdownButtonFormField<String>(
+                        key: ValueKey('track_$activeTrackVal'),
                         initialValue: activeTrackVal,
                         isExpanded: true,
                         dropdownColor: const Color(0xFF0F172A),
@@ -1102,7 +1152,7 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                           final prefs = await SharedPreferences.getInstance();
                           await prefs.setString('supro_edu_track', v);
                           setState(() => _cbtTrack = v);
-                          await _loadCourseCbtSchedule(syncFromProfile: false);
+                          await _loadCourseCbtSchedule(syncFromProfile: false, trackJustChanged: true);
                         },
                       ),
                     ),
@@ -1110,12 +1160,13 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                     Expanded(
                       flex: 2,
                       child: DropdownButtonFormField<String>(
+                        key: ValueKey('board_${activeBoardVal}_$_boardLocked'),
                         initialValue: activeBoardVal,
                         isExpanded: true,
                         dropdownColor: const Color(0xFF0F172A),
-                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                        style: TextStyle(color: _boardLocked ? const Color(0xFF94A3B8) : Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
                         decoration: InputDecoration(
-                          labelText: 'Board',
+                          labelText: _boardLocked ? 'Syllabus (Locked)' : 'Board',
                           labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           filled: true,
@@ -1123,20 +1174,61 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF334155))),
                           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF334155))),
                         ),
-                        items: boards
+                        items: boardOptions
                             .map((b) => DropdownMenuItem<String>(value: b.$1, child: Text(b.$2, overflow: TextOverflow.ellipsis)))
                             .toList(),
-                        onChanged: (v) async {
-                          if (v == null) return;
-                          final prefs = await SharedPreferences.getInstance();
-                          await prefs.setString('supro_edu_board', v);
-                          setState(() => _cbtBoard = v);
-                          await _loadCourseCbtSchedule(syncFromProfile: false);
-                        },
+                        onChanged: _boardLocked
+                            ? null
+                            : (v) async {
+                                if (v == null) return;
+                                final prefs = await SharedPreferences.getInstance();
+                                await prefs.setString('supro_edu_board', v);
+                                setState(() => _cbtBoard = v);
+                                await _loadCourseCbtSchedule(syncFromProfile: false);
+                              },
                       ),
                     ),
                   ],
                 ),
+                if (_termOptions.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        ..._termOptions.map((t) {
+                          final startDay = int.tryParse('${t['start_day'] ?? 1}') ?? 1;
+                          final endDay = int.tryParse('${t['end_day'] ?? 365}') ?? 365;
+                          final isAct = _cbtDay >= startDay && _cbtDay <= endDay;
+                          final lbl = (_cbtTamilLang && (t['label_ta'] ?? '').toString().isNotEmpty ? t['label_ta'] : t['label']).toString();
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              label: Text('$lbl (D$startDay)', style: TextStyle(fontSize: 10.5, color: isAct ? Colors.black : Colors.white, fontWeight: FontWeight.w700)),
+                              selected: isAct,
+                              selectedColor: const Color(0xFF10B981),
+                              backgroundColor: const Color(0xFF1E293B),
+                              onSelected: (_) {
+                                setState(() => _cbtDay = startDay);
+                                _loadCourseCbtSchedule(syncFromProfile: false);
+                              },
+                            ),
+                          );
+                        }),
+                        ChoiceChip(
+                          label: Text('🏆 Grand (D365)', style: TextStyle(fontSize: 10.5, color: _cbtDay == 365 ? Colors.black : const Color(0xFFFDE68A), fontWeight: FontWeight.w700)),
+                          selected: _cbtDay == 365,
+                          selectedColor: const Color(0xFFF59E0B),
+                          backgroundColor: const Color(0xFF1E293B),
+                          onSelected: (_) {
+                            setState(() => _cbtDay = 365);
+                            _loadCourseCbtSchedule(syncFromProfile: false);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1180,9 +1272,9 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _testoKpiTile('Profile Day', '$_unlockedDay/365', const Color(0xFF38BDF8)),
+                    _testoKpiTile('Day Done', '$_dayCompletedHours/${_cbtScheduleSlots.isEmpty ? 8 : _cbtScheduleSlots.length} Hrs', const Color(0xFF38BDF8)),
                     const SizedBox(width: 6),
-                    _testoKpiTile('Attempts', '${_historySummary['attempts'] ?? 0}', const Color(0xFF10B981)),
+                    _testoKpiTile('Attempts', '${_historySummary['attempts'] ?? 0} (D$_unlockedDay)', const Color(0xFF10B981)),
                     const SizedBox(width: 6),
                     _testoKpiTile('Accuracy', '${_historySummary['avg_accuracy'] ?? 0}%', const Color(0xFFA78BFA)),
                     const SizedBox(width: 6),
@@ -1205,16 +1297,19 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
               final hasYt = extractEduYouTubeVideoId(yt).isNotEmpty;
               final isStrictSlot = s['strict_cbt'] != false;
               final hr = int.tryParse('${s['hour_number'] ?? i + 1}') ?? (i + 1);
+              final att = s['attempt'] is Map ? Map<String, dynamic>.from(s['attempt'] as Map) : null;
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF111827),
+                  color: att != null ? const Color(0xFF10B981).withValues(alpha: 0.06) : const Color(0xFF111827),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: s['is_admin_published'] == true
-                        ? const Color(0xFF10B981).withValues(alpha: 0.45)
-                        : const Color(0xFF1E293B),
+                    color: att != null
+                        ? const Color(0xFF10B981).withValues(alpha: 0.75)
+                        : (s['is_admin_published'] == true
+                            ? const Color(0xFF38BDF8).withValues(alpha: 0.45)
+                            : const Color(0xFF1E293B)),
                   ),
                 ),
                 child: Column(
@@ -1228,8 +1323,14 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                           style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w800),
                         ),
                         Text(
-                          '${isStrictSlot ? '🔒 Strict' : '🔓 Open'} · ${s['has_custom_questions'] == true ? '☁️ ${s['question_count']} Qs' : '${s['question_count'] ?? 10} Qs'}',
-                          style: TextStyle(color: isStrictSlot ? const Color(0xFFFBBF24) : const Color(0xFF38BDF8), fontSize: 10, fontWeight: FontWeight.w800),
+                          att != null
+                              ? '✅ ${att['net_marks']}/${att['max_marks']} (${att['accuracy_pct']}%)'
+                              : '${isStrictSlot ? '🔒 Strict' : '🔓 Open'} · ${s['has_custom_questions'] == true ? '☁️ ${s['question_count']} Qs' : '${s['question_count'] ?? 10} Qs'}',
+                          style: TextStyle(
+                            color: att != null ? const Color(0xFF6EE7B7) : (isStrictSlot ? const Color(0xFFFBBF24) : const Color(0xFF38BDF8)),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ],
                     ),
@@ -1243,19 +1344,45 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: isStrictSlot ? const Color(0xFF10B981) : const Color(0xFF38BDF8),
-                              foregroundColor: Colors.black,
-                              padding: const EdgeInsets.symmetric(vertical: 8),
+                        if (att != null) ...[
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF38BDF8),
+                                foregroundColor: Colors.black,
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              onPressed: () => _openSubmittedReview((att['session_token'] ?? '').toString()),
+                              icon: const Icon(LucideIcons.barChart2, size: 14),
+                              label: const Text('Review Scorecard', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFCBD5E1),
+                              side: const BorderSide(color: Color(0xFF334155)),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
                             onPressed: () => _launchSecureServerCbt(_cbtDay, hr, (s['subject'] ?? '').toString()),
-                            icon: Icon(isStrictSlot ? LucideIcons.shieldCheck : LucideIcons.play, size: 14),
-                            label: Text(isStrictSlot ? 'Start Secure CBT' : 'Start Practice CBT', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+                            child: const Text('Retake', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                           ),
-                        ),
+                        ] else
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: isStrictSlot ? const Color(0xFF10B981) : const Color(0xFF38BDF8),
+                                foregroundColor: Colors.black,
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              onPressed: () => _launchSecureServerCbt(_cbtDay, hr, (s['subject'] ?? '').toString()),
+                              icon: Icon(isStrictSlot ? LucideIcons.shieldCheck : LucideIcons.play, size: 14),
+                              label: Text(isStrictSlot ? 'Start Secure CBT' : 'Start Practice CBT', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
+                            ),
+                          ),
                         if (hasYt) ...[
                           const SizedBox(width: 8),
                           OutlinedButton.icon(
@@ -1301,24 +1428,28 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                 else
                   ..._courseHistory.map((h) {
                     final sc = (h['score_summary'] as Map?)?.cast<String, dynamic>() ?? {};
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'D${h['day_number'] ?? 1}·H${h['hour_number'] ?? 1} ${h['exam_title'] ?? ''}',
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                    return InkWell(
+                      onTap: () => _openSubmittedReview((h['session_token'] ?? '').toString()),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'D${h['day_number'] ?? 1}·H${h['hour_number'] ?? 1} ${h['exam_title'] ?? ''}',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${sc['net_marks'] ?? 0}/${sc['max_marks'] ?? 0} (${sc['accuracy_pct'] ?? 0}%)',
-                            style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11, fontWeight: FontWeight.w800),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Text(
+                              '${sc['net_marks'] ?? 0}/${sc['max_marks'] ?? 0} (${sc['accuracy_pct'] ?? 0}%) Review →',
+                              style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w800),
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   }),

@@ -728,18 +728,20 @@
 
                 <!-- Course, Board & Day Selector -->
                 <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap;align-items:center;">
-                  <select id="testoTrackSel" style="flex:1;min-width:210px;" onchange="onTestoTrackOrBoardChange()"></select>
-                  <select id="testoBoardSel" style="width:165px;" onchange="onTestoTrackOrBoardChange()">
+                  <select id="testoTrackSel" style="flex:1;min-width:210px;" onchange="onTestoTrackOrBoardChange('track')"></select>
+                  <select id="testoBoardSel" style="width:180px;" onchange="onTestoTrackOrBoardChange('board')">
                     <option value="TNSB">📗 TNSB Samacheer</option>
                     <option value="CBSE">📘 CBSE NCERT</option>
                     <option value="INTL">🌍 International</option>
-                    <option value="ALL">🌐 All / National</option>
                   </select>
                   <button type="button" class="btn btn-wa" style="padding:7px 12px;" onclick="enrollExamTrackFromTesto()">🎓 Save Default</button>
                   <button type="button" class="chip-btn" onclick="shiftTestoStudentDay(-1)">◀ Day</button>
-                  <input id="testoStuDay" type="number" min="1" max="365" value="1" style="width:70px;text-align:center;" onchange="loadTestoDailyCbtSchedule()" />
+                  <input id="testoStuDay" type="number" min="1" max="365" value="1" style="width:70px;text-align:center;" onchange="loadTestoDailyCbtSchedule(false)" />
                   <button type="button" class="chip-btn" onclick="shiftTestoStudentDay(1)">Day ▶</button>
                 </div>
+
+                <!-- Term / Exam Phase Quick-Jump Pills -->
+                <div id="testoTermPillsRow" class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center;"></div>
 
                 <!-- Selected Course + Profile KPI Summary -->
                 <div id="testoProfileCourseStats" class="goal-stat-row" style="margin-top:10px;"></div>
@@ -1268,7 +1270,7 @@
     </div>
   </footer>
 
-  <script src="/assets/supro-2027-shell.js?v=202737"></script>
-  <script src="/assets/supro-os.js?v=202737"></script>
+  <script src="/assets/supro-2027-shell.js?v=202738"></script>
+  <script src="/assets/supro-os.js?v=202738"></script>
 </body>
 </html>
