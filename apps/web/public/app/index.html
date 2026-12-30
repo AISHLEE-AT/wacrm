@@ -85,8 +85,8 @@
   <script>
     (function(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){document.documentElement.classList.add('is-tg-mini');tg.ready();tg.expand();if(typeof tg.requestFullscreen==='function'&&!tg.isFullscreen){tg.requestFullscreen();}if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#060A14');if(tg.setBackgroundColor)tg.setBackgroundColor('#060A14');}}catch(_){}})();
   </script>
-  <link rel="stylesheet" href="/assets/supro-2027.css?v=202741" />
-  <link rel="stylesheet" href="/assets/supro-studio.css?v=202741" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202742" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202742" />
 </head>
 <body class="is-pure-home">
   <div class="shell">
@@ -104,6 +104,7 @@
 
       <div class="top-actions">
         <button id="btnTgFullscreen" type="button" class="chip-btn hidden" onclick="window.requestAisologyTgFullscreen?.()" data-en="⛶ Full" data-ta="⛶ முழுத்திரை">⛶ Full</button>
+        <button id="btnCmdKTop" type="button" class="chip-btn hidden" onclick="window.openCmdK?.()" data-en="🔍 Jump" data-ta="🔍 தேடு">🔍 Jump</button>
         <button type="button" class="chip-btn" onclick="shellToggleLang()" id="btnLang" data-supro-lang-btn>தமிழ் / EN</button>
         <button id="btnAdminAlertsNav" type="button" class="chip-btn hidden" onclick="openAdminAlertsModal()">🔔 <span data-en="Alerts" data-ta="அறிவிப்புகள்">Alerts</span> <span id="adminAlertUnreadBadge" class="badge amber hidden" style="margin-left:3px;padding:1px 6px;font-size:10px;">0</span></button>
         <button id="btnPushNotify" type="button" class="chip-btn hidden" onclick="enableFreeWebPush()" data-en="Alerts" data-ta="அறிவிப்புகள்">Alerts</button>
@@ -133,7 +134,7 @@
         <div class="aisology-pure-tags">
           <span class="aisology-scope-tag tag-tuto" data-en="📚 TutO Smart Courses" data-ta="📚 TutO ஸ்மார்ட் பாடங்கள்">📚 TutO Smart Courses</span>
           <span class="aisology-scope-tag tag-testo" data-en="📝 TestO Exam Lab" data-ta="📝 TestO தேர்வு ஆய்வகம்">📝 TestO Exam Lab</span>
-          <span class="aisology-scope-tag tag-sia" data-en="🤖 SIA AI Tutor" data-ta="🤖 SIA AI ஆசிரியர்">🤖 SIA AI Tutor</span>
+          <span class="aisology-scope-tag tag-sia" data-en="🧰 SIA AI ToolBox" data-ta="🧰 SIA AI கருவிப் பெட்டகம்">🧰 SIA AI ToolBox</span>
         </div>
 
         <div class="hero-cta-row">
@@ -234,7 +235,7 @@
         <!-- NEW-USER ONBOARDING WIZARD (Never shown to already registered users) -->
         <div id="authStepOnboard" class="hidden" style="margin-top:14px;">
           <div class="between" style="margin-bottom:10px;">
-            <span class="ver-pill" id="onbStepPill">STEP 1 OF 7 · OFFICIAL IDENTITY</span>
+            <span class="ver-pill" id="onbStepPill">STEP 1 OF 6 · OFFICIAL IDENTITY</span>
             <span class="badge ok" id="onbUsernameBadge" style="font-size:10.5px;">@WhatsApp</span>
           </div>
 
@@ -312,13 +313,17 @@
           </div>
 
           <div id="onbStep6" class="hidden">
-            <h3 style="margin:6px 0 4px;">Daily AI Tutor · Gemini API Key</h3>
-            <p class="sub">Connect your free Google Gemini key once for daily bilingual AI doubt solving &amp; admissions guidance.</p>
+            <h3 style="margin:6px 0 4px;">Personal Gemini AI Key (SIA ToolBox)</h3>
+            <p class="sub">Connect your free Google Gemini key once for daily bilingual AI doubt solving, link/PDF summaries &amp; official letter drafting.</p>
             <a class="btn btn-dark" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="width:100%;margin:10px 0;text-align:center;">
               🔑 Get Free Gemini API Key Online ↗
             </a>
             <label for="onbGeminiKey">Paste Google Gemini API Key</label>
-            <input id="onbGeminiKey" type="text" placeholder="Paste Gemini API Key (AIza...) here" autocomplete="off" />
+            <div class="row" style="gap:6px;">
+              <input id="onbGeminiKey" type="text" placeholder="Paste Gemini API Key (AIza...) here" autocomplete="off" style="flex:1;" />
+              <button type="button" class="btn btn-soft" style="white-space:nowrap;padding:10px 12px;" onclick="window.verifyOnbGeminiKey?.()">Verify ✓</button>
+            </div>
+            <div id="onbGemVerifyMsg" class="sub" style="margin-top:6px;font-size:11.5px;"></div>
             <div class="row" style="margin-top:14px;">
               <button type="button" class="btn btn-soft" onclick="window.goOnbWizardStep?.(5)">← Back</button>
               <button type="button" class="btn btn-wa" style="flex:1;" onclick="window.finishOnbGoToPin?.(false)">
@@ -331,10 +336,10 @@
           </div>
         </div>
 
-        <!-- FINAL STEP (STEP 7): SET 4-DIGIT APP PIN -->
+        <!-- FINAL STEP (STEP 6 OF 6): SET 4-DIGIT APP PIN -->
         <div id="authStepSetPin" class="hidden" style="margin-top:14px;">
           <div class="auth-panel-card highlight">
-            <span class="ver-pill">FINAL STEP · APP PIN LOCK</span>
+            <span class="ver-pill">FINAL STEP (6 OF 6) · APP PIN LOCK</span>
             <h3 style="margin:8px 0 4px;">Set Your 4-Digit App PIN</h3>
             <p class="sub">Protects your study workspace across Web &amp; Mobile.</p>
           </div>
@@ -367,7 +372,7 @@
           <h3 style="margin:0;">Quick Jump (Ctrl+K)</h3>
           <button type="button" class="chip-btn" onclick="closeCmdK()">✕</button>
         </div>
-        <input id="cmdkInput" type="text" placeholder="Jump to Courses, Mock Exams, Admissions, AI Tutor..." oninput="renderCmdK(this.value)" />
+        <input id="cmdkInput" type="text" placeholder="Search TutO Courses, TestO CBT, SIA Doubts, Letters PDF, Milk/Flower..." oninput="renderCmdK(this.value)" />
         <div id="cmdkResults" style="margin-top:10px;"></div>
       </div>
     </div>
@@ -435,6 +440,27 @@
                   <button type="button" class="btn btn-wa" style="padding:6px 12px;font-size:11.5px;" onclick="jumpDashStartDay('tuto')">▶ Day <span id="dashStartDayNum">1</span> TutO</button>
                   <button type="button" class="btn btn-blue" style="padding:6px 12px;font-size:11.5px;" onclick="jumpDashStartDay('testo')">📝 Day <span id="dashCbtDayNum">1</span> CBT</button>
                 </div>
+              </div>
+
+              <!-- 2027 Compact Study Pulse, SM-2 Replay & Family Learner Quick Bar -->
+              <div id="dashPulseStrip" style="margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,0.72);border:1px solid var(--line);text-align:left;">
+                <div class="between" style="gap:8px;font-size:11px;margin-bottom:5px;">
+                  <span style="color:#94a3b8;font-weight:700;" data-en="⚡ Today's Unlock Capacity" data-ta="⚡ இன்றைய தேர்ச்சி இலக்கு">⚡ Today's Unlock Capacity</span>
+                  <strong id="dashCapacityText" style="color:#34d399;">0 / 6 hrs to Day 2</strong>
+                </div>
+                <div class="mastery-track" style="height:6px;margin-bottom:8px;">
+                  <div id="dashCapacityBar" class="mastery-fill" style="width:6%;background:linear-gradient(90deg,#10b981,#38bdf8);"></div>
+                </div>
+                <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center;">
+                  <span id="dashStreakChip" class="badge ok" style="font-size:11px;">🔥 0d Streak</span>
+                  <span id="dashXpChip" class="badge info" style="font-size:11px;">⚡ 0 XP</span>
+                  <button type="button" id="dashDueReplayChip" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="switchWorkspaceTileView('edu_vault')">🔁 Replay</button>
+                  <button type="button" id="dashWeakChip" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="practiceWeakestSubject()">🎯 Focus Boost</button>
+                  <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="switchWorkspaceTileView('edu_doubts');window.switchSiaToolboxTab?.('news');">📰 News</button>
+                  <button type="button" id="dashToolboxGlancePill" class="chip-btn hidden" style="padding:4px 9px;font-size:11px;" onclick="switchWorkspaceTileView('edu_doubts');window.switchSiaToolboxTab?.('commodity');">🍼 Account</button>
+                  <button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;" onclick="window.openCmdK?.()">🔍 Jump</button>
+                </div>
+                <div id="dashLearnerSwitcherRow" class="row hidden" style="gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.16);"></div>
               </div>
 
               <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px;">
@@ -1675,8 +1701,8 @@
     </div>
   </footer>
 
-  <script src="/assets/supro-2027-shell.js?v=202741"></script>
-  <script src="/assets/supro-os.js?v=202741"></script>
-  <script src="/assets/sia-toolbox.js?v=202741"></script>
+  <script src="/assets/supro-2027-shell.js?v=202742"></script>
+  <script src="/assets/supro-os.js?v=202742"></script>
+  <script src="/assets/sia-toolbox.js?v=202742"></script>
 </body>
 </html>

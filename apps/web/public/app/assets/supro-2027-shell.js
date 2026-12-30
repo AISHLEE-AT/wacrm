@@ -371,20 +371,51 @@
 
   window.goOnbWizardStep = function (stepNum) {
     const titles = {
-      1: 'STEP 1 OF 7 · OFFICIAL IDENTITY',
-      2: 'STEP 2 OF 7 · LOCATION & ADDRESS',
-      3: 'STEP 3 OF 7 · PROFILE PHOTO',
-      4: 'STEP 4 OF 7 · CHOOSE MODULE',
-      5: 'STEP 5 OF 7 · MODULE OPTIONS',
-      6: 'STEP 6 OF 7 · GEMINI AI KEY',
+      1: 'STEP 1 OF 6 · OFFICIAL IDENTITY',
+      2: 'STEP 2 OF 6 · LOCATION & ADDRESS',
+      3: 'STEP 3 OF 6 · PROFILE PHOTO',
+      4: 'STEP 4 OF 6 · CHOOSE MODULE',
+      5: 'STEP 4 OF 6 · SELECT COURSE',
+      6: 'STEP 5 OF 6 · GEMINI AI KEY',
     };
     const pill = document.getElementById('onbStepPill');
-    if (pill) pill.textContent = titles[stepNum] || `STEP ${stepNum} OF 7`;
+    if (pill) pill.textContent = titles[stepNum] || `STEP ${stepNum} OF 6`;
     for (let i = 1; i <= 6; i++) {
       document.getElementById(`onbStep${i}`)?.classList.toggle('hidden', i !== stepNum);
     }
     const errEl = document.getElementById('loginMsg');
     if (errEl) errEl.classList.add('hidden');
+  };
+
+  window.verifyOnbGeminiKey = async function () {
+    const key = document.getElementById('onbGeminiKey')?.value?.trim() || '';
+    const msg = document.getElementById('onbGemVerifyMsg');
+    if (msg) {
+      msg.textContent = 'Checking Gemini API key...';
+      msg.style.color = '#94a3b8';
+    }
+    try {
+      const res = await standaloneApi('/api/sia/toolbox/verify-key', {
+        method: 'POST',
+        body: JSON.stringify({ geminiApiKey: key }),
+      });
+      if (res.valid) {
+        if (msg) {
+          msg.textContent = `✅ ${res.message || 'Key verified!'}`;
+          msg.style.color = '#34d399';
+        }
+      } else {
+        if (msg) {
+          msg.textContent = `⚠️ ${res.error || 'Invalid Gemini key'}`;
+          msg.style.color = '#fb7185';
+        }
+      }
+    } catch (e) {
+      if (msg) {
+        msg.textContent = `⚠️ ${e.message}`;
+        msg.style.color = '#fb7185';
+      }
+    }
   };
 
   window.onbNextFromName = function () {
@@ -820,9 +851,28 @@
         const customCourses = (cRes?.courses || []).filter((c) => c && c.key && !opts.some((o) => o.id === c.key));
         customCourses.forEach((c) => opts.push({ id: c.key, label: `⭐ ${c.label || c.key}` }));
       } catch {}
+      window._onbAllDropdownOpts = opts;
+      window._onbActiveCourseCat = 'all';
       const defOpt = opts.find((o) => o.id === 'class_10') ? 'class_10' : (opts[0]?.id || 'class_10');
       onbSelections[d.key] = defOpt;
       html += `<label for="onbDropdown_${escHtml(d.key)}">${escHtml(d.label_en)} *</label>`;
+      if (opts.length > 8) {
+        html += `<div class="row" style="gap:5px;flex-wrap:wrap;margin:4px 0 6px;">` +
+          [
+            ['all', 'All'],
+            ['school', 'School LKG–12'],
+            ['college', 'College'],
+            ['entrance', 'NEET / JEE'],
+            ['govt', 'TNPSC / Govt'],
+          ]
+            .map(
+              ([catId, lbl], idx) =>
+                `<button type="button" class="choice-chip ${idx === 0 ? 'active' : ''}" data-onb-cat="${catId}" style="padding:5px 9px;font-size:11px;" onclick="window.filterOnbCourses('${escHtml(d.key)}','${catId}',this)">${lbl}</button>`
+            )
+            .join('') +
+          `</div>`;
+        html += `<input id="onbCourseSearch" type="text" placeholder="🔍 Search course (e.g. Class 10, NEET, TNPSC, LKG, B.E)..." style="margin-bottom:6px;" oninput="window.filterOnbCourses('${escHtml(d.key)}', window._onbActiveCourseCat || 'all')" />`;
+      }
       html += `<select id="onbDropdown_${escHtml(d.key)}" onchange="window.setOnbDropdown('${escHtml(d.key)}', this.value)">`;
       html += opts.map((o) => `<option value="${escHtml(o.id)}" ${o.id === defOpt ? 'selected' : ''}>${escHtml(o.label)}</option>`).join('');
       html += '</select>';
@@ -855,6 +905,34 @@
 
   window.setOnbDropdown = function (key, val) {
     onbSelections[key] = val;
+  };
+
+  window.filterOnbCourses = function (dropKey, cat, chipBtn) {
+    if (cat) window._onbActiveCourseCat = cat;
+    const activeCat = window._onbActiveCourseCat || 'all';
+    if (chipBtn) {
+      chipBtn.parentElement?.querySelectorAll('[data-onb-cat]').forEach((b) => b.classList.remove('active'));
+      chipBtn.classList.add('active');
+    }
+    const sel = document.getElementById(`onbDropdown_${dropKey}`);
+    const q = (document.getElementById('onbCourseSearch')?.value || '').trim().toLowerCase();
+    const all = Array.isArray(window._onbAllDropdownOpts) ? window._onbAllDropdownOpts : [];
+    if (!sel || !all.length) return;
+    const matchCat = (o) => {
+      const txt = `${o.id || ''} ${o.label || ''}`.toLowerCase();
+      if (activeCat === 'all') return true;
+      if (activeCat === 'school') return /lkg|ukg|class_|10th|12th|11th|board|sslc|hsc|primary|middle|high/.test(txt);
+      if (activeCat === 'college') return /college|semester|b\.e|b\.tech|bsc|ba |bcom|mba|mca|degree|ug|pg/.test(txt);
+      if (activeCat === 'entrance') return /neet|jee|cuet|clat|gate|cat|entrance/.test(txt);
+      if (activeCat === 'govt') return /tnpsc|upsc|ssc|rrb|bank|ibps|sbi|tet|trb|police|si|govt/.test(txt);
+      return true;
+    };
+    const filtered = all.filter((o) => matchCat(o) && (!q || `${o.id} ${o.label}`.toLowerCase().includes(q)));
+    const list = filtered.length ? filtered : all;
+    const prevVal = onbSelections[dropKey];
+    const nextVal = list.some((o) => o.id === prevVal) ? prevVal : list[0].id;
+    onbSelections[dropKey] = nextVal;
+    sel.innerHTML = list.map((o) => `<option value="${escHtml(o.id)}" ${o.id === nextVal ? 'selected' : ''}>${escHtml(o.label)}</option>`).join('');
   };
 
   window.pinOnbGps = function () {
@@ -1067,11 +1145,29 @@
 
   // ── Command-K Spotlight Launcher ───────────────────────────────────────────
   const CMD_ROUTES = [
-    { title: 'AISOLOGY Home & Study Feed', desc: 'Education, Coaching & Admissions Workspace', href: '/' },
-    { title: 'TestO 300×8 CBT Exam Arena', desc: 'Live NEET, JEE, TNPSC & Samacheer Mock Tests', href: '/testo' },
-    { title: 'AI Tutor & Admissions Desk', desc: 'Bilingual Doubt Solver, Cutoff Guidance & Scholarships', href: '/sia' },
-    { title: 'Download Native Android APK (v3.3.5)', desc: 'AISOLOGY Flutter Android App', href: '/download' },
+    { title: '📚 TutO Smart Courses (365×8)', desc: 'Daily Video Lessons, NCERT/TNSB Plan & Capacity Progress', tile: 'edu_lessons', href: '/' },
+    { title: '📝 TestO Exam Lab (Secure CBT)', desc: 'NEET, JEE, TNPSC & Board Proctored Online Tests', tile: 'edu_mock', href: '/testo' },
+    { title: '🤖 SIA AI ToolBox — Ask / Link / PDF / Photo', desc: 'Instant Doubts, Webpage/YouTube Summary & Detailed Explanation', tile: 'edu_doubts', siaTab: 'ask', href: '/sia' },
+    { title: '📰 SIA News of the Day', desc: 'Live Headlines & 1-Tap Bilingual AI Explainer', tile: 'edu_doubts', siaTab: 'news', href: '/sia' },
+    { title: '✉️ SIA Official & Personal Letter PDF', desc: 'Generate Formal / Personal Letters & Download A4 PDF', tile: 'edu_doubts', siaTab: 'letter', href: '/sia' },
+    { title: '🥛 Milk & Flower Vendor / Customer Ledger', desc: 'Live Daily Litres/Flowers, Rate Settlement & WhatsApp/PDF Bills', tile: 'edu_doubts', siaTab: 'commodity', href: '/sia' },
+    { title: '🔁 Spaced-Repetition Flashcards (SM-2)', desc: 'Replay Wrong Questions & Saved Formulas', tile: 'edu_vault', href: '/' },
+    { title: '✏️ Profile & Gemini AI Key Settings', desc: 'Update Course, Family Children, Photo & Gemini API Key', tile: 'edu_settings', href: '/' },
+    { title: '📲 Download Native Android APK', desc: 'AISOLOGY Android App (Direct Download)', href: '/download' },
   ];
+
+  window.jumpCmdTarget = function (idx) {
+    const r = CMD_ROUTES[Number(idx)];
+    if (!r) return;
+    window.closeCmdK();
+    if (r.tile && typeof window.switchWorkspaceTileView === 'function' && localStorage.getItem('supro_jwt')) {
+      window.switchWorkspaceTileView(r.tile);
+      if (r.tile === 'edu_lessons') window.load300x8Schedule?.();
+      if (r.siaTab) setTimeout(() => window.switchSiaToolboxTab?.(r.siaTab), 60);
+      return;
+    }
+    window.location.href = r.href || '/';
+  };
 
   window.openCmdK = function () {
     const m = document.getElementById('cmdkModal');
@@ -1093,18 +1189,18 @@
     const box = document.getElementById('cmdkResults');
     if (!box) return;
     const term = String(q || '').trim().toLowerCase();
-    const hits = CMD_ROUTES.filter(
-      (r) => !term || r.title.toLowerCase().includes(term) || r.desc.toLowerCase().includes(term)
+    const hits = CMD_ROUTES.map((r, i) => ({ r, i })).filter(
+      ({ r }) => !term || r.title.toLowerCase().includes(term) || r.desc.toLowerCase().includes(term)
     );
     box.innerHTML = hits
       .map(
-        (r) => `
-      <a class="list-row" href="${escHtml(r.href)}" style="display:block;text-decoration:none;color:inherit;">
+        ({ r, i }) => `
+      <button type="button" class="list-row" onclick="window.jumpCmdTarget(${i})" style="width:100%;display:block;text-align:left;cursor:pointer;background:transparent;">
         <h4>${escHtml(r.title)}</h4>
         <p>${escHtml(r.desc)}</p>
-      </a>`
+      </button>`
       )
-      .join('');
+      .join('') || '<p class="sub" style="padding:8px;">No matching feature found.</p>';
   };
 
   document.addEventListener('keydown', (e) => {

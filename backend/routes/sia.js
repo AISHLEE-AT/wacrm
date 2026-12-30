@@ -788,4 +788,20 @@ router.post('/toolbox/my-account/entry', async (req, res) => {
   }
 });
 
+router.post('/toolbox/verify-key', async (req, res) => {
+  try {
+    const { verifyPersonalGeminiKey } = require('../services/siaToolboxService');
+    const apiKey =
+      req.body?.geminiApiKey ||
+      req.body?.gemini_api_key ||
+      req.body?.apiKey ||
+      req.headers['x-gemini-api-key'] ||
+      '';
+    const result = await verifyPersonalGeminiKey(apiKey);
+    return res.json({ status: result.valid ? 'success' : 'error', ...result });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', valid: false, error: err.message });
+  }
+});
+
 module.exports = router;

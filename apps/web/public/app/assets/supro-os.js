@@ -263,6 +263,7 @@ function applyAuthenticatedSession(payload, opts = {}) {
   document.getElementById('modalPinLock')?.classList.add('hidden');
   window.closeAuthDrawer?.();
   document.getElementById('btnUnlockTop')?.classList.add('hidden');
+  document.getElementById('btnCmdKTop')?.classList.remove('hidden');
   document.getElementById('btnAdminAlertsNav')?.classList.remove('hidden');
   document.getElementById('btnLogout')?.classList.remove('hidden');
   document.getElementById('portalView')?.classList.add('hidden');
@@ -300,6 +301,7 @@ async function logoutSession() {
   document.getElementById('portalView')?.classList.remove('hidden');
   document.body.classList.add('is-pure-home');
   document.getElementById('btnUnlockTop')?.classList.remove('hidden');
+  document.getElementById('btnCmdKTop')?.classList.add('hidden');
   document.getElementById('btnAdminAlertsNav')?.classList.add('hidden');
   document.getElementById('globalAdminAlertBar')?.classList.add('hidden');
   if (_adminAlertPollTimer) { clearInterval(_adminAlertPollTimer); _adminAlertPollTimer = null; }
@@ -728,6 +730,10 @@ async function switchFamilyLearnerUi(learnerKey) {
       const unlockDay = Math.max(1, Number(matched.unlocked_day || 1));
       if (document.getElementById('testoStuDay')) document.getElementById('testoStuDay').value = String(unlockDay);
       _calWindowStart = Math.floor((unlockDay - 1) / 30) * 30 + 1;
+      if (window._activeTileView === 'edu_home') {
+        await loadEduDashboard();
+        return;
+      }
       if (window._activeTileView === 'edu_mock') {
         await loadTestoDailyCbtSchedule();
       } else {
@@ -1364,13 +1370,37 @@ function enableFreeWebPush() { return subscribeWebPush(true); }
 
 async function loadEduDashboard() {
   if (!STATE.phone) return;
+  const cacheKey = `supro_dash_cache_${STATE.phone}`;
+  try {
+    const rawCached = localStorage.getItem(cacheKey);
+    if (rawCached) {
+      const parsed = JSON.parse(rawCached);
+      if (parsed && typeof parsed === 'object') {
+        _eduDashCache = parsed;
+        renderEduDashboard(parsed);
+      }
+    }
+  } catch {}
   try {
     const [res] = await Promise.all([
       api(`/api/edu/dashboard?phone=${encodeURIComponent(STATE.phone)}`, { cacheTtlMs: 25000 }),
       loadSpoonfeedMission(),
     ]);
     _eduDashCache = res;
+    try { localStorage.setItem(cacheKey, JSON.stringify(res)); } catch {}
     renderEduDashboard(res);
+    // Optional live Milk/Flower ToolBox glance badge
+    api(`/api/sia/toolbox/my-account?phone=${encodeURIComponent(STATE.phone)}&commodity=milk`, { cacheTtlMs: 20000 })
+      .then((acc) => {
+        const pill = document.getElementById('dashToolboxGlancePill');
+        if (!pill || !acc?.summary) return;
+        const cnt = Number(acc.summary.entry_count || 0);
+        if (cnt > 0) {
+          pill.textContent = `🥛 ${Number(acc.summary.total_quantity || 0)}L (₹${Number(acc.summary.gross_amount || 0)})`;
+          pill.classList.remove('hidden');
+        }
+      })
+      .catch(() => {});
   } catch {}
 }
 window.loadEduDashboard = loadEduDashboard;
@@ -1405,6 +1435,42 @@ function renderEduDashboard(d) {
   if (jSub) jSub.textContent = `${Number(p.completed_days_count || 0)} Days Finished · Complete Day ${unDay} to unlock Day ${Math.min(365, unDay + 1)} anytime (same-day capacity advancement!)`;
   if (dStartEl) dStartEl.textContent = String(unDay);
   if (dCbtEl) dCbtEl.textContent = String(unDay);
+  const hrsDone = Number(d.hours_done_today ?? p.hours_done_today ?? 0);
+  const reqHrs = Math.max(1, Number(d.required_hours ?? p.required_hours ?? 6));
+  const capPct = Math.min(100, Math.round((hrsDone / reqHrs) * 100));
+  const capTxtEl = document.getElementById('dashCapacityText');
+  const capBarEl = document.getElementById('dashCapacityBar');
+  if (capTxtEl) capTxtEl.textContent = `${hrsDone} / ${reqHrs} hrs to Day ${Math.min(365, unDay + 1)}`;
+  if (capBarEl) capBarEl.style.width = `${Math.max(4, capPct)}%`;
+  const streakChipEl = document.getElementById('dashStreakChip');
+  const xpChipEl = document.getElementById('dashXpChip');
+  const dueChipEl = document.getElementById('dashDueReplayChip');
+  const weakChipEl = document.getElementById('dashWeakChip');
+  if (streakChipEl) streakChipEl.textContent = `🔥 ${Number(p.current_streak || 0)}d Streak`;
+  if (xpChipEl) xpChipEl.textContent = `⚡ ${Number(p.total_xp || 100)} XP`;
+  const dueCount = Number(d.due_revision_count ?? p.due_revision_count ?? 0);
+  if (dueChipEl) dueChipEl.textContent = dueCount > 0 ? `🔁 Replay (${dueCount} Due)` : '🔁 SM-2 Replay';
+  if (weakChipEl && d.weakest_subject?.subject_name) {
+    weakChipEl.textContent = `🎯 Boost ${d.weakest_subject.subject_name}`;
+  }
+  const famSwitchRow = document.getElementById('dashLearnerSwitcherRow');
+  const learnersList = Array.isArray(d.family_learners) ? d.family_learners : [];
+  const activeLKey = d.active_learner_key || p.active_learner_key || 'primary';
+  if (famSwitchRow) {
+    if (learnersList.length > 1) {
+      famSwitchRow.classList.remove('hidden');
+      famSwitchRow.innerHTML = learnersList
+        .map((l) => {
+          const isAct = l.learner_key === activeLKey;
+          const st = isAct ? 'background:rgba(16,185,129,0.22);border-color:#10b981;color:#fff;font-weight:800;' : 'opacity:0.86;';
+          return `<button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;${st}" onclick="switchFamilyLearnerUi('${esc(l.learner_key)}')">🎓 ${esc(l.learner_name)} · D${Number(l.unlocked_day || 1)}</button>`;
+        })
+        .join('');
+    } else {
+      famSwitchRow.classList.add('hidden');
+      famSwitchRow.innerHTML = '';
+    }
+  }
   if (Array.isArray(d.admin_alerts)) {
     _adminAlertsCache = { alerts: d.admin_alerts, unread_count: Number(d.admin_alerts_unread || 0), latest_alert: d.latest_admin_alert || d.admin_alerts[0] || null };
     renderGlobalAdminAlertBar();

@@ -523,14 +523,23 @@ async function getStudentDashboardPayload(rawPhone) {
   });
   profile = await getOrSyncStudentExamProfile(clean10);
 
-  const { getUnlockedDayAndProgress } = require('./academicCalendarService');
+  const { getUnlockedDayAndProgress, listFamilyLearners, getDayCalendarMetadata } = require('./academicCalendarService');
   const { listActiveAdminAlerts } = require('./adminAlertService');
   const resolvedCourseId = profile?.active_course_id || profile?.track?.resolved_course_id || 'school-std-10';
-  const [unlockProg, alertsSummary] = await Promise.all([
-    getUnlockedDayAndProgress(clean10, resolvedCourseId, 'primary').catch(() => ({ unlocked_day: 1, completed_days: [] })),
+  const [unlockProg, alertsSummary, famLearnersRes, revDueRes] = await Promise.all([
+    getUnlockedDayAndProgress(clean10, resolvedCourseId, 'primary').catch(() => ({ unlocked_day: 1, completed_days: [], hours_by_day: {} })),
     listActiveAdminAlerts({ phone: clean10, track: trackKey, limit: 10 }).catch(() => ({ alerts: [], unread_count: 0, latest_alert: null })),
+    listFamilyLearners(clean10).catch(() => ({ active_learner_key: 'primary', learners: [] })),
+    pool.query(
+      `SELECT COUNT(*)::int AS cnt FROM public.edu_revision_queue
+       WHERE user_phone = $1 AND next_due_date <= ((NOW() AT TIME ZONE 'Asia/Kolkata')::date)`,
+      [clean10]
+    ).catch(() => ({ rows: [{ cnt: 0 }] })),
   ]);
   const unlockedDay = Math.max(1, Number(unlockProg?.unlocked_day || 1));
+  const hoursDoneToday = Number(unlockProg?.hours_by_day?.[unlockedDay] || 0);
+  const requiredHours = Number(getDayCalendarMetadata(unlockedDay)?.required_hours_for_unlock || 6);
+  const dueRevisionCount = Number(revDueRes?.rows?.[0]?.cnt || 0);
 
   const [actRes, masteryRes, testsRes, bmRes, doubtsRes, schRes, lesson] = await Promise.all([
     pool.query(
@@ -620,6 +629,10 @@ async function getStudentDashboardPayload(rawPhone) {
       exam_goal: trackKey,
       unlocked_day: unlockedDay,
       completed_days_count: Array.isArray(unlockProg?.completed_days) ? unlockProg.completed_days.length : 0,
+      hours_done_today: hoursDoneToday,
+      required_hours: requiredHours,
+      due_revision_count: dueRevisionCount,
+      active_learner_key: famLearnersRes?.active_learner_key || 'primary',
       daily_target_minutes: targetMins,
       today_minutes: todayStats.minutes_spent,
       today_goal_pct: Math.min(100, Math.round((todayStats.minutes_spent / Math.max(1, targetMins)) * 100)),
@@ -629,6 +642,11 @@ async function getStudentDashboardPayload(rawPhone) {
       bookmark_count: bmRes.length,
     },
     unlocked_day: unlockedDay,
+    hours_done_today: hoursDoneToday,
+    required_hours: requiredHours,
+    due_revision_count: dueRevisionCount,
+    active_learner_key: famLearnersRes?.active_learner_key || 'primary',
+    family_learners: Array.isArray(famLearnersRes?.learners) ? famLearnersRes.learners : [],
     admin_alerts: alertsSummary?.alerts || [],
     admin_alerts_unread: Number(alertsSummary?.unread_count || 0),
     latest_admin_alert: alertsSummary?.latest_alert || null,

@@ -265,6 +265,33 @@ async function getToolboxAiStatus(rawPhone = '') {
   };
 }
 
+async function verifyPersonalGeminiKey(rawKey = '') {
+  const cleanKey = String(rawKey || '').trim();
+  if (!cleanKey || cleanKey.length < 20) {
+    return { valid: false, error: 'Please paste a valid Google Gemini API key (starts with AIza...).' };
+  }
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`,
+      { method: 'GET', signal: AbortSignal.timeout(7000) }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && Array.isArray(data?.models)) {
+      return {
+        valid: true,
+        model_count: data.models.length,
+        message: `Verified! Gemini API key is active (${data.models.length} models ready).`,
+      };
+    }
+    return {
+      valid: false,
+      error: data?.error?.message || `Gemini key check returned HTTP ${res.status}.`,
+    };
+  } catch (err) {
+    return { valid: false, error: err?.message || 'Could not reach Gemini API right now.' };
+  }
+}
+
 async function askToolboxAssistant({
   phone = '',
   query = '',
@@ -1236,6 +1263,7 @@ async function getCustomerLiveAccount({ customerPhone = '', commodityType = 'mil
 module.exports = {
   ensureSiaToolboxSchema,
   getToolboxAiStatus,
+  verifyPersonalGeminiKey,
   fetchPublicUrlReadableContent,
   askToolboxAssistant,
   getDailyNewsDigest,

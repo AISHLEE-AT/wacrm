@@ -145,8 +145,13 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final TextEditingController _extraCtrl = TextEditingController();
   final TextEditingController _upiCtrl = TextEditingController();
   final TextEditingController _geminiCtrl = TextEditingController();
+  final TextEditingController _courseSearchCtrl = TextEditingController();
 
   String _waPhone = '';
+  String _courseCatFilter = 'all';
+  bool _verifyingGem = false;
+  bool? _gemValid;
+  String _gemVerifyMsg = '';
   double? _lat;
   double? _lng;
   String? _resolvedGeoText;
@@ -177,6 +182,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     _extraCtrl.dispose();
     _upiCtrl.dispose();
     _geminiCtrl.dispose();
+    _courseSearchCtrl.dispose();
     super.dispose();
   }
 
@@ -561,7 +567,22 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   }
 
   Widget _buildTopProgress() {
-    final labels = ['1 · Name', '2 · Loc', '3 · Photo', '4 · Mode', '5 · Setup', '6 · AI Key'];
+    final stepSpecs = _isRegisteredUser
+        ? const [
+            {'label': '1 · Name', 'step': 0},
+            {'label': '2 · Loc', 'step': 1},
+            {'label': '3 · Photo', 'step': 2},
+            {'label': '4 · Mode', 'step': 3},
+            {'label': '5 · Setup', 'step': 4},
+            {'label': '6 · AI Key', 'step': 5},
+          ]
+        : const [
+            {'label': '1 · Name', 'step': 0},
+            {'label': '2 · Loc', 'step': 1},
+            {'label': '3 · Photo', 'step': 2},
+            {'label': '4 · Course', 'step': 4},
+            {'label': '5 · AI Key', 'step': 5},
+          ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
       child: Column(
@@ -589,12 +610,13 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           if (!_isRegisteredUser) ...[
           const SizedBox(height: 8),
           Row(
-            children: List.generate(labels.length, (i) {
-              final active = i == _step;
-              final done = i < _step;
+            children: List.generate(stepSpecs.length, (i) {
+              final targetStep = stepSpecs[i]['step'] as int;
+              final active = targetStep == _step;
+              final done = _step > targetStep;
               return Expanded(
                 child: Container(
-                  margin: EdgeInsets.only(right: i < labels.length - 1 ? 5 : 0),
+                  margin: EdgeInsets.only(right: i < stepSpecs.length - 1 ? 5 : 0),
                   padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
                   decoration: BoxDecoration(
                     color: active
@@ -606,7 +628,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     ),
                   ),
                   child: Text(
-                    labels[i],
+                    stepSpecs[i]['label'].toString(),
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1145,30 +1167,105 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1),
           ),
           const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0F172A),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFF1E293B)),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: _selections[dropdown['key'].toString()],
-                dropdownColor: const Color(0xFF111C35),
-                isExpanded: true,
-                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
-                items: ((dropdown['options'] as List?) ?? []).map((o) {
-                  return DropdownMenuItem<String>(
-                    value: o['id'].toString(),
-                    child: Text(o['label'].toString()),
-                  );
-                }).toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _selections[dropdown['key'].toString()] = v);
-                },
-              ),
-            ),
+          Builder(
+            builder: (_) {
+              final dropKey = dropdown['key'].toString();
+              final allOpts = ((dropdown['options'] as List?) ?? []).cast<Map<String, dynamic>>();
+              final q = _courseSearchCtrl.text.trim().toLowerCase();
+              final filteredOpts = allOpts.where((o) {
+                final txt = '${o['id']} ${o['label']}'.toLowerCase();
+                final catOk = switch (_courseCatFilter) {
+                  'school' => RegExp(r'lkg|ukg|class_|10th|11th|12th|board|sslc|hsc|primary|middle|high').hasMatch(txt),
+                  'college' => RegExp(r'college|semester|b\.e|b\.tech|bsc|ba |bcom|mba|mca|degree|ug|pg').hasMatch(txt),
+                  'entrance' => RegExp(r'neet|jee|cuet|clat|gate|cat|entrance').hasMatch(txt),
+                  'govt' => RegExp(r'tnpsc|upsc|ssc|rrb|bank|ibps|sbi|tet|trb|police|govt').hasMatch(txt),
+                  _ => true,
+                };
+                return catOk && (q.isEmpty || txt.contains(q));
+              }).toList();
+              final visibleOpts = filteredOpts.isNotEmpty ? filteredOpts : allOpts;
+              final curVal = _selections[dropKey];
+              final effectiveVal = visibleOpts.any((o) => o['id'].toString() == curVal)
+                  ? curVal
+                  : (visibleOpts.isNotEmpty ? visibleOpts.first['id'].toString() : null);
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (allOpts.length > 5) ...[
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: const [
+                        ['all', 'All'],
+                        ['school', 'School LKG–12'],
+                        ['college', 'College'],
+                        ['entrance', 'NEET / JEE'],
+                        ['govt', 'TNPSC / Govt'],
+                      ].map((pair) {
+                        final active = _courseCatFilter == pair[0];
+                        return ChoiceChip(
+                          label: Text(
+                            pair[1],
+                            style: TextStyle(
+                              color: active ? const Color(0xFF060A14) : Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 11,
+                            ),
+                          ),
+                          selected: active,
+                          selectedColor: const Color(0xFF38BDF8),
+                          backgroundColor: const Color(0xFF0F172A),
+                          side: BorderSide(color: active ? const Color(0xFF38BDF8) : const Color(0xFF1E293B)),
+                          onSelected: (_) => setState(() => _courseCatFilter = pair[0]),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _courseSearchCtrl,
+                      onChanged: (_) => setState(() {}),
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(LucideIcons.search, size: 16, color: Color(0xFF38BDF8)),
+                        hintText: 'Search course (e.g. Class 10, NEET, TNPSC, LKG)...',
+                        hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                        filled: true,
+                        fillColor: const Color(0xFF0F172A),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF1E293B))),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFF1E293B)),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: effectiveVal,
+                        dropdownColor: const Color(0xFF111C35),
+                        isExpanded: true,
+                        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                        items: visibleOpts.map((o) {
+                          return DropdownMenuItem<String>(
+                            value: o['id'].toString(),
+                            child: Text(o['label'].toString()),
+                          );
+                        }).toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _selections[dropKey] = v);
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
         ],
@@ -1253,6 +1350,40 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     );
   }
 
+  Future<void> _verifyGeminiKey() async {
+    final key = _geminiCtrl.text.trim();
+    setState(() {
+      _verifyingGem = true;
+      _gemValid = null;
+      _gemVerifyMsg = 'Verifying Gemini API key...';
+    });
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$_apiBase/api/sia/toolbox/verify-key'),
+            headers: {'Content-Type': 'application/json'},
+            body: json.encode({'geminiApiKey': key}),
+          )
+          .timeout(const Duration(seconds: 8));
+      final data = json.decode(res.body);
+      if (mounted) {
+        setState(() {
+          _gemValid = data['valid'] == true;
+          _gemVerifyMsg = (data['message'] ?? data['error'] ?? 'Verification check completed').toString();
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _gemValid = false;
+          _gemVerifyMsg = e.toString();
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _verifyingGem = false);
+    }
+  }
+
   // STEP 5: Daily AI Assistance · Personal Google Gemini API Key (English & தமிழ் Guide)
   Widget _buildGeminiKeyStep() {
     return Column(
@@ -1328,18 +1459,46 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             filled: true,
             fillColor: const Color(0xFF0F172A),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-            suffixIcon: IconButton(
-              tooltip: 'Paste from clipboard',
-              icon: const Icon(LucideIcons.clipboardPaste, color: Color(0xFF10B981), size: 18),
-              onPressed: () async {
-                final data = await Clipboard.getData(Clipboard.kTextPlain);
-                if (data?.text != null && data!.text!.trim().isNotEmpty) {
-                  setState(() => _geminiCtrl.text = data.text!.trim());
-                }
-              },
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  onPressed: _verifyingGem ? null : _verifyGeminiKey,
+                  child: _verifyingGem
+                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF34D399)))
+                      : const Text('Verify ✓', style: TextStyle(color: Color(0xFF34D399), fontWeight: FontWeight.w800, fontSize: 12)),
+                ),
+                IconButton(
+                  tooltip: 'Paste from clipboard',
+                  icon: const Icon(LucideIcons.clipboardPaste, color: Color(0xFF10B981), size: 18),
+                  onPressed: () async {
+                    final data = await Clipboard.getData(Clipboard.kTextPlain);
+                    if (data?.text != null && data!.text!.trim().isNotEmpty) {
+                      setState(() {
+                        _geminiCtrl.text = data.text!.trim();
+                        _gemValid = null;
+                        _gemVerifyMsg = '';
+                      });
+                    }
+                  },
+                ),
+              ],
             ),
           ),
         ),
+        if (_gemVerifyMsg.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            _gemValid == true ? '✅ $_gemVerifyMsg' : (_gemValid == false ? '⚠️ $_gemVerifyMsg' : _gemVerifyMsg),
+            style: TextStyle(
+              color: _gemValid == true
+                  ? const Color(0xFF34D399)
+                  : (_gemValid == false ? const Color(0xFFFB7185) : const Color(0xFF94A3B8)),
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
         const SizedBox(height: 18),
         Row(
           children: [

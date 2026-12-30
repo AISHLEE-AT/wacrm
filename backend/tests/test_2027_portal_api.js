@@ -478,6 +478,11 @@ async function testEducationOsEndpointsAndMastery() {
     assert.strictEqual(dash.activity_7d.length, 7);
     assert.strictEqual(dash.bookmarks.length, 1);
     assert.strictEqual(dash.doubts.length, 1);
+    assert.strictEqual(typeof dash.hours_done_today, 'number');
+    assert.strictEqual(typeof dash.required_hours, 'number');
+    assert.ok(dash.required_hours >= 1);
+    assert.strictEqual(typeof dash.due_revision_count, 'number');
+    assert.ok(Array.isArray(dash.family_learners));
     assert.ok(Array.isArray(dash.scholarships) && dash.scholarships.length >= 3);
     console.log('✅ Education OS DB Dashboard, Mastery, Bookmarks & Doubts assertions passed!');
   } finally {
@@ -3219,7 +3224,31 @@ async function testSiaToolboxRoleAiLinksLettersMilkFlowerLiveSync() {
     assert.strictEqual(custFlower.summary.total_quantity, 2.5);
     assert.strictEqual(custFlower.summary.gross_amount, 400);
 
-    console.log('✅ SIA ToolBox (Role AI Split, URL/Link/PDF Summary, News, Letter PDF, Milk & Flower Vendor Bills + Live Customer SSE Sync) assertions passed!');
+    // Personal Gemini API Key Verification Endpoint (/api/sia/toolbox/verify-key)
+    const badKeyRes = await fetch(`http://127.0.0.1:${port}/api/sia/toolbox/verify-key`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ geminiApiKey: 'short-invalid' }),
+    }).then((r) => r.json());
+    assert.strictEqual(badKeyRes.valid, false);
+
+    const { verifyPersonalGeminiKey } = require('../services/siaToolboxService');
+    const origGlobalFetch = global.fetch;
+    global.fetch = async (u) => {
+      if (String(u).includes('generativelanguage.googleapis.com/v1beta/models')) {
+        return { ok: true, status: 200, json: async () => ({ models: [{ name: 'models/gemini-2.5-flash' }] }) };
+      }
+      return origGlobalFetch(u);
+    };
+    try {
+      const okKeyRes = await verifyPersonalGeminiKey('AIzaSyValidMockTestKey1234567890');
+      assert.strictEqual(okKeyRes.valid, true);
+      assert.strictEqual(okKeyRes.model_count, 1);
+    } finally {
+      global.fetch = origGlobalFetch;
+    }
+
+    console.log('✅ SIA ToolBox (Role AI Split, URL/Link/PDF Summary, News, Letter PDF, Milk & Flower Vendor Bills + Live Customer SSE Sync + Key Verify) assertions passed!');
   } finally {
     pool.query = origQuery;
     axios.post = origAxiosPost;

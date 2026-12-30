@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/auth_provider.dart';
 import '../../../core/aisology_3d_brand.dart';
 import '../../../core/app_lang_provider.dart';
+import '../../../core/env.dart';
 import '../../../core/session_lock.dart';
 import '../../../core/telegram_launcher.dart';
 
@@ -27,9 +30,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   final TextEditingController _pinController = TextEditingController();
   final TextEditingController _newPinController = TextEditingController();
   final TextEditingController _confirmPinController = TextEditingController();
+  final TextEditingController _tgOtpController = TextEditingController();
 
   bool _isStartingOneTap = false;
   bool _showPinCard = false;
+  bool _tgOtpSent = false;
+  bool _tgOtpLoading = false;
   String? _waLoginToken;
   String? _waLoginCode;
   String? _waLaunchLink;
@@ -64,6 +70,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     _pinController.dispose();
     _newPinController.dispose();
     _confirmPinController.dispose();
+    _tgOtpController.dispose();
     super.dispose();
   }
 
@@ -268,6 +275,80 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
+  Future<void> _startTelegramOtpFallback(bool isTa) async {
+    final raw = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    if (raw.length < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.redAccent,
+          content: Text(isTa ? 'முதலில் 10 இலக்க எண்ணை உள்ளிடவும்' : 'Enter 10-digit mobile number above first.'),
+        ),
+      );
+      return;
+    }
+    final clean10 = raw.substring(raw.length - 10);
+    setState(() => _tgOtpLoading = true);
+    try {
+      final res = await http
+          .post(
+            Uri.parse('${AppEnv.apiUrl}/api/auth/telegram/otp/init'),
+            headers: {'Content-Type': 'application/json'},
+            body: json.encode({'phone': clean10, 'source': 'flutter'}),
+          )
+          .timeout(const Duration(seconds: 8));
+      final data = json.decode(res.body);
+      if (res.statusCode == 200) {
+        if (mounted) setState(() => _tgOtpSent = true);
+        final link = (data['tg_app_link'] ?? data['tg_deep_link'] ?? 'https://t.me/Aishleetech_bot?start=otp_$clean10').toString();
+        if (data['delivered_direct'] != true && mounted) {
+          await TelegramLauncher.openBot(context, rawUrl: link);
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: const Color(0xFF0EA5E9),
+              content: Text(
+                isTa ? '@Aishleetech_bot-ல் OTP பெற்று கீழே உள்ளிடவும்' : 'Get 6-digit OTP in @Aishleetech_bot & enter below.',
+              ),
+            ),
+          );
+        }
+      } else {
+        throw Exception(data['error'] ?? 'Could not init Telegram OTP');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: Colors.redAccent, content: Text(e.toString())),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _tgOtpLoading = false);
+    }
+  }
+
+  Future<void> _verifyTelegramOtp() async {
+    final raw = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    final otp = _tgOtpController.text.replaceAll(RegExp(r'\D'), '');
+    if (raw.length < 10 || otp.length < 4) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(backgroundColor: Colors.redAccent, content: Text('Enter 10-digit number and 6-digit OTP.')),
+      );
+      return;
+    }
+    final clean10 = raw.substring(raw.length - 10);
+    try {
+      final res = await ref.read(authControllerProvider.notifier).verifyOtp(phone: clean10, otp: otp);
+      await _routeAfterUnlock(res, clean10);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: Colors.redAccent, content: Text(e.toString())),
+        );
+      }
+    }
+  }
+
   Widget _buildScopeTagsRow(bool isTa) {
     Widget pill(String text, Color color) {
       return Container(
@@ -302,7 +383,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           const Color(0xFF38BDF8),
         ),
         pill(
-          isTa ? '🤖 SIA AI ஆசிரியர்' : '🤖 SIA AI Tutor',
+          isTa ? '🧰 SIA AI கருவிப் பெட்டகம்' : '🧰 SIA AI ToolBox',
           const Color(0xFFC084FC),
         ),
       ],
@@ -560,6 +641,52 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900),
               ),
             ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: _tgOtpLoading ? null : () => _startTelegramOtpFallback(isTa),
+              icon: _tgOtpLoading
+                  ? const SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF38BDF8)))
+                  : const Icon(LucideIcons.send, size: 13, color: Color(0xFF38BDF8)),
+              label: Text(
+                isTa ? 'முதல் முறையா? Telegram OTP மூலம் உள்நுழைக' : 'First-time? Login via Telegram OTP (@Aishleetech_bot)',
+                style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11.5, fontWeight: FontWeight.w700),
+              ),
+            ),
+            if (_tgOtpSent) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _tgOtpController,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 3),
+                      decoration: InputDecoration(
+                        counterText: '',
+                        hintText: isTa ? '6-இலக்க OTP' : '6-digit Telegram OTP',
+                        hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 12, letterSpacing: 0),
+                        filled: true,
+                        fillColor: const Color(0xFF111C35),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF38BDF8))),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: isLoading ? null : _verifyTelegramOtp,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0EA5E9),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text(isTa ? 'சரிபார்' : 'Verify', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  ),
+                ],
+              ),
+            ],
           ],
         ],
       ),

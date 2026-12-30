@@ -45,6 +45,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _locationText = 'Tamil Nadu, India';
   String _activeCourseLabel = '';
   int _unlockedDay = 1;
+  int _hoursDoneToday = 0;
+  int _requiredHours = 6;
+  int _streakDays = 0;
+  int _totalXp = 100;
+  int _dueRevisionCount = 0;
+  String _weakestSubject = '';
+  String _activeLearnerKey = 'primary';
+  List<Map<String, dynamic>> _familyLearners = [];
+  String _milkSummaryLabel = '';
 
   static const List<_BrandSectionItem> _brandSections = [
     _BrandSectionItem(
@@ -101,6 +110,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             : (prefs.getString('user_location') ?? 'Tamil Nadu, India');
         _activeCourseLabel = prefs.getString('supro_edu_track') ?? '';
         _unlockedDay = prefs.getInt('supro_unlocked_day') ?? 1;
+        final cachedJson = prefs.getString('supro_dash_cache_json');
+        if (cachedJson != null && cachedJson.isNotEmpty) {
+          try {
+            final cached = json.decode(cachedJson);
+            if (cached is Map<String, dynamic>) {
+              _hoursDoneToday = int.tryParse('${cached['hours_done_today'] ?? 0}') ?? 0;
+              _requiredHours = (int.tryParse('${cached['required_hours'] ?? 6}') ?? 6).clamp(1, 24);
+              _streakDays = int.tryParse('${cached['streak_days'] ?? 0}') ?? 0;
+              _totalXp = int.tryParse('${cached['total_xp'] ?? 100}') ?? 100;
+              _dueRevisionCount = int.tryParse('${cached['due_revision_count'] ?? 0}') ?? 0;
+              _weakestSubject = (cached['weakest_subject'] ?? '').toString();
+              _activeLearnerKey = (cached['active_learner_key'] ?? 'primary').toString();
+              if (cached['course_label'] != null && '${cached['course_label']}'.isNotEmpty) {
+                _activeCourseLabel = '${cached['course_label']}';
+              }
+            }
+          } catch (_) {}
+        }
       });
     }
 
@@ -146,19 +173,169 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           final courseLbl = (trMap['label'] ?? stuMap['academic_class'] ?? trMap['key'] ?? '').toString().trim();
           final courseKey = (trMap['key'] ?? stuMap['exam_goal'] ?? '').toString().trim();
           final uDay = int.tryParse('${eduData['unlocked_day'] ?? stuMap['unlocked_day'] ?? 1}') ?? 1;
+          final hrsDone = int.tryParse('${eduData['hours_done_today'] ?? stuMap['hours_done_today'] ?? 0}') ?? 0;
+          final reqHrs = (int.tryParse('${eduData['required_hours'] ?? stuMap['required_hours'] ?? 6}') ?? 6).clamp(1, 24);
+          final streak = int.tryParse('${stuMap['current_streak'] ?? 0}') ?? 0;
+          final xp = int.tryParse('${stuMap['total_xp'] ?? 100}') ?? 100;
+          final dueRev = int.tryParse('${eduData['due_revision_count'] ?? stuMap['due_revision_count'] ?? 0}') ?? 0;
+          final weakMap = eduData['weakest_subject'] is Map ? eduData['weakest_subject'] as Map : const {};
+          final weakSubj = (weakMap['subject_name'] ?? '').toString().trim();
+          final actKey = (eduData['active_learner_key'] ?? stuMap['active_learner_key'] ?? 'primary').toString();
+          final learnersRaw = eduData['family_learners'] is List
+              ? (eduData['family_learners'] as List).whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList()
+              : <Map<String, dynamic>>[];
+
           if (courseKey.isNotEmpty) {
             await prefs.setString('supro_edu_track', courseKey);
           }
           await prefs.setInt('supro_unlocked_day', uDay);
+          await prefs.setString(
+            'supro_dash_cache_json',
+            json.encode({
+              'course_label': courseLbl,
+              'unlocked_day': uDay,
+              'hours_done_today': hrsDone,
+              'required_hours': reqHrs,
+              'streak_days': streak,
+              'total_xp': xp,
+              'due_revision_count': dueRev,
+              'weakest_subject': weakSubj,
+              'active_learner_key': actKey,
+            }),
+          );
           if (mounted) {
             setState(() {
               if (courseLbl.isNotEmpty) _activeCourseLabel = courseLbl;
               _unlockedDay = uDay;
+              _hoursDoneToday = hrsDone;
+              _requiredHours = reqHrs;
+              _streakDays = streak;
+              _totalXp = xp;
+              _dueRevisionCount = dueRev;
+              _weakestSubject = weakSubj;
+              _activeLearnerKey = actKey;
+              _familyLearners = learnersRaw;
+            });
+          }
+        }
+        final milkRes = await http
+            .get(Uri.parse('${AppEnv.apiUrl}/api/sia/toolbox/my-account?phone=$clean10&commodity=milk'))
+            .timeout(const Duration(seconds: 4));
+        if (milkRes.statusCode == 200) {
+          final mData = json.decode(milkRes.body);
+          final sum = (mData['summary'] is Map) ? mData['summary'] as Map : const {};
+          final cnt = int.tryParse('${sum['entry_count'] ?? 0}') ?? 0;
+          if (cnt > 0 && mounted) {
+            setState(() {
+              _milkSummaryLabel = '🥛 ${sum['total_quantity'] ?? 0}L (₹${sum['gross_amount'] ?? 0})';
             });
           }
         }
       } catch (_) {}
     }
+  }
+
+  Future<void> _switchFamilyLearner(String learnerKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    final phone = (ref.read(currentUserProvider)?.phone ?? prefs.getString('user_phone') ?? '').replaceAll(RegExp(r'\D'), '');
+    if (phone.length < 10) return;
+    final clean10 = phone.substring(phone.length - 10);
+    try {
+      await http
+          .post(
+            Uri.parse('${AppEnv.apiUrl}/api/edu/family-learners/switch'),
+            headers: {'Content-Type': 'application/json'},
+            body: json.encode({'phone': clean10, 'learner_key': learnerKey}),
+          )
+          .timeout(const Duration(seconds: 6));
+      await _loadProfileDashboard();
+    } catch (_) {}
+  }
+
+  Future<void> _showQuickJumpSheet() async {
+    final items = const [
+      ['📚 TutO Smart Courses (365×8)', 'Daily video lessons & progression', '/teacho'],
+      ['📝 TestO Exam Lab (CBT)', 'NEET, JEE, TNPSC & Board secure tests', '/testo'],
+      ['🧰 SIA AI ToolBox (Doubts / News / PDF / Milk)', 'Ask doubts, summarize links, draft letters PDF, milk/flower', '/sia'],
+      ['📰 Daily Current Affairs & Bits', 'Exam-specific Prelims & School briefs', '/edu/feed'],
+      ['📊 Learning Analytics & Mastery', 'Subject accuracy & 7-day study heatmap', '/edu/analytics'],
+      ['🎓 College Admissions & Cutoffs', 'TNEA, NEET & Scholarship desk', '/admissions'],
+      ['✏️ Edit Profile & Gemini API Key', 'Photo, course, location & AI key settings', '/profile'],
+    ];
+    String query = '';
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0D1526),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final q = query.trim().toLowerCase();
+          final hits = items.where((it) => q.isEmpty || it[0].toLowerCase().contains(q) || it[1].toLowerCase().contains(q)).toList();
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 14, 16, MediaQuery.of(ctx).viewInsets.bottom + 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('🔍 QUICK JUMP · AISOLOGY', style: TextStyle(color: Color(0xFF34D399), fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                  const SizedBox(height: 10),
+                  TextField(
+                    autofocus: true,
+                    onChanged: (v) => setSheet(() => query = v),
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(LucideIcons.search, size: 17, color: Color(0xFF38BDF8)),
+                      hintText: 'Search courses, CBT, letters PDF, milk account...',
+                      hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                      filled: true,
+                      fillColor: const Color(0xFF111C35),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 320),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: hits.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 6),
+                      itemBuilder: (_, idx) {
+                        final item = hits[idx];
+                        return InkWell(
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            context.go(item[2]);
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF111C35),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFF1E293B)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(item[0], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                                const SizedBox(height: 2),
+                                Text(item[1], style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _showSwitchModeSheet() async {
@@ -236,6 +413,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _pulseBadge(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -388,6 +580,105 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               textAlign: TextAlign.center,
                               style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 11, fontWeight: FontWeight.w800),
                             ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0A1120),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFF1E293B)),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    isTa ? '⚡ இன்றைய தேர்ச்சி இலக்கு' : "⚡ Unlock Day ${(_unlockedDay + 1).clamp(1, 365)}",
+                                    style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5, fontWeight: FontWeight.w700),
+                                  ),
+                                  Text(
+                                    '$_hoursDoneToday / $_requiredHours hrs',
+                                    style: const TextStyle(color: Color(0xFF34D399), fontSize: 11, fontWeight: FontWeight.w900),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 5),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(999),
+                                child: LinearProgressIndicator(
+                                  value: (_hoursDoneToday / _requiredHours).clamp(0.05, 1.0),
+                                  minHeight: 5,
+                                  backgroundColor: const Color(0xFF1E293B),
+                                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                alignment: WrapAlignment.center,
+                                children: [
+                                  _pulseBadge('🔥 ${_streakDays}d Streak', const Color(0xFF34D399)),
+                                  _pulseBadge('⚡ $_totalXp XP', const Color(0xFF38BDF8)),
+                                  InkWell(
+                                    onTap: () => context.go('/edu/analytics'),
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: _pulseBadge(
+                                      _dueRevisionCount > 0 ? '🔁 Replay ($_dueRevisionCount)' : '🔁 SM-2 Vault',
+                                      const Color(0xFFC084FC),
+                                    ),
+                                  ),
+                                  if (_weakestSubject.isNotEmpty)
+                                    InkWell(
+                                      onTap: () => context.go('/testo'),
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: _pulseBadge('🎯 $_weakestSubject', const Color(0xFFFBBF24)),
+                                    ),
+                                  if (_milkSummaryLabel.isNotEmpty)
+                                    InkWell(
+                                      onTap: () => context.go('/sia'),
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: _pulseBadge(_milkSummaryLabel, const Color(0xFF2DD4BF)),
+                                    ),
+                                  InkWell(
+                                    onTap: _showQuickJumpSheet,
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: _pulseBadge('🔍 Jump', Colors.white70),
+                                  ),
+                                ],
+                              ),
+                              if (_familyLearners.length > 1) ...[
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  alignment: WrapAlignment.center,
+                                  children: _familyLearners.map((l) {
+                                    final key = (l['learner_key'] ?? 'primary').toString();
+                                    final isAct = key == _activeLearnerKey;
+                                    return InkWell(
+                                      onTap: () => _switchFamilyLearner(key),
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: isAct ? const Color(0x3310B981) : const Color(0xFF111C35),
+                                          borderRadius: BorderRadius.circular(999),
+                                          border: Border.all(color: isAct ? const Color(0xFF10B981) : const Color(0xFF334155)),
+                                        ),
+                                        child: Text(
+                                          '🎓 ${l['learner_name'] ?? 'Learner'} · D${l['unlocked_day'] ?? 1}',
+                                          style: TextStyle(color: isAct ? Colors.white : const Color(0xFFCBD5E1), fontSize: 10.5, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                         const SizedBox(height: 16),
