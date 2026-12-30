@@ -37,8 +37,11 @@ export const metadata: Metadata = {
 
 export default function JoinLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 gap-4">
       {children}
+      <p className="text-[11px] text-muted-foreground text-center">
+        AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology
+      </p>
     </div>
   );
 }

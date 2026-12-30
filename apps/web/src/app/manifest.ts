@@ -2,10 +2,10 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'AISOLOGY — The Study of Superintelligence',
+    name: 'AISOLOGY — The Study of Super-Intelligence',
     short_name: 'AISOLOGY',
     description:
-      'AISOLOGY (aisology.win) — The Study of Superintelligence. A scholarly AI educational platform for 300×8 structured study, timed CBT mock exams, bilingual AI doubt solving, and subject mastery.',
+      'AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win). LKG–Class 12 study plans, timed CBT mock exams, bilingual AI tutor, college admissions counseling & revision vault (Ages 3–25).',
     categories: ['education', 'books', 'reference'],
     start_url: '/',
     display: 'standalone',

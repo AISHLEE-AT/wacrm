@@ -1,7 +1,10 @@
-# Robots.txt for AISOLOGY (aisology.win) — The Study of Superintelligence
+# Robots.txt for AISOLOGY — The Study of Super-Intelligence (aisology.win · Aishlee Technology)
 User-agent: *
 Allow: /
 Allow: /testo/
+Allow: /sia/
+Allow: /tuto/
+Allow: /admissions/
 Allow: /download/
 Allow: /privacy/
 Allow: /terms/

@@ -1,8 +1,8 @@
 import React from 'react';
 
 export const metadata = {
-  title: 'Privacy Policy | SuprO by Aisology',
-  description: 'Privacy Policy for SuprO by Aisology (aisology.win).',
+  title: 'Privacy Policy | AISOLOGY — The Study of Super-Intelligence',
+  description: 'DPDP Act 2023 Privacy Policy for AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win).',
 };
 
 export default function PrivacyPolicyPage() {
@@ -10,6 +10,9 @@ export default function PrivacyPolicyPage() {
     <div className="min-h-screen bg-background text-foreground py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto space-y-8">
         <div className="text-center">
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-500 mb-2">
+            AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology
+          </p>
           <h1 className="text-4xl font-extrabold tracking-tight">Privacy Policy</h1>
           <p className="mt-4 text-lg text-muted-foreground">
             Effective Date: {new Date().toLocaleDateString()}
@@ -18,8 +21,8 @@ export default function PrivacyPolicyPage() {
 
         <div className="prose prose-sm sm:prose lg:prose-lg xl:prose-xl dark:prose-invert mx-auto">
           <p>
-            Welcome to SuprO by Aisology (accessible at <a href="https://aisology.win" className="text-primary hover:underline">https://aisology.win</a>). 
-            Your privacy is critically important to us. This Privacy Policy explains how we collect, use, and protect your information when you use our application.
+            Welcome to AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (accessible at <a href="https://aisology.win" className="text-primary hover:underline">https://aisology.win</a>). 
+            Your privacy is critically important to us. This Privacy Policy explains how we collect, use, and protect your information when you use our education and admissions application.
           </p>
 
           <h2 className="text-2xl font-bold mt-8 mb-4">1. Information We Collect</h2>
@@ -27,15 +30,15 @@ export default function PrivacyPolicyPage() {
             We may collect the following types of information:
           </p>
           <ul className="list-disc pl-6 space-y-2">
-            <li><strong>Personal Information:</strong> Includes your name, email address, phone numbers, and any other details you provide when registering or interacting with SuprO by Aisology.</li>
-            <li><strong>Communication Data:</strong> Messages, contacts, and broadcast history handled through the WhatsApp Business API integration.</li>
+            <li><strong>Personal Information:</strong> Includes your name, email address, phone number, study track, and academic details you provide when registering or interacting with AISOLOGY.</li>
+            <li><strong>Study &amp; Communication Data:</strong> Quiz progress, saved revision notes, doubts, and verification alerts handled via WhatsApp / Telegram integrations.</li>
             <li><strong>Usage Data:</strong> Information about how you navigate and use our platform (e.g., login times, features accessed).</li>
           </ul>
 
           <h2 className="text-2xl font-bold mt-8 mb-4">2. How We Use Your Information</h2>
           <p>We use the collected information to:</p>
           <ul className="list-disc pl-6 space-y-2">
-            <li>Provide, operate, and maintain SuprO by Aisology.</li>
+            <li>Provide, operate, and maintain AISOLOGY across Web and Android.</li>
             <li>Facilitate your communications via the WhatsApp API.</li>
             <li>Improve, personalize, and expand our services.</li>
             <li>Understand and analyze how you use our platform.</li>
@@ -54,7 +57,7 @@ export default function PrivacyPolicyPage() {
 
           <h2 className="text-2xl font-bold mt-8 mb-4">5. Changes to This Privacy Policy</h2>
           <p>
-            Welcome to SuprO by Aisology&apos;s Privacy Policy. We are committed to protecting your personal information and your right to privacy. We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page. You are advised to review this Privacy Policy periodically for any changes.
+            We may update this AISOLOGY Privacy Policy from time to time. We will notify you of any changes by posting the updated Privacy Policy on this page. You are advised to review this Privacy Policy periodically for any changes.
           </p>
 
           <h2 className="text-2xl font-bold mt-8 mb-4">6. Contact Us</h2>

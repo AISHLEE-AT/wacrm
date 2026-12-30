@@ -49,9 +49,11 @@ export function Header() {
             <div className="w-8 h-8 rounded-xl bg-black border border-primary/40 flex items-center justify-center overflow-hidden">
               <img src="/logo.png" alt="AISOLOGY" className="w-7 h-7 object-cover rounded-lg" />
             </div>
-            <div className="hidden sm:flex flex-col">
-              <span className="text-sm font-black tracking-tight text-foreground">AISOLOGY</span>
-              <span className="text-[10px] text-muted-foreground -mt-0.5">Ages 3–25 · Learning &amp; Admissions</span>
+            <div className="flex flex-col">
+              <span className="text-sm font-black tracking-tight text-foreground leading-none">AISOLOGY</span>
+              <span className="text-[10px] text-emerald-400 font-semibold mt-0.5 truncate max-w-[190px] sm:max-w-none">
+                The Study of Super-Intelligence · <span className="text-muted-foreground hidden md:inline">aisology.win · Aishlee Technology</span>
+              </span>
             </div>
           </Link>
 

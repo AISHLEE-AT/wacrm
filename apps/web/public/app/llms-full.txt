@@ -1,9 +1,10 @@
-# AISOLOGY (aisology.win) — The Study of Superintelligence
+# AISOLOGY — The Study of Super-Intelligence (aisology.win · Aishlee Technology)
 
 ## Overview
 - **Brand:** AISOLOGY (`aisology.win`)
-- **Tagline:** The Study of Superintelligence
-- **Positioning:** A formal, scholarly, authoritative educational platform engineered for structured daily study, competitive exam mastery, bilingual English and Tamil comprehension, and continuous subject-level analytics.
+- **Company:** Aishlee Technology
+- **Tagline:** The Study of Super-Intelligence
+- **Positioning:** A formal, scholarly, authoritative educational platform by Aishlee Technology (`aisology.win`) for ages 3–25, engineered for structured daily study, competitive exam mastery, bilingual English and Tamil comprehension, and college admissions counseling.
 - **Platforms:** Web Application (`https://aisology.win/`), Exam CBT Arena (`https://aisology.win/testo/`), and Native Flutter Android Application v3.3.5 (`https://r2.aisology.win/supro-app.apk`).
 - **Official Contacts:** `hello@aisology.win`, `support@aisology.win`, `privacy@aisology.win`, `legal@aisology.win`, `grievance@aisology.win`
 
@@ -17,6 +18,6 @@
 7. **Scholarships Tracker:** Status tracking for Tamil Nadu educational stipends and fee waivers (*Pudhumai Penn*, *Tamil Pudhalvan*, *First Graduate*, and *7.5% Government School Reservation*).
 
 ## Frequently Asked Questions
-- **What does AISOLOGY stand for?** AISOLOGY — *The Study of Superintelligence*, uniting disciplined human curriculum structure with modern bilingual AI tutoring.
+- **Who is AISOLOGY for?** Students, parents, educators, and youth aged 3 to 25 — built by **Aishlee Technology** (`aisology.win`), uniting LKG–Class 12 schooling, competitive exam coaching, bilingual AI tutoring, and college admissions counseling in one fast app.
 - **Are mock exams and explanations available in Tamil and English?** Yes. Questions, solutions, and AI doubt explanations support both English and Tamil (`ta-IN` / `en-IN`).
 - **Is progress synchronized across Web and Android?** Yes. Daily goals, streaks, 7-day logs, subject mastery, bookmarks, doubt threads, and scholarship tracking sync through a unified OCI PostgreSQL backend.

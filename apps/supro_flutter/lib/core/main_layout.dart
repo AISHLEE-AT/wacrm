@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'aisology_3d_brand.dart';
 
 class MainLayout extends StatefulWidget {
   final Widget child;
@@ -120,14 +121,30 @@ class _MainLayoutState extends State<MainLayout> {
                         child: Image.asset('assets/icon/app_icon.png', width: 32, height: 32, fit: BoxFit.cover),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
-                        'AISOLOGY',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          letterSpacing: 0.4,
-                        ),
+                      const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'AISOLOGY',
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              letterSpacing: 0.4,
+                              height: 1.05,
+                            ),
+                          ),
+                          Text(
+                            'The Study of Super-Intelligence · aisology.win',
+                            style: TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF34D399),
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ],
                       ),
                       if (moduleLabel != null) ...[
                         const SizedBox(width: 8),
@@ -176,27 +193,33 @@ class _MainLayoutState extends State<MainLayout> {
         ),
       ),
       body: widget.child,
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF0D1526),
-          border: Border(top: BorderSide(color: Color(0xFF1E293B))),
-        ),
-        child: BottomNavigationBar(
-          backgroundColor: const Color(0xFF0D1526),
-          type: BottomNavigationBarType.fixed,
-          currentIndex: currentIndex,
-          selectedItemColor: const Color(0xFF10B981),
-          unselectedItemColor: const Color(0xFF64748B),
-          selectedFontSize: 11,
-          unselectedFontSize: 11,
-          onTap: (idx) => _onItemTapped(idx, context),
-          items: const [
-            BottomNavigationBarItem(icon: Icon(LucideIcons.house), label: 'Home'),
-            BottomNavigationBarItem(icon: Icon(LucideIcons.graduationCap), label: 'Study'),
-            BottomNavigationBarItem(icon: Icon(LucideIcons.sparkles), label: 'SIA AI'),
-            BottomNavigationBarItem(icon: Icon(LucideIcons.compass), label: 'Admissions'),
-          ],
-        ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              color: Color(0xFF0D1526),
+              border: Border(top: BorderSide(color: Color(0xFF1E293B))),
+            ),
+            child: BottomNavigationBar(
+              backgroundColor: const Color(0xFF0D1526),
+              type: BottomNavigationBarType.fixed,
+              currentIndex: currentIndex,
+              selectedItemColor: const Color(0xFF10B981),
+              unselectedItemColor: const Color(0xFF64748B),
+              selectedFontSize: 11,
+              unselectedFontSize: 11,
+              onTap: (idx) => _onItemTapped(idx, context),
+              items: const [
+                BottomNavigationBarItem(icon: Icon(LucideIcons.house), label: 'Home'),
+                BottomNavigationBarItem(icon: Icon(LucideIcons.graduationCap), label: 'Study'),
+                BottomNavigationBarItem(icon: Icon(LucideIcons.sparkles), label: 'SIA AI'),
+                BottomNavigationBarItem(icon: Icon(LucideIcons.compass), label: 'Admissions'),
+              ],
+            ),
+          ),
+          const AisologyBrandFooter(),
+        ],
       ),
     );
   }

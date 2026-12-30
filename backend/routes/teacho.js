@@ -1107,8 +1107,8 @@ router.post('/submissions/review-and-alert', async (req, res) => {
 
     let whatsappSent = false;
     if (sub.student_phone && sub.student_phone.length >= 10) {
-      const webAppUrl = (process.env.SUPRO_WEB_APP_URL || 'https://crm.aisology.win').replace(/\/+$/, '');
-      const waText = `🎓 *TutO LMS (SuprO by Aisology) — Teacher Evaluation Alert* 🌟\n\nDear *${sub.student_name}*,\n\nYour Academic Guide (*${teacherName}*) has reviewed your *Day ${sub.day_number} Mission*!\n\n💬 *Teacher Feedback:* ${teacherRemarks || 'Outstanding work today!'}\n⭐ *Rating:* ${'⭐'.repeat(sub.teacher_rating || 5)}\n⚡ *Bonus Awarded:* +${teacherBonusXp} XP!\n\nKeep up the stellar consistency! Open your TutO Cockpit to view your new score: ${webAppUrl}/tuto`;
+      const webAppUrl = (process.env.SUPRO_WEB_APP_URL || 'https://aisology.win').replace(/\/+$/, '');
+      const waText = `🎓 *AISOLOGY TutO 365×8 — Teacher Evaluation Alert* 🌟\n\nDear *${sub.student_name}*,\n\nYour Academic Guide (*${teacherName}*) has reviewed your *Day ${sub.day_number} Mission*!\n\n💬 *Teacher Feedback:* ${teacherRemarks || 'Outstanding work today!'}\n⭐ *Rating:* ${'⭐'.repeat(sub.teacher_rating || 5)}\n⚡ *Bonus Awarded:* +${teacherBonusXp} XP!\n\nKeep up the stellar consistency! Open your TutO Cockpit to view your new score: ${webAppUrl}/tuto`;
       sendWhatsAppMessage(sub.student_phone, waText).catch(() => {});
     }
 

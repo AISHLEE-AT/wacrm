@@ -205,7 +205,7 @@ class _Aisology3dHeroState extends State<Aisology3dHero>
                 _buildWordmark(20, 3.2, true),
                 const SizedBox(height: 3),
                 Text(
-                  widget.subtitleOverride ?? 'The Study of Superintelligence',
+                  widget.subtitleOverride ?? 'The Study of Super-Intelligence',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -238,14 +238,25 @@ class _Aisology3dHeroState extends State<Aisology3dHero>
             ),
           ),
           child: const Text(
-            'THE STUDY OF SUPERINTELLIGENCE',
+            'THE STUDY OF SUPER-INTELLIGENCE',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 9.5,
               fontWeight: FontWeight.w800,
               color: Color(0xFFD1FAE5),
-              letterSpacing: 1.5,
+              letterSpacing: 1.4,
             ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'aisology.win · Aishlee Technology',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
+            color: const Color(0xFF94A3B8).withValues(alpha: 0.9),
           ),
         ),
         if (widget.subtitleOverride != null && widget.subtitleOverride!.trim().isNotEmpty) ...[
@@ -324,19 +335,20 @@ List<_InfoLinkSpec> _buildSpecs() => const [
         externalUrl: 'https://aisology.win/testo',
       ),
       _InfoLinkSpec(
-        label: 'TN Solvers',
-        sub: '14 Real Solvers',
+        label: 'Admissions Hub',
+        sub: 'TNEA & NEET Cutoffs',
         icon: LucideIcons.compass,
         color: Color(0xFFF59E0B),
-        externalUrl: 'https://aisology.win/solvers',
+        internalRoute: '/admissions',
+        externalUrl: 'https://aisology.win/sia',
       ),
       _InfoLinkSpec(
-        label: 'Vyapar CRM',
-        sub: '0% Shop & Fleet',
-        icon: LucideIcons.store,
-        color: Color(0xFFF97316),
-        internalRoute: '/crm',
-        externalUrl: 'https://crm.aisology.win',
+        label: '365×8 Courses',
+        sub: 'LKG–12 & College',
+        icon: LucideIcons.bookOpen,
+        color: Color(0xFF0EA5E9),
+        internalRoute: '/tuto',
+        externalUrl: 'https://aisology.win',
       ),
       _InfoLinkSpec(
         label: 'WhatsApp AI',
@@ -502,9 +514,42 @@ void showAisologyInfoSheet(BuildContext context, {bool authenticated = true}) {
             const Aisology3dHero(compact: true),
             const SizedBox(height: 14),
             AisologyInfoLinksCard(authenticated: authenticated),
+            const SizedBox(height: 10),
+            const AisologyBrandFooter(),
           ],
         ),
       ),
     ),
   );
+}
+
+class AisologyBrandFooter extends StatelessWidget {
+  final bool showBorderTop;
+  const AisologyBrandFooter({super.key, this.showBorderTop = true});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFF060A14),
+        border: showBorderTop
+            ? const Border(top: BorderSide(color: Color(0xFF1E293B), width: 0.7))
+            : null,
+      ),
+      child: const Text(
+        'AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology',
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 9.5,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF94A3B8),
+          letterSpacing: 0.25,
+        ),
+      ),
+    );
+  }
 }

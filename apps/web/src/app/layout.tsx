@@ -21,16 +21,32 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://aisology.win"),
+  applicationName: "AISOLOGY",
+  authors: [{ name: "Aishlee Technology", url: "https://aisology.win" }],
+  creator: "Aishlee Technology",
+  publisher: "Aishlee Technology",
+  category: "education",
+  alternates: {
+    canonical: "https://aisology.win",
+    languages: {
+      "en-IN": "https://aisology.win",
+      "ta-IN": "https://aisology.win",
+    },
+  },
   title: {
-    default: "AISOLOGY — The Study of Superintelligence",
-    template: "%s — AISOLOGY",
+    default: "AISOLOGY — The Study of Super-Intelligence | aisology.win · Aishlee Technology",
+    template: "%s | AISOLOGY — The Study of Super-Intelligence · aisology.win",
   },
   description:
-    "AISOLOGY (aisology.win) — The Study of Superintelligence. A formal, scholarly AI educational platform offering structured 300×8 daily lessons, timed CBT mock exams (Samacheer Class 1–12, TNPSC Group 1–4, NEET & JEE), multimodal AI doubt solving, subject mastery analytics, and a revision vault.",
+    "AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win). LKG–12 coaching, 365×8 lessons, NEET/JEE/TNPSC mock exams, bilingual AI tutor & college admissions (Ages 3–25).",
   keywords: [
     "AISOLOGY",
     "aisology.win",
-    "The Study of Superintelligence",
+    "The Study of Super-Intelligence",
+    "Aishlee Technology",
+    "Smart Learning, Coaching & Admissions",
+    "Ages 3–25 Education Consultancy",
+    "TNEA NEET College Admissions",
     "educational platform",
     "AI study platform",
     "300x8 structured lessons",
@@ -52,17 +68,28 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
+    locale: "en_IN",
+    alternateLocale: ["ta_IN"],
     url: "https://aisology.win",
-    siteName: "AISOLOGY — The Study of Superintelligence",
-    title: "AISOLOGY — The Study of Superintelligence",
+    siteName: "AISOLOGY — The Study of Super-Intelligence",
+    title: "AISOLOGY — The Study of Super-Intelligence | aisology.win · Aishlee Technology",
     description:
-      "A formal, scholarly AI educational platform for 300×8 structured study, timed CBT mock exams, bilingual AI doubt solving, and subject mastery.",
+      "AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win). LKG–12 coaching, 365×8 daily plans, NEET/JEE/TNPSC mocks, bilingual AI tutor & admissions.",
+    images: [
+      {
+        url: "https://cdn.aisology.win/logo.png",
+        width: 512,
+        height: 512,
+        alt: "AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "AISOLOGY — The Study of Superintelligence",
+    title: "AISOLOGY — The Study of Super-Intelligence | aisology.win",
     description:
-      "A scholarly AI educational platform for structured daily lessons, timed CBT mock exams, and subject mastery.",
+      "AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win) for Ages 3–25 learning, exams & college admissions.",
+    images: ["https://cdn.aisology.win/logo.png"],
   },
   icons: {
     icon: [{ url: "https://cdn.aisology.win/logo.png" }],
@@ -127,6 +154,41 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "Organization",
+                  "@id": "https://aisology.win/#company",
+                  name: "Aishlee Technology",
+                  url: "https://aisology.win",
+                  email: "support@aisology.win",
+                },
+                {
+                  "@type": "EducationalOrganization",
+                  "@id": "https://aisology.win/#organization",
+                  name: "AISOLOGY",
+                  alternateName: "AISOLOGY — The Study of Super-Intelligence",
+                  url: "https://aisology.win",
+                  logo: "https://cdn.aisology.win/logo.png",
+                  slogan: "The Study of Super-Intelligence",
+                  parentOrganization: { "@id": "https://aisology.win/#company" },
+                  email: "support@aisology.win",
+                },
+                {
+                  "@type": "WebSite",
+                  "@id": "https://aisology.win/#website",
+                  name: "AISOLOGY — The Study of Super-Intelligence",
+                  url: "https://aisology.win",
+                  publisher: { "@id": "https://aisology.win/#company" },
+                },
+              ],
+            }),
+          }}
+        />
         <Script
           id="theme-boot"
           strategy="beforeInteractive"

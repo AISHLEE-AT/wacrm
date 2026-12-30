@@ -21,12 +21,12 @@ export default function TestOPage() {
             className="flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white transition px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            SuprO Home
+            AISOLOGY Home
           </Link>
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
             <h1 className="text-sm font-bold tracking-tight text-white">
-              TestO <span className="text-xs font-normal text-emerald-400 ml-1">Daily Habit & Skill Hub</span>
+              AISOLOGY TestO <span className="text-xs font-normal text-emerald-400 ml-1">The Study of Super-Intelligence · aisology.win · Aishlee Technology</span>
             </h1>
           </div>
         </div>

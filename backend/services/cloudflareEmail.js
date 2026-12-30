@@ -17,7 +17,7 @@ async function sendTransactionalEmail({
   html,
   text,
   fromAddress = OFFICIAL_EMAILS.noreply,
-  fromName = 'SuprO by Aisology',
+  fromName = 'AISOLOGY · Aishlee Technology',
   replyTo = OFFICIAL_EMAILS.support,
 }) {
   const accountId = process.env.CF_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID;

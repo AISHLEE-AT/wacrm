@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/aisology_3d_brand.dart';
 import '../../../core/env.dart';
 import '../../../core/mode_switch_helper.dart';
 import '../../../core/role_config.dart';
@@ -500,6 +501,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF060A14),
+      bottomNavigationBar: const AisologyBrandFooter(),
       body: SafeArea(
         child: Column(
           children: [

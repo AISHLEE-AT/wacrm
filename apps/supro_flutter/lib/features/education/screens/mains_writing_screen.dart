@@ -148,8 +148,8 @@ class _MainsWritingScreenState extends State<MainsWritingScreen> {
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Mains & Writing Lab', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
-            Text('Handwritten Sheet Copy & Rubric Grading', style: TextStyle(color: Color(0xFF10B981), fontSize: 11)),
+            Text('AISOLOGY Mains & Writing Lab', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+            Text('The Study of Super-Intelligence · Rubric Grading', style: TextStyle(color: Color(0xFF10B981), fontSize: 10.5)),
           ],
         ),
       ),

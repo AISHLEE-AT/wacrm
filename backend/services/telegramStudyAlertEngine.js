@@ -56,7 +56,7 @@ function buildHourlyAlertPayload(schedule, slotNum = 1) {
       [
         {
           text: `🚀 Open Day ${dayNum} Plan`,
-          web_app: { url: 'https://aisology.win/#eduLessons' },
+          web_app: { url: 'https://aisology.win/?tg_mini=1#eduLessons' },
         },
         {
           text: '🔕 Pause Today',
@@ -102,7 +102,7 @@ function buildDailyCatchupPayload(schedule) {
       [
         {
           text: `🚀 Open AISOLOGY Planner`,
-          web_app: { url: 'https://aisology.win/#eduLessons' },
+          web_app: { url: 'https://aisology.win/?tg_mini=1#eduLessons' },
         },
         {
           text: '🔕 Pause Today',

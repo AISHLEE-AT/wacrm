@@ -1,6 +1,7 @@
 export const BRAND = {
   appName: 'AISOLOGY',
-  tagline: 'The Study of Superintelligence · World Intelligence Network (W.I.N.)',
+  companyName: 'Aishlee Technology',
+  tagline: 'The Study of Super-Intelligence',
   domain: 'aisology.win',
   webUrl: 'https://aisology.win',
   crmUrl: 'https://crm.aisology.win',

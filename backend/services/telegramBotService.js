@@ -138,11 +138,11 @@ function buildStudentMiniAppKeyboard(webAppUrl) {
   return {
     inline_keyboard: [
       [
-        { text: '🎓 Open SuprO Study App (300×8)', web_app: { url: `${webAppUrl}/teacho?tg_mini=1` } },
+        { text: '🚀 Open AISOLOGY Fullscreen App', web_app: { url: `${webAppUrl}/?tg_mini=1` } },
       ],
       [
-        { text: '📝 Take TestO Exam', web_app: { url: `${webAppUrl}/testo?tg_mini=1` } },
-        { text: '🤖 Ask SIA AI', web_app: { url: `${webAppUrl}/sia?tg_mini=1` } },
+        { text: '📝 Take TestO Exam', web_app: { url: `${webAppUrl}/testo/?tg_mini=1` } },
+        { text: '🤖 Ask SIA AI', web_app: { url: `${webAppUrl}/sia/?tg_mini=1` } },
       ],
       [
         { text: '⚡ Daily Quiz Poll', callback_data: 'tg_quiz' },
@@ -150,6 +150,18 @@ function buildStudentMiniAppKeyboard(webAppUrl) {
       ],
     ],
   };
+}
+
+async function syncTelegramMenuButton(customWebAppUrl) {
+  const { webAppUrl } = getTelegramConfig();
+  const baseUrl = (customWebAppUrl || webAppUrl || 'https://aisology.win').replace(/\/+$/, '');
+  return callTelegramApi('setChatMenuButton', {
+    menu_button: {
+      type: 'web_app',
+      text: 'AISOLOGY App',
+      web_app: { url: `${baseUrl}/?tg_mini=1` },
+    },
+  });
 }
 
 async function findLinkedPhoneByTelegramChatId(chatId) {
@@ -383,8 +395,8 @@ async function handleTelegramUpdate(update) {
     }
     const existing = await findLinkedPhoneByTelegramChatId(chatId);
     const intro =
-      `🎓 *வணக்கம் ${firstName || 'Learner'}! Welcome to AISOLOGY Free Study & Alert Bot!*\n` +
-      `_The Study of Superintelligence · 365×8 Complete Academic OS_\n\n` +
+      `🎓 *வணக்கம் ${firstName || 'Learner'}! Welcome to AISOLOGY (aisology.win)!*\n` +
+      `_The Study of Super-Intelligence · by Aishlee Technology_\n\n` +
       `✅ *100% Free Unlimited Quizzes, LKG–12, College, Sports, NEET, JEE, IAS, IFS, TNPSC, MBA & Banking Alerts.*\n` +
       (existing?.phone
         ? `🔗 Linked Mobile: *+91 ${existing.phone}*\n\n`
@@ -536,7 +548,7 @@ async function tryDeliverFreeTelegramAlert(rawPhone, title, body) {
   const msgText = `🔔 *${title || 'SuprO Update'}*\n\n${body || ''}`;
   const out = await sendTelegramMessage(chatId, msgText, {
     reply_markup: {
-      inline_keyboard: [[{ text: '🚀 Open SuprO Web App', web_app: { url: `${webAppUrl}/dashboard?tg_mini=1` } }]],
+      inline_keyboard: [[{ text: '🚀 Open AISOLOGY Fullscreen App', web_app: { url: `${webAppUrl}/?tg_mini=1` } }]],
     },
   });
 
@@ -554,6 +566,7 @@ module.exports = {
   callTelegramApi,
   sendTelegramMessage,
   sendTelegramQuizPoll,
+  syncTelegramMenuButton,
   handleTelegramUpdate,
   tryDeliverFreeTelegramAlert,
   linkTelegramUser,

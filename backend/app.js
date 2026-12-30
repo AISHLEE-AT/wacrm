@@ -90,10 +90,10 @@ app.use(['/api/ai', '/api/ai/generate', '/api/solve', '/api/sia/chat'], guestAiL
 app.get('/', (req, res) => {
   res.status(200).send(`
     <html>
-      <head><title>AISOLOGY — Education, Coaching & Admissions API</title></head>
+      <head><title>AISOLOGY — The Study of Super-Intelligence | aisology.win · Aishlee Technology</title></head>
       <body style="font-family: Arial, sans-serif; text-align: center; margin-top: 50px;">
-        <h1>🎓 AISOLOGY — Education, Coaching &amp; College Admissions Backend is Live!</h1>
-        <p>Official Cloud API Gateway (<code>api.aisology.win</code>) for Ages 3–25 Learning, TutO 300×8, Mock Tests &amp; Admissions Desk.</p>
+        <h1>🎓 AISOLOGY — The Study of Super-Intelligence</h1>
+        <p>By <strong>Aishlee Technology</strong> · Official Cloud API Gateway (<code>api.aisology.win</code> / <code>aisology.win</code>) for Ages 3–25 Learning, Coaching &amp; Admissions.</p>
         <p>Status: <span style="color: green; font-weight: bold;">Online &amp; Healthy</span> • <a href="https://aisology.win">aisology.win</a></p>
       </body>
     </html>
@@ -104,7 +104,9 @@ app.get('/', (req, res) => {
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'UP',
-    brand: 'SuprO by Aisology',
+    brand: 'AISOLOGY',
+    company: 'Aishlee Technology',
+    tagline: 'The Study of Super-Intelligence',
     domain: 'aisology.win',
     contact: {
       hello: OFFICIAL_EMAILS.hello,
@@ -115,7 +117,7 @@ app.get('/api/health', (req, res) => {
       grievance: OFFICIAL_EMAILS.grievance,
       security: OFFICIAL_EMAILS.security,
     },
-    message: 'SuprO by Aisology CRM Backend is running!',
+    message: 'AISOLOGY — The Study of Super-Intelligence API (Aishlee Technology) is running!',
     node_version: process.version,
     timestamp: new Date().toISOString()
   });
@@ -124,11 +126,13 @@ app.get('/api/health', (req, res) => {
 // Public Official Contact & App Directory
 app.get('/api/config/official', (req, res) => {
   res.status(200).json({
-    brand: 'SuprO by Aisology',
+    brand: 'AISOLOGY',
+    company: 'Aishlee Technology',
+    tagline: 'The Study of Super-Intelligence',
     domain: 'aisology.win',
     urls: {
       web: 'https://aisology.win',
-      crm: 'https://crm.aisology.win',
+      download: 'https://aisology.win/download',
       api: 'https://api.aisology.win',
       cdn: 'https://cdn.aisology.win',
       r2: 'https://r2.aisology.win',

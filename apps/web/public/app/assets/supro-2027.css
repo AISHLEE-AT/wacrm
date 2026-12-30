@@ -583,3 +583,27 @@ html[data-theme="light"] .btn-blue { color: #fff; }
   .nav-links { order: 3; width: 100%; padding-top: 6px; border-top: 1px solid var(--line); justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; }
   .nav-link { white-space: nowrap; }
 }
+
+/* ── Telegram Mini App Fullscreen Edge-to-Edge Viewport (Desktop & Mobile) ─── */
+html.is-tg-mini,
+html.is-tg-mini body {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+html.is-tg-mini .shell {
+  max-width: 100% !important;
+  width: 100% !important;
+  min-height: 100dvh;
+  margin: 0;
+  padding: calc(8px + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)) 12px calc(18px + var(--tg-safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+}
+html.is-tg-mini #appView,
+html.is-tg-mini #appView > .studio-shell {
+  max-width: 100% !important;
+  width: 100% !important;
+  flex: 1;
+}

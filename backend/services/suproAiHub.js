@@ -443,7 +443,7 @@ async function handleWhatsAppAssistant({
             ? '🎓 *Student Coaching Selected!*\n'
             : '';
     const promptMsg =
-      `👋 *வணக்கம்${contactName && !contactName.startsWith('WhatsApp User') ? ' ' + contactName : ''}! Welcome to SuprO by Aisology*\n` +
+      `👋 *வணக்கம்${contactName && !contactName.startsWith('WhatsApp User') ? ' ' + contactName : ''}! Welcome to AISOLOGY*\n` +
       roleHint +
       `📱 Cell & WA: *${clean10}*\n` +
       `🌐 *Web App:* https://aisology.win/  |  📱 *Android APK:* https://r2.aisology.win/supro-app.apk\n\n` +
@@ -704,7 +704,8 @@ async function handleWhatsAppAssistant({
     const webAppUrl = (process.env.SUPRO_WEB_APP_URL || 'https://aisology.win').replace(/\/+$/, '');
     const tgBot = (process.env.TELEGRAM_BOT_USERNAME || 'Aishleetech_bot').replace(/^@/, '');
     const welcomeInvite =
-      `🌟 *வணக்கம்${contactName && !contactName.startsWith('WhatsApp User') ? ' ' + contactName : ''}! Welcome to SuprO by Aisology (aisology.win)*\n\n` +
+      `🌟 *வணக்கம்${contactName && !contactName.startsWith('WhatsApp User') ? ' ' + contactName : ''}! Welcome to AISOLOGY (aisology.win)*\n` +
+      `_The Study of Super-Intelligence · by Aishlee Technology_\n\n` +
       `🚀 *Open Web App (Zero Install):*\n👉 ${webAppUrl}/\n` +
       `📱 *Download Android App (Flutter APK):*\n👉 https://r2.aisology.win/supro-app.apk\n` +
       `🎓 *First-Time Student ₹0 Bot (Telegram):*\n👉 https://t.me/${tgBot}\n\n` +
@@ -1716,17 +1717,17 @@ async function handleWhatsAppAssistant({
     const tgBot = (process.env.TELEGRAM_BOT_USERNAME || 'Aishleetech_bot').replace(/^@/, '');
     const webAppUrl = (process.env.SUPRO_WEB_APP_URL || 'https://aisology.win').replace(/\/+$/, '');
     const msg =
-      `🌐 *SuprO by Aisology — Web App & Android Flutter APK*\n\n` +
+      `🌐 *AISOLOGY (Ages 3–25) — Web App & Android APK*\n\n` +
       `🚀 *Web App (PWA):* ${webAppUrl}/\n` +
       `📱 *Android APK (v3.3.5):* https://r2.aisology.win/supro-app.apk\n` +
       `📥 *Download Page:* ${webAppUrl}/download\n` +
-      `🎓 *Telegram First-Time / Student Bot:* https://t.me/${tgBot}\n` +
+      `🎓 *Telegram Study & Admissions Bot:* https://t.me/${tgBot}\n` +
       `📝 *TestO 300×8 Exam Portal:* ${webAppUrl}/testo\n\n` +
       `💡 Tap below to open aisology.win directly, then click Login via WhatsApp for instant auto-unlock!`;
     await sendCtaUrlButton(from_number, msg, {
-      displayText: '🌐 Open Web App ↗',
+      displayText: '🌐 Open AISOLOGY Web ↗',
       url: `${webAppUrl}/`,
-      headerText: 'SuprO Web & Android App',
+      headerText: 'AISOLOGY Web & Android App',
       footerText: 'Or send LOGIN anytime for OTP & Magic Link',
     });
     await logOutboundAgentMessage(conversationId, customerId, msg);

@@ -681,7 +681,8 @@ async function processInboundWebhookMessage(valueObj, msg) {
       });
       const otp = authSession.otp;
       const otpMsg =
-        `🔐 *Aisology (W.I.N.) 1-Tap Login Verified!*\n\n` +
+        `🔐 *AISOLOGY (aisology.win) 1-Tap Login Verified!*\n` +
+        `_The Study of Super-Intelligence · Aishlee Technology_\n\n` +
         `✅ *Return to your Aisology App or Browser* — it is now unlocked automatically!\n` +
         `🔢 *Backup 6-Digit OTP:* *${otp}*\n` +
         `🌐 *1-Tap Open Web App:*\n👉 ${authSession.magic_url}\n\n` +
@@ -758,12 +759,13 @@ async function processInboundWebhookMessage(valueObj, msg) {
       const webAppUrl = (process.env.SUPRO_WEB_APP_URL || 'https://aisology.win').replace(/\/+$/, '');
       const apkUrl = 'https://r2.aisology.win/supro-app.apk';
       const appReply =
-        `🌟 *Welcome to SuprO by Aisology (aisology.win)!*\n` +
+        `🌟 *Welcome to AISOLOGY (aisology.win)!*\n` +
+        `_The Study of Super-Intelligence · by Aishlee Technology_\n` +
         `வணக்கம்${waProfileName ? ' ' + waProfileName : ''}! Use the same WhatsApp login & 4-digit PIN across Mobile App & Web App:\n\n` +
-        `📱 *Download Android App (Flutter APK):*\n👉 ${apkUrl}\n` +
+        `📱 *Download Android App (APK):*\n👉 ${apkUrl}\n` +
         `🌐 *Web App & Instant Portal:*\n👉 ${webAppUrl}/\n` +
         `📥 *Download / Install Hub:*\n👉 ${webAppUrl}/download\n` +
-        `🎓 *Student 300×8 ₹0 Bot (Telegram Fallback):*\n👉 https://t.me/${tgBot}\n\n` +
+        `🎓 *Student 365×8 ₹0 Bot (Telegram):*\n👉 https://t.me/${tgBot}\n\n` +
         `👇 Tap *Get Login OTP* after opening the Web or Android App, or tap *Setup Profile* below:`;
 
       await sendInteractiveButtons(from_number, appReply, [

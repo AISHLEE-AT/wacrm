@@ -5,8 +5,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/testo", "/download", "/privacy", "/terms"],
-        disallow: ["/api/", "/rest/", "/admin/", "/dashboard/", "/wallet/", "/profile/"],
+        allow: ["/", "/testo", "/sia", "/tuto", "/admissions", "/download", "/privacy", "/terms"],
+        disallow: ["/api/", "/rest/", "/admin/", "/dashboard/", "/profile/"],
       },
     ],
     sitemap: "https://aisology.win/sitemap.xml",

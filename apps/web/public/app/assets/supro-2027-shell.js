@@ -1,5 +1,6 @@
 /* ============================================================================
- * SuprO by Aisology (aisology.win) — 2027 Shared Portal Shell & Guest Omnibox
+ * AISOLOGY — The Study of Super-Intelligence (aisology.win · Aishlee Technology)
+ * Shared Portal Shell & Service Worker Bootstrap
  * Shared across /, /solvers, /download, /privacy, /terms, /sia, /testo, /crm
  * ============================================================================ */
 (function () {
@@ -8,6 +9,98 @@
   // Ensure Obsidian Dark is the 2027 default unless user chose Daylight Paper ('light')
   const savedTheme = localStorage.getItem('supro_theme') || 'dark';
   document.documentElement.setAttribute('data-theme', savedTheme);
+
+  // ── Telegram Mini App Full-Screen Viewport & Zero-Friction Auto-Auth ──────
+  function isTelegramMiniContext() {
+    const q = window.location.search || '';
+    const h = window.location.hash || '';
+    return Boolean(
+      window.Telegram?.WebApp?.initData ||
+      q.includes('tg_mini=1') ||
+      h.includes('tgWebAppData') ||
+      h.includes('tgWebAppPlatform') ||
+      h.includes('tgWebAppVersion')
+    );
+  }
+
+  window.requestAisologyTgFullscreen = function () {
+    const tg = window.Telegram?.WebApp;
+    if (!tg) return;
+    try {
+      tg.ready?.();
+      tg.expand?.();
+      tg.setHeaderColor?.('#060A14');
+      tg.setBackgroundColor?.('#060A14');
+      tg.disableVerticalSwipes?.();
+      if (typeof tg.requestFullscreen === 'function' && !tg.isFullscreen) {
+        tg.requestFullscreen();
+      }
+    } catch (_) {}
+  };
+
+  function applyTelegramSdkSetup() {
+    const tg = window.Telegram?.WebApp;
+    if (!tg && !isTelegramMiniContext()) return;
+    document.documentElement.classList.add('is-tg-mini');
+    window.requestAisologyTgFullscreen();
+
+    if (tg) {
+      const syncFsUi = () => {
+        const btn = document.getElementById('btnTgFullscreen');
+        if (btn) btn.classList.toggle('hidden', Boolean(tg.isFullscreen));
+      };
+      syncFsUi();
+      tg.onEvent?.('fullscreenChanged', syncFsUi);
+      tg.onEvent?.('viewportChanged', () => {
+        try { if (!tg.isExpanded) tg.expand?.(); } catch (_) {}
+        syncFsUi();
+      });
+
+      // Fallback first-gesture fullscreen request if pre-gesture call is blocked by desktop/mobile WebView
+      const onFirstTap = () => {
+        if (typeof tg.requestFullscreen === 'function' && !tg.isFullscreen) {
+          try { tg.requestFullscreen(); } catch (_) {}
+        }
+        window.removeEventListener('pointerdown', onFirstTap, true);
+      };
+      window.addEventListener('pointerdown', onFirstTap, { capture: true, passive: true });
+
+      const initData = tg.initData || '';
+      if (initData && !localStorage.getItem('supro_jwt')) {
+        fetch(`${SUPRO_API}/api/auth/telegram/miniapp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ initData }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((payload) => {
+            if (payload?.authenticated && payload?.token) {
+              localStorage.setItem('supro_jwt', payload.token);
+              if (payload.user?.phone || payload.profile?.phone) {
+                localStorage.setItem('supro_phone', payload.user?.phone || payload.profile?.phone);
+              }
+              if (typeof window.applyAuthenticatedSession === 'function') {
+                window.applyAuthenticatedSession(payload, { skipPinLock: true });
+              }
+            }
+          })
+          .catch(() => {});
+      }
+    }
+  }
+
+  if (isTelegramMiniContext()) {
+    document.documentElement.classList.add('is-tg-mini');
+    if (window.Telegram?.WebApp) {
+      applyTelegramSdkSetup();
+    } else {
+      const tgScript = document.createElement('script');
+      tgScript.src = 'https://telegram.org/js/telegram-web-app.js';
+      tgScript.async = false;
+      tgScript.onload = applyTelegramSdkSetup;
+      document.head.appendChild(tgScript);
+    }
+  }
 
   let portalLang = localStorage.getItem('supro_lang') || 'en';
   let guestPollTimer = null;
@@ -1171,8 +1264,8 @@
   // ── Education Pillar Data ────────────────────────────────────────────────────
   const PILLAR_DATA = {
     student: {
-      badge: 'AISOLOGY · AGES 3–25 EDUCATION',
-      title: 'The Study of Superintelligence: LKG–12, College, Exams & Admissions',
+      badge: 'AISOLOGY · THE STUDY OF SUPER-INTELLIGENCE',
+      title: 'The Study of Super-Intelligence · aisology.win · Aishlee Technology',
       desc: 'Structured 300×8 daily study plans, timed CBT mocks, photo/voice AI doubt solving, and TNEA/NEET college admissions counseling in English and Tamil.',
       bullets: ['Timed NEET, JEE, TNPSC G1–G4 & 10th/12th Board CBT Mocks (+4/-1)', 'Ages 3–25 Curriculum: LKG–Class 12, College UG/Engg & Skills', 'College Admissions Cutoff Evaluator + Scholarship Alerts'],
       primaryText: 'Launch TestO 300×8 Arena',
@@ -1386,6 +1479,9 @@
   document.addEventListener('DOMContentLoaded', () => {
     window.updateThemeButtons();
     applyPortalLanguageCopy();
+    if (isTelegramMiniContext()) {
+      setTimeout(() => applyTelegramSdkSetup(), 50);
+    }
     if (!localStorage.getItem('supro_edu_revamp_v1')) {
       localStorage.setItem('supro_guest_pillar', 'student');
       localStorage.setItem('supro_edu_revamp_v1', '1');

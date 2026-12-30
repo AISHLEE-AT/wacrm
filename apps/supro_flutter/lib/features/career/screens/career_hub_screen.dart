@@ -132,12 +132,12 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Admissions & Career Desk',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+              'AISOLOGY Admissions & Career',
+              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold, color: Colors.white),
             ),
             Text(
-              'TNEA, NEET, Scholarships & Youth Opportunities',
-              style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+              'The Study of Super-Intelligence · TNEA, NEET & Cutoffs',
+              style: TextStyle(fontSize: 10.5, color: Color(0xFF34D399)),
             ),
           ],
         ),

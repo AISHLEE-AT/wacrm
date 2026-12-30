@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../../../core/aisology_3d_brand.dart';
 
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
@@ -123,6 +124,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0F1E),
+      bottomNavigationBar: const AisologyBrandFooter(),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -150,7 +152,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'SuprO needs these permissions to provide you with the best experience across all modules.',
+                      'AISOLOGY needs these permissions to deliver AI photo doubt solving, voice tutor, and local admissions alerts.',
                       style: TextStyle(
                         fontSize: 16,
                         color: Color(0xFF94A3B8),

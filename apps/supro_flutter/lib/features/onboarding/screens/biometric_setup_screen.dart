@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/aisology_3d_brand.dart';
 
 class BiometricSetupScreen extends StatefulWidget {
   const BiometricSetupScreen({super.key});
@@ -74,6 +75,7 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0F1E),
+      bottomNavigationBar: const AisologyBrandFooter(),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24.0),

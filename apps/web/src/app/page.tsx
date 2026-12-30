@@ -15,8 +15,59 @@ import {
 } from 'lucide-react';
 
 export default function AisologyLandingPage() {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': 'https://aisology.win/#company',
+        name: 'Aishlee Technology',
+        url: 'https://aisology.win',
+        email: 'support@aisology.win',
+      },
+      {
+        '@type': 'EducationalOrganization',
+        '@id': 'https://aisology.win/#organization',
+        name: 'AISOLOGY',
+        alternateName: 'AISOLOGY — The Study of Super-Intelligence',
+        url: 'https://aisology.win',
+        logo: 'https://cdn.aisology.win/logo.png',
+        slogan: 'The Study of Super-Intelligence',
+        parentOrganization: { '@id': 'https://aisology.win/#company' },
+        description:
+          'AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win). Education, coaching, teaching, and college admissions consultancy serving learners aged 3 to 25.',
+        email: 'support@aisology.win',
+        areaServed: { '@type': 'Country', name: 'India' },
+        availableLanguage: ['English', 'Tamil'],
+      },
+      {
+        '@type': 'WebSite',
+        '@id': 'https://aisology.win/#website',
+        name: 'AISOLOGY — The Study of Super-Intelligence',
+        url: 'https://aisology.win',
+        description: 'AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology',
+        publisher: { '@id': 'https://aisology.win/#company' },
+        inLanguage: ['en-IN', 'ta-IN'],
+      },
+      {
+        '@type': 'MobileApplication',
+        name: 'AISOLOGY — The Study of Super-Intelligence',
+        operatingSystem: 'Android 8.0+',
+        applicationCategory: 'EducationalApplication',
+        downloadUrl: 'https://r2.aisology.win/supro-app.apk',
+        softwareVersion: '3.3.5',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+        publisher: { '@id': 'https://aisology.win/#company' },
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-[#060A14] text-slate-100 flex flex-col selection:bg-emerald-600 selection:text-white">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <header className="sticky top-0 z-50 bg-[#060A14]/90 backdrop-blur-md border-b border-slate-800">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -30,7 +81,7 @@ export default function AisologyLandingPage() {
                   Ages 3–25
                 </span>
               </div>
-              <p className="text-[10px] text-slate-400">Learning · Coaching · Admissions Consultancy</p>
+              <p className="text-[10px] text-slate-400">The Study of Super-Intelligence · aisology.win · Aishlee Technology</p>
             </div>
           </div>
 
@@ -56,7 +107,7 @@ export default function AisologyLandingPage() {
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-12 flex flex-col justify-center gap-10">
         <section className="max-w-3xl space-y-5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
-            <span>The Study of Superintelligence · LKG to Age 25</span>
+            <span>The Study of Super-Intelligence · Aishlee Technology (aisology.win)</span>
           </div>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
             One fast, lightweight workspace for every student &amp; parent.
@@ -110,7 +161,7 @@ export default function AisologyLandingPage() {
         <div className="max-w-6xl mx-auto flex flex-wrap justify-between gap-2">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            © 2027 AISOLOGY (aisology.win) · Ages 3–25 Education &amp; Admissions
+            © 2027 AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology
           </span>
           <div className="flex gap-4">
             <Link href="/privacy" className="hover:text-white">Privacy</Link>

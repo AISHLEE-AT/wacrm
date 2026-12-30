@@ -6,6 +6,7 @@ const {
   callTelegramApi,
   sendTelegramMessage,
   sendTelegramQuizPoll,
+  syncTelegramMenuButton,
   handleTelegramUpdate,
 } = require('../services/telegramBotService');
 const { fetchTargetedQuizQuestion } = require('../services/autoBotEngine');
@@ -17,7 +18,7 @@ router.get('/status', async (_req, res) => {
     configured: Boolean(cfg.token),
     bot_username: cfg.botUsername,
     bot_link: `https://t.me/${cfg.botUsername}`,
-    mini_app_url: `${cfg.webAppUrl}/teacho?tg_mini=1`,
+    mini_app_url: `${cfg.webAppUrl}/?tg_mini=1`,
     webhook_endpoint: '/api/telegram/webhook',
   });
 });
@@ -37,7 +38,8 @@ router.post('/set-webhook', authenticateToken, async (req, res) => {
     ...(secretToken ? { secret_token: secretToken } : {}),
     allowed_updates: ['message', 'callback_query'],
   });
-  return res.json({ success: Boolean(out?.ok), webhook_url: webhookUrl, telegram_response: out });
+  const menuOut = await syncTelegramMenuButton(cfg.webAppUrl).catch(() => null);
+  return res.json({ success: Boolean(out?.ok), webhook_url: webhookUrl, telegram_response: out, menu_response: menuOut });
 });
 
 // 3. Telegram Webhook Receiver (Instant <5ms ACK, async processing)

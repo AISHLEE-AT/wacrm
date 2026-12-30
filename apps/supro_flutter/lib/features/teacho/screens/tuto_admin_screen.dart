@@ -302,7 +302,7 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
               ],
             ),
             const SizedBox(height: 2),
-            const Text('Curriculum & Teacher Hub', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+            const Text('AISOLOGY Curriculum & Teacher Hub · The Study of Super-Intelligence', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
           ],
         ),
       ),

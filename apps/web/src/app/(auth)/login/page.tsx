@@ -30,9 +30,9 @@ const CATEGORIES = [
 const EDU_ALLOWED_PREFIXES = ['/dashboard', '/tuto', '/admissions', '/sia', '/ai-assistant', '/profile', '/admin'];
 function sanitizeEduRoute(route?: string | null): string {
   const r = String(route || '').trim();
-  if (!r || r === '/teacho') return '/tuto';
+  if (!r || r === '/teacho') return '/dashboard';
   if (EDU_ALLOWED_PREFIXES.some((p) => r === p || r.startsWith(`${p}/`))) return r;
-  return '/tuto';
+  return '/dashboard';
 }
 
 function LoginPageInner() {
@@ -55,7 +55,7 @@ function LoginPageInner() {
   const [isWhatsAppActive, setIsWhatsAppActive] = useState<boolean>(false);
   const [whatsAppHoursRemaining, setWhatsAppHoursRemaining] = useState<number>(0);
   const [pendingSession, setPendingSession] = useState<any>(null);
-  const [pendingRedirect, setPendingRedirect] = useState<string>('/tuto');
+  const [pendingRedirect, setPendingRedirect] = useState<string>('/dashboard');
   const [is23hSyncRequired, setIs23hSyncRequired] = useState(false);
 
   // Daily Deepam Video Player states
@@ -94,9 +94,9 @@ function LoginPageInner() {
         }
 
         if (isAdmin) {
-          router.replace('/admin/tuto');
+          router.replace('/dashboard');
         } else {
-          router.replace(sanitizeEduRoute(profileData?.default_module));
+          router.replace('/dashboard');
         }
       }
     });
@@ -393,7 +393,7 @@ function LoginPageInner() {
               <div className="relative">
                 <div className="absolute inset-0 rounded-2xl bg-emerald-400/20 blur-xl scale-110" />
                 <div className="relative w-20 h-20 rounded-2xl bg-[#0a0f1e] flex items-center justify-center shadow-[0_0_30px_rgba(52,211,153,0.4),0_0_60px_rgba(52,211,153,0.15)] border-2 border-emerald-500/40 overflow-hidden">
-                  <img src="/supro-logo-ai.jpg" alt="SuprO Deepam Logo" className="w-full h-full object-cover" />
+                  <img src="/logo.png" alt="AISOLOGY Logo" className="w-full h-full object-cover" />
                 </div>
                 {/* Golden shimmer dot */}
                 <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 shadow-[0_0_8px_rgba(251,191,36,0.8)] flex items-center justify-center">
@@ -403,10 +403,13 @@ function LoginPageInner() {
 
               <div>
                 <h1 className="text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-green-300 to-amber-300 drop-shadow-[0_0_20px_rgba(52,211,153,0.5)] leading-tight">
-                  SuprO
+                  AISOLOGY
                 </h1>
-                <p className="text-amber-400/90 text-[10px] font-bold tracking-[0.22em] uppercase mt-0.5">
-                  ✦ by Aisology • aisology.win ✦
+                <p className="text-emerald-300/95 text-[11px] font-bold tracking-wider mt-1">
+                  The Study of Super-Intelligence
+                </p>
+                <p className="text-amber-400/90 text-[10px] font-bold tracking-[0.18em] uppercase mt-0.5">
+                  ✦ aisology.win · Aishlee Technology ✦
                 </p>
               </div>
             </div>
@@ -699,8 +702,8 @@ function LoginPageInner() {
               />
             ) : (
               <div className="pt-4 border-t border-emerald-500/10 text-center">
-                <p className="text-amber-400 font-bold text-[10px] tracking-widest uppercase">✦ SUPRO BY AISOLOGY • AISOLOGY.WIN ✦</p>
-                <p className="text-gray-500 text-xs mt-0.5">Authentication verified by SuprO • Aisology</p>
+                <p className="text-emerald-400 font-bold text-[10.5px] tracking-wider uppercase">AISOLOGY · The Study of Super-Intelligence</p>
+                <p className="text-gray-400 text-[11px] mt-0.5">aisology.win · Aishlee Technology</p>
                 <p className="text-gray-600 text-xs mt-1">வாழ்க • வளர்க • வெல்க 🌿</p>
               </div>
             )}

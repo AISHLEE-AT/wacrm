@@ -1,8 +1,8 @@
 import React from 'react';
 
 export const metadata = {
-  title: 'Terms of Service | SuprO by Aisology',
-  description: 'Terms of Service for the SuprO by Aisology application (aisology.win).',
+  title: 'Terms of Service | AISOLOGY — The Study of Super-Intelligence',
+  description: 'Terms of Service for AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win).',
 };
 
 export default function TermsOfServicePage() {
@@ -10,6 +10,9 @@ export default function TermsOfServicePage() {
     <div className="min-h-screen bg-background text-foreground py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto space-y-8">
         <div className="text-center">
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-500 mb-2">
+            AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology
+          </p>
           <h1 className="text-4xl font-extrabold tracking-tight">Terms of Service</h1>
           <p className="mt-4 text-lg text-muted-foreground">
             Effective Date: {new Date().toLocaleDateString()}
@@ -18,8 +21,8 @@ export default function TermsOfServicePage() {
 
         <div className="prose prose-sm sm:prose lg:prose-lg xl:prose-xl dark:prose-invert mx-auto">
           <p>
-            Welcome to SuprO by Aisology (accessible at <a href="https://aisology.win" className="text-primary hover:underline">https://aisology.win</a>). 
-            By accessing or using our application, you agree to be bound by these Terms of Service.
+            Welcome to AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (accessible at <a href="https://aisology.win" className="text-primary hover:underline">https://aisology.win</a>). 
+            By accessing or using our educational web or mobile application, you agree to be bound by these Terms of Service.
           </p>
 
           <h2 className="text-2xl font-bold mt-8 mb-4">1. Acceptance of Terms</h2>
@@ -29,7 +32,7 @@ export default function TermsOfServicePage() {
 
           <h2 className="text-2xl font-bold mt-8 mb-4">2. Description of Service</h2>
           <p>
-            SuprO by Aisology provides tools for managing WhatsApp communications via the WhatsApp Business API, including shared inbox, contact management, sales pipelines, and automations. We reserve the right to modify or discontinue any part of the service at our discretion.
+            AISOLOGY provides smart learning, coaching, timed CBT mock exams, bilingual AI doubt solving, and college admissions counseling tools for learners aged 3 to 25 across Web and Android. We reserve the right to modify or discontinue any part of the service at our discretion.
           </p>
 
           <h2 className="text-2xl font-bold mt-8 mb-4">3. User Responsibilities</h2>
@@ -48,7 +51,7 @@ export default function TermsOfServicePage() {
 
           <h2 className="text-2xl font-bold mt-8 mb-4">5. Limitation of Liability</h2>
           <p>
-            In no event shall SuprO by Aisology or its creators be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly, or any loss of data, use, goodwill, or other intangible losses resulting from your access to or use of our application.
+            In no event shall Aishlee Technology or AISOLOGY be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly, or any loss of data, use, goodwill, or other intangible losses resulting from your access to or use of our application.
           </p>
 
           <h2 className="text-2xl font-bold mt-8 mb-4">6. Changes to Terms</h2>

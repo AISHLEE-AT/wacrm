@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'aisology_3d_brand.dart';
 import 'env.dart';
 import 'session_lock.dart';
 import 'sync_service.dart';
@@ -63,29 +64,10 @@ class _StartupScreenState extends State<StartupScreen> {
           if (mounted) { context.go('/lock'); return; }
         }
 
-        // Admin → education admin screen
-        final role = data['role'] ?? '';
-        if (role == 'admin' || data['category'] == 'Admin') {
-          if (mounted) { context.go('/admin'); return; }
-        }
-
-        // Check default module from profile (normalized to Education modules)
-        final defaultModule = data['default_module'];
-        if (defaultModule != null && defaultModule.toString().isNotEmpty) {
-          String route = defaultModule.toString();
-          if (route == '/tuto') route = '/teacho';
-          if (route == '/career') route = '/admissions';
-          const eduRoutes = ['/home', '/dashboard', '/teacho', '/testo', '/admissions', '/sia', '/edu', '/profile', '/admin', '/tuto_admin'];
-          final isEdu = eduRoutes.any((p) => route == p || route.startsWith('$p/'));
-          if (mounted) { context.go(isEdu ? route : '/home'); return; }
-        }
-
-        // Route by educational category
-        final category = (data['category'] ?? 'Student').toString().toLowerCase();
-        if (category.contains('counselor') || category.contains('admission')) {
-          if (mounted) { context.go('/admissions'); return; }
-        } else if (category.contains('student') || category.contains('learner') || category.contains('teacher') || category.contains('educator')) {
-          if (mounted) { context.go('/teacho'); return; }
+        // Unified post-login Dashboard (/home): Logo + Name + Profile Photo/Name/Edit + Bottom Brand Sections
+        if (mounted) {
+          context.go('/home');
+          return;
         }
       }
     } catch (e) {
@@ -109,11 +91,21 @@ class _StartupScreenState extends State<StartupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFF0a0f1e),
-      body: Center(
-        child: CircularProgressIndicator(color: Color(0xFF10b981)),
+    return Scaffold(
+      backgroundColor: const Color(0xFF060A14),
+      body: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: const [
+              Aisology3dHero(),
+              SizedBox(height: 28),
+              CircularProgressIndicator(color: Color(0xFF10B981)),
+            ],
+          ),
+        ),
       ),
+      bottomNavigationBar: const AisologyBrandFooter(),
     );
   }
 }

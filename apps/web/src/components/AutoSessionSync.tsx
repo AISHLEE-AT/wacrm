@@ -88,6 +88,7 @@ export function AutoSessionSync() {
     const isTgMini =
       urlParams.get("tg_mini") === "1" ||
       window.location.hash.includes("tgWebAppData") ||
+      window.location.hash.includes("tgWebAppPlatform") ||
       Boolean((window as any).Telegram?.WebApp?.initData);
 
     // 1. 1-Tap WhatsApp Magic Login (?token=supro_magic_...)
@@ -108,14 +109,21 @@ export function AutoSessionSync() {
       return;
     }
 
-    // 2. Telegram Mini App Zero-Friction Auto-Login (₹0 Meta Cost)
+    // 2. Telegram Mini App Zero-Friction Auto-Login & Fullscreen (Desktop + Mobile)
     if (isTgMini) {
+      document.documentElement.classList.add("is-tg-mini");
       const authenticateTelegramWebApp = () => {
         const tg = (window as any).Telegram?.WebApp;
         if (!tg) return;
         try {
           tg.ready();
           tg.expand();
+          if (typeof tg.requestFullscreen === "function" && !tg.isFullscreen) {
+            tg.requestFullscreen();
+          }
+          tg.disableVerticalSwipes?.();
+          tg.setHeaderColor?.("#060A14");
+          tg.setBackgroundColor?.("#060A14");
         } catch (_) {}
         const initData = tg.initData || "";
         if (!initData) return;
@@ -132,7 +140,7 @@ export function AutoSessionSync() {
               persistOciJwtSession(payload);
               const nextPath =
                 window.location.pathname === "/" || window.location.pathname === "/login"
-                  ? payload.default_module || "/teacho"
+                  ? "/dashboard"
                   : window.location.pathname;
               window.location.replace(nextPath);
             }

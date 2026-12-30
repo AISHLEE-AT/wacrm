@@ -85,8 +85,8 @@ router.get('/menu', (req, res) => {
   res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
   res.json({
     status: 'success',
-    app: 'SIA (Super Intelligent Agent) — SuprO by Aisology',
-    headline: 'மக்களுக்கான மெட்டா ஏஐ சூப்பர் ஆப் (SuprO by Aisology)',
+    app: 'AISOLOGY — The Study of Super-Intelligence (aisology.win · Aishlee Technology)',
+    headline: 'AISOLOGY — The Study of Super-Intelligence · கல்வி & கல்லூரி சேர்க்கை வழிகாட்டி (Ages 3–25)',
     market: getMarketSnapshot(),
     menu: SIA_MASTER_MENU
   });

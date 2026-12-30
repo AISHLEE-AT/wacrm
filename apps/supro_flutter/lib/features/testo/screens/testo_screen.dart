@@ -1081,7 +1081,13 @@ class _TestoScreenState extends State<TestoScreen> {
           children: [
             const Icon(LucideIcons.award, color: Color(0xFF10B981)),
             const SizedBox(width: 8),
-            const Text('TestO Hub', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('AISOLOGY TestO Hub', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16.5)),
+                Text('The Study of Super-Intelligence · aisology.win', style: TextStyle(fontSize: 10, color: Color(0xFF34D399), fontWeight: FontWeight.w600)),
+              ],
+            ),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

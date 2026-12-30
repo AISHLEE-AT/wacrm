@@ -294,9 +294,12 @@ export default function OnboardingPage() {
     <div className="min-h-screen bg-[#060A14] text-white flex flex-col items-center justify-center p-5">
       <div className="w-full max-w-2xl bg-[#0A0F1E]/95 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-2xl space-y-6">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+          <div className="flex items-center gap-2.5 text-emerald-400 text-xs font-bold tracking-wider">
             <img src="https://cdn.aisology.win/logo.png" alt="AISOLOGY Logo" className="w-8 h-8 rounded-lg border border-emerald-500/40 object-cover" />
-            <span>AISOLOGY Education · Step {step} of 3</span>
+            <div className="flex flex-col">
+              <span className="uppercase">AISOLOGY · Step {step} of 3</span>
+              <span className="text-[10px] text-slate-400 font-medium">The Study of Super-Intelligence · aisology.win</span>
+            </div>
           </div>
           <div className="flex gap-1.5">
             {[1, 2, 3].map((s) => (
@@ -581,6 +584,10 @@ export default function OnboardingPage() {
             </button>
           </div>
         )}
+
+        <div className="pt-3 border-t border-slate-800 text-center text-[11px] text-slate-400">
+          AISOLOGY — <span className="text-emerald-400 font-semibold">The Study of Super-Intelligence</span> · aisology.win · Aishlee Technology
+        </div>
       </div>
     </div>
   );

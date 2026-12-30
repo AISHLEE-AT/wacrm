@@ -1,6 +1,6 @@
-# AISOLOGY (aisology.win) — The Study of Superintelligence
+# AISOLOGY — The Study of Super-Intelligence (aisology.win · Aishlee Technology)
 
-> AISOLOGY — The Study of Superintelligence. A formal, scholarly AI educational platform offering structured 300×8 daily lessons, timed +4/-1 CBT mock examinations (Samacheer Class 1–12, CBSE NCERT, TNPSC Group 1–4, NEET & JEE), multimodal AI doubt solving, subject mastery analytics, revision formula vaults, and Tamil Nadu scholarship tracking across Web and Android.
+> AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win) is a fast, lightweight AI educational and college admissions consultancy platform for learners aged 3 to 25, offering LKG–Class 12 & College 365×8 daily study plans, timed +4/-1 CBT mock exams (Samacheer, CBSE NCERT, TNPSC Group 1–4, NEET & JEE), bilingual Tamil/English AI tutoring, college cutoff counseling (TNEA, NEET UG), and spaced-repetition revision vaults across Web and Android.
 
 - Study Home & Workspace: https://aisology.win/
 - TestO 300×8 CBT Exam Arena: https://aisology.win/testo/

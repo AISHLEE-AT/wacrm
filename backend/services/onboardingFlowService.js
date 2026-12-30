@@ -64,9 +64,9 @@ const ONBOARDING_SCHEMA = {
       hub_key: 'student',
       main_category: 'Student',
       default_module: '/tuto',
-      title_en: 'Aisology Learn • Education & Exams (W.I.N.)',
+      title_en: 'AISOLOGY — The Study of Super-Intelligence',
       title_ta: 'மாணவர் & போட்டித் தேர்வு (Samacheer · NEET · TNPSC)',
-      subtitle_en: 'Where Information Navigates: Samacheer 1–12, TNPSC Group 1–4, NEET/JEE mocks & 300×8 AI Tutor',
+      subtitle_en: 'Aishlee Technology (aisology.win): Ages 3–25 LKG–Class 12, NEET/JEE/TNPSC Mocks, 365×8 Tutor & Admissions Consultancy',
       chip_groups: [
         {
           key: 'exam_goal',

@@ -54,9 +54,18 @@ class _AdminScreenState extends State<AdminScreen> {
           icon: const Icon(LucideIcons.arrowLeft, color: Colors.white),
           onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
         ),
-        title: const Text(
-          'AISOLOGY Education Admin',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'AISOLOGY Admin Studio',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5, color: Colors.white),
+            ),
+            Text(
+              'The Study of Super-Intelligence · aisology.win',
+              style: TextStyle(fontSize: 10.5, color: Color(0xFF34D399)),
+            ),
+          ],
         ),
         actions: [
           IconButton(

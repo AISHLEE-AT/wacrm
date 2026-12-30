@@ -87,8 +87,8 @@ class _CurrentAffairsScreenState extends State<CurrentAffairsScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Daily Knowledge & CA Feed', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
-            Text('Prelim Bits · Mains Insights${_date.isNotEmpty ? ' · $_date' : ''}', style: const TextStyle(color: Color(0xFF10B981), fontSize: 11)),
+            const Text('AISOLOGY Daily CA & Digests', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+            Text('The Study of Super-Intelligence${_date.isNotEmpty ? ' · $_date' : ''}', style: const TextStyle(color: Color(0xFF10B981), fontSize: 10.5)),
           ],
         ),
         actions: [

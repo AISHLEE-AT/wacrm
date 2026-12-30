@@ -390,7 +390,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with SingleTicker
       appBar: AppBar(
         backgroundColor: const Color(0xFF0D1526),
         elevation: 0,
-        title: const Text('Profile & Settings', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('AISOLOGY Profile & Settings', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16.5)),
+            Text('The Study of Super-Intelligence · aisology.win · Aishlee Technology', style: TextStyle(color: Color(0xFF34D399), fontSize: 10)),
+          ],
+        ),
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.logOut, color: Color(0xFFEF4444), size: 18),

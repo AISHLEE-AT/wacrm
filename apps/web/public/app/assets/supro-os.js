@@ -266,8 +266,7 @@ async function logoutSession() {
 }
 
 async function loadAllData() {
-  const savedTile = localStorage.getItem('aisology_last_edu_tile') || 'edu_home';
-  switchWorkspaceTileView(EDU_VIEW_DOM[savedTile] ? savedTile : 'edu_home');
+  switchWorkspaceTileView('edu_home');
 
   if (!STATE.phone) {
     renderProfileState({ phone: '', profile: STATE.sessionProfile || { full_name: 'Learner' } });
@@ -329,10 +328,23 @@ function renderProfileState(h) {
     document.getElementById('setupAppPin').placeholder = (h.has_pin || profile.pin_hash) ? 'New 4-digit PIN' : 'Set 4-digit PIN';
   }
   if (document.getElementById('uAvatar')) document.getElementById('uAvatar').src = profile.avatar_url || 'https://cdn.aisology.win/logo.png';
+  if (document.getElementById('dashProfileAvatar')) document.getElementById('dashProfileAvatar').src = profile.avatar_url || 'https://cdn.aisology.win/logo.png';
+  if (document.getElementById('dashProfileName')) document.getElementById('dashProfileName').textContent = displayName;
   if (document.getElementById('railAvatar')) document.getElementById('railAvatar').src = profile.avatar_url || 'https://cdn.aisology.win/logo.png';
   if (document.getElementById('railUserName')) document.getElementById('railUserName').textContent = displayName;
+  const metaLocation = hasPin ? `📍 ${geo.district || ''} (${geo.pincode})` : (profile.full_address || profile.location || 'Tamil Nadu, India');
+  if (document.getElementById('dashProfileMeta')) {
+    document.getElementById('dashProfileMeta').textContent = [activePhone ? `@${activePhone}` : null, metaLocation].filter(Boolean).join(' · ');
+  }
+  const clean10Phone = String(activePhone || '').replace(/\D/g, '').slice(-10);
+  const tgHelp = document.getElementById('dashTgHelperBtn');
+  if (tgHelp) {
+    tgHelp.href = clean10Phone.length === 10
+      ? `https://t.me/Aishleetech_bot?start=link_${clean10Phone}`
+      : 'https://t.me/Aishleetech_bot';
+  }
   if (document.getElementById('railUserGeo')) {
-    document.getElementById('railUserGeo').textContent = hasPin ? `📍 ${geo.district || ''} (${geo.pincode})` : 'Ages 3–25 · Learning & Admissions';
+    document.getElementById('railUserGeo').textContent = hasPin ? `📍 ${geo.district || ''} (${geo.pincode})` : 'The Study of Super-Intelligence · Aishlee Technology';
   }
   if (document.getElementById('uPhoneBadge')) {
     document.getElementById('uPhoneBadge').textContent = activePhone ? `👤 @${activePhone}` : '✈️ Telegram Student';
@@ -358,12 +370,15 @@ function renderProfileState(h) {
     ['6381029380', '916381029380'].some((p) => String(activePhone).endsWith(p.replace(/^91/, '')))
   );
   document.getElementById('tab-admin')?.classList.toggle('hidden', !isAdmin);
+  document.getElementById('dashAdminBtn')?.classList.toggle('hidden', !isAdmin);
 
   const curMode = String(h.effective_role_id || h.active_hub || STATE.hub || 'student').toLowerCase();
   window._activeModeId = curMode;
   const modeLabelMap = { student: 'Learner (Age 3–25)', parent: 'Parent / Guardian', educator: 'Educator / Tutor', counselor: 'Admission Counselor' };
   const pb = document.getElementById('profileActiveModeBadge');
   if (pb) pb.textContent = `Active Role: ${modeLabelMap[curMode] || 'Learner (Age 3–25)'}`;
+  const dpm = document.getElementById('dashProfileMode');
+  if (dpm) dpm.textContent = `${modeLabelMap[curMode] || 'Learner (Age 3–25)'} · The Study of Super-Intelligence`;
 }
 
 window.applyModeSwitchResult = function (res) {
@@ -408,6 +423,11 @@ function switchWorkspaceTileView(viewKey) {
   Object.entries(EDU_VIEW_DOM).forEach(([k, domId]) => {
     document.getElementById(domId)?.classList.toggle('hidden', k !== target);
   });
+  const backBar = document.getElementById('eduInnerBackBar');
+  if (backBar) {
+    backBar.classList.toggle('hidden', target === 'edu_home');
+    backBar.style.display = target === 'edu_home' ? 'none' : 'flex';
+  }
   document.querySelectorAll('.tile-nav-btn[data-tile-view]').forEach((btn) => {
     btn.classList.toggle('active', btn.getAttribute('data-tile-view') === target);
   });

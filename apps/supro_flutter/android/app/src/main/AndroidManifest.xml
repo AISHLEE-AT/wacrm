@@ -16,11 +16,26 @@
         android:icon="@mipmap/launcher_icon">
         
         <meta-data
+            android:name="aisology.brand"
+            android:value="@string/app_name" />
+        <meta-data
+            android:name="aisology.company"
+            android:value="@string/app_company" />
+        <meta-data
+            android:name="aisology.domain"
+            android:value="@string/app_domain" />
+        <meta-data
             android:name="aisology.tagline"
             android:value="@string/app_tagline" />
         <meta-data
             android:name="aisology.description"
             android:value="@string/app_description" />
+        <meta-data
+            android:name="aisology.audience"
+            android:value="Ages 3-25 · LKG-12, Coaching &amp; College Admissions" />
+        <meta-data
+            android:name="aisology.category"
+            android:value="EDUCATION" />
 
         <activity
             android:name=".MainActivity"

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/aisology_3d_brand.dart';
 import '../../../core/session_lock.dart';
 import '../../auth/providers/auth_provider.dart';
 
@@ -84,6 +85,7 @@ class _SetPinScreenState extends ConsumerState<SetPinScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF060A14),
+      bottomNavigationBar: const AisologyBrandFooter(),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

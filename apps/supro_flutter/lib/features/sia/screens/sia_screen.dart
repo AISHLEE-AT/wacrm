@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
+import '../../../core/aisology_3d_brand.dart';
 import '../../../core/env.dart';
 
 class SiaScreen extends StatefulWidget {
@@ -185,14 +186,15 @@ class _SiaScreenState extends State<SiaScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0F1E),
+      bottomNavigationBar: widget.isGuestPreview ? const AisologyBrandFooter() : null,
       appBar: AppBar(
         backgroundColor: const Color(0xFF0D1526),
         elevation: 0,
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('SIA AI Tutor & Admissions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-            Text('Snap & Solve • College Cutoffs • Ages 3–25', style: TextStyle(fontSize: 10.5, color: Color(0xFF34D399))),
+            Text('AISOLOGY · SIA AI Tutor', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+            Text('The Study of Super-Intelligence · aisology.win', style: TextStyle(fontSize: 10.5, color: Color(0xFF34D399))),
           ],
         ),
         actions: [

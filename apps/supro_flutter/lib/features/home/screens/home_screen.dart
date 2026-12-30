@@ -1,27 +1,31 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../core/aisology_3d_brand.dart';
+import '../../../core/env.dart';
 import '../../../core/mode_switch_helper.dart';
 import '../../../core/role_config.dart';
+import '../../../core/telegram_launcher.dart';
 import '../../auth/providers/auth_provider.dart';
 
-class CategoryItem {
-  final String id;
+class _BrandSectionItem {
   final String title;
-  final String desc;
+  final String subtitle;
   final Color color;
   final IconData icon;
-  final String path;
+  final String route;
 
-  const CategoryItem({
-    required this.id,
+  const _BrandSectionItem({
     required this.title,
-    required this.desc,
+    required this.subtitle,
     required this.color,
     required this.icon,
-    required this.path,
+    required this.route,
   });
 }
 
@@ -34,354 +38,506 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   SuproRoleMode _roleMode = SuproRoleMode.student;
-  String _searchQuery = '';
   bool _isAdmin = false;
+  String _avatarUrl = '';
+  String _profileName = '';
+  String _locationText = 'Tamil Nadu, India';
 
-  static const Map<String, CategoryItem> _eduCatalog = {
-    'teacho': CategoryItem(
-      id: 'teacho',
-      title: 'TutO 300×8 Lessons',
-      desc: 'Ages 3–25 • LKG–12, College, NEET/JEE & Daily Tasks',
-      color: Color(0xFF38BDF8),
-      icon: LucideIcons.graduationCap,
-      path: '/teacho',
-    ),
-    'testo': CategoryItem(
-      id: 'testo',
-      title: 'TestO Mock Exams',
-      desc: 'NEET, JEE, TNPSC & Daily Practice Tests',
+  static const List<_BrandSectionItem> _brandSections = [
+    _BrandSectionItem(
+      title: 'TutO 300×8',
+      subtitle: 'LKG–12 & College',
       color: Color(0xFF10B981),
+      icon: LucideIcons.graduationCap,
+      route: '/teacho',
+    ),
+    _BrandSectionItem(
+      title: 'TestO Mocks',
+      subtitle: 'NEET, JEE, TNPSC',
+      color: Color(0xFF38BDF8),
       icon: LucideIcons.clipboardCheck,
-      path: '/testo',
+      route: '/testo',
     ),
-    'admissions': CategoryItem(
-      id: 'admissions',
-      title: 'Admissions & Cutoffs',
-      desc: 'TNEA, NEET, JoSAA, Scholarships & Youth Alerts',
+    _BrandSectionItem(
+      title: 'SIA AI Tutor',
+      subtitle: 'Doubts & Advisor',
       color: Color(0xFFA78BFA),
-      icon: LucideIcons.compass,
-      path: '/admissions',
-    ),
-    'sia': CategoryItem(
-      id: 'sia',
-      title: 'SIA AI Tutor & Desk',
-      desc: 'Snap & Solve doubts + Bilingual Admission Advisor',
-      color: Color(0xFF34D399),
       icon: LucideIcons.sparkles,
-      path: '/sia',
+      route: '/sia',
     ),
-    'edu_analytics': CategoryItem(
-      id: 'edu_analytics',
-      title: 'Study Vault & Analytics',
-      desc: 'Weak areas, accuracy & daily revision streak',
+    _BrandSectionItem(
+      title: 'Admissions',
+      subtitle: 'Cutoffs & Aid',
       color: Color(0xFFF59E0B),
-      icon: LucideIcons.trendingUp,
-      path: '/edu/analytics',
+      icon: LucideIcons.compass,
+      route: '/admissions',
     ),
-    'edu_mains': CategoryItem(
-      id: 'edu_mains',
-      title: 'Mains Answer Evaluation',
-      desc: 'Handwritten answer upload & AI feedback',
-      color: Color(0xFFEC4899),
-      icon: LucideIcons.fileText,
-      path: '/edu/mains',
-    ),
-    'edu_feed': CategoryItem(
-      id: 'edu_feed',
-      title: 'Exam & News Alerts',
-      desc: 'Daily current affairs, boards & TNPSC updates',
-      color: Color(0xFF60A5FA),
-      icon: LucideIcons.newspaper,
-      path: '/edu/feed',
-    ),
-    'admin': CategoryItem(
-      id: 'admin',
-      title: 'Education Admin Studio',
-      desc: 'Courses, submissions & curriculum plans',
-      color: Color(0xFFEF4444),
-      icon: LucideIcons.shieldCheck,
-      path: '/admin',
-    ),
-    'profile': CategoryItem(
-      id: 'profile',
-      title: 'Profile & Mode Switch',
-      desc: 'Identity, city, PIN & instant role switch',
-      color: Color(0xFF94A3B8),
-      icon: LucideIcons.user,
-      path: '/profile',
-    ),
-  };
+  ];
 
   @override
   void initState() {
     super.initState();
-    _loadRoleState();
+    _loadProfileDashboard();
   }
 
-  Future<void> _loadRoleState() async {
+  Future<void> _loadProfileDashboard() async {
     final prefs = await SharedPreferences.getInstance();
     final savedRoleId = prefs.getString('supro_role_id');
-    final phone = prefs.getString('user_phone') ?? '';
     final user = ref.read(currentUserProvider);
+    final phone = (user?.phone ?? prefs.getString('user_phone') ?? '')
+        .replaceAll(RegExp(r'\D'), '');
     final resolved = RoleConfig.resolveInitialRole(
       savedRoleId: savedRoleId,
       userRole: user?.role,
       userCategory: user?.category,
     );
+
     if (mounted) {
       setState(() {
         _roleMode = resolved;
         _isAdmin = (user?.role.toLowerCase() == 'admin') || phone.contains('6381029380');
+        _avatarUrl = prefs.getString('user_avatar_url') ?? '';
+        _profileName = user?.name?.isNotEmpty == true
+            ? user!.name!
+            : (prefs.getString('user_name') ?? 'AISOLOGY Learner');
+        _locationText = user?.location?.isNotEmpty == true
+            ? user!.location!
+            : (prefs.getString('user_location') ?? 'Tamil Nadu, India');
       });
+    }
+
+    if (phone.length >= 10) {
+      try {
+        final clean10 = phone.substring(phone.length - 10);
+        final res = await http
+            .get(Uri.parse('${AppEnv.apiUrl}/api/family/hub?phone=$clean10'))
+            .timeout(const Duration(seconds: 6));
+        if (res.statusCode == 200) {
+          final data = json.decode(res.body);
+          final prof = (data['profile'] is Map) ? data['profile'] as Map : const {};
+          final geo = (data['geo'] is Map) ? data['geo'] as Map : const {};
+          final name = (prof['full_name'] ?? '').toString().trim();
+          final avatar = (prof['avatar_url'] ?? '').toString().trim();
+          final dist = (geo['district'] ?? '').toString().trim();
+          final pin = (geo['pincode'] ?? '').toString().trim();
+          final loc = (dist.isNotEmpty && pin.isNotEmpty)
+              ? '$dist ($pin)'
+              : (prof['full_address'] ?? prof['location'] ?? _locationText).toString();
+
+          if (name.isNotEmpty) await prefs.setString('user_name', name);
+          if (avatar.isNotEmpty) await prefs.setString('user_avatar_url', avatar);
+          if (loc.isNotEmpty) await prefs.setString('user_location', loc);
+
+          if (mounted) {
+            setState(() {
+              if (name.isNotEmpty) _profileName = name;
+              if (avatar.isNotEmpty) _avatarUrl = avatar;
+              if (loc.isNotEmpty) _locationText = loc;
+            });
+          }
+        }
+      } catch (_) {}
     }
   }
 
-  Future<void> _switchRoleMode(SuproRoleMode nextMode) async {
-    final exp = RoleConfig.getExperience(nextMode);
+  Future<void> _showSwitchModeSheet() async {
     final user = ref.read(currentUserProvider);
     final phone = user?.phone ?? '';
-    setState(() => _roleMode = nextMode);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0D1526),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Switch Learning Mode',
+                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Uses your saved profile automatically — no repeat onboarding.',
+                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              ...SuproRoleMode.values.map((mode) {
+                final mExp = RoleConfig.getExperience(mode);
+                final selected = _roleMode == mode;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(
+                        color: selected ? mExp.accentColor : const Color(0xFF1E293B),
+                      ),
+                    ),
+                    tileColor: const Color(0xFF0F172A),
+                    leading: Icon(mExp.icon, color: mExp.accentColor, size: 20),
+                    title: Text(
+                      mExp.labelEn,
+                      style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      mExp.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                    ),
+                    trailing: selected
+                        ? Icon(LucideIcons.check, color: mExp.accentColor, size: 18)
+                        : null,
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      setState(() => _roleMode = mode);
+                      if (phone.length >= 10) {
+                        await ModeSwitchHelper.switchMode(
+                          context,
+                          ref,
+                          phone: phone,
+                          targetRoleId: mExp.roleId,
+                          categoryHint: mExp.labelEn.split(' ').first,
+                        );
+                      } else {
+                        final prefs = await SharedPreferences.getInstance();
+                        await prefs.setString('supro_role_id', mExp.roleId);
+                      }
+                    },
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-    if (phone.length >= 10) {
-      await ModeSwitchHelper.switchMode(
-        context,
-        ref,
-        phone: phone,
-        targetRoleId: exp.roleId,
-        categoryHint: exp.labelEn.split(' ').first,
+  Future<void> _openWhatsAppHelper() async {
+    final uri = Uri.parse(
+      'https://wa.me/916381029380?text=${Uri.encodeComponent('Hi AISOLOGY Helper, I need study & admissions help.')}',
+    );
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('WhatsApp Helper: +91 63810 29380')),
       );
-    } else {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('supro_role_id', exp.roleId);
-      await prefs.setString('selected_module', exp.heroRoute);
     }
+  }
+
+  Future<void> _openTelegramHelper(String phone) async {
+    final clean = phone.replaceAll(RegExp(r'\D'), '');
+    final clean10 = clean.length >= 10 ? clean.substring(clean.length - 10) : clean;
+    final url = clean10.length == 10
+        ? 'https://t.me/Aishleetech_bot?start=link_$clean10'
+        : 'https://t.me/Aishleetech_bot';
+    await TelegramLauncher.openBot(context, rawUrl: url);
   }
 
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     final exp = RoleConfig.getExperience(_roleMode);
-    final q = _searchQuery.trim().toLowerCase();
-
-    final items = _eduCatalog.values.where((item) {
-      if (item.id == 'admin' && !_isAdmin) return false;
-      if (q.isEmpty) return true;
-      return item.title.toLowerCase().contains(q) || item.desc.toLowerCase().contains(q);
-    }).toList();
+    final phone = user?.phone ?? '';
 
     return RefreshIndicator(
-      onRefresh: _loadRoleState,
+      onRefresh: _loadProfileDashboard,
       color: const Color(0xFF10B981),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-        children: [
-          // Welcome & Active Role Banner
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  exp.accentColor.withValues(alpha: 0.2),
-                  const Color(0xFF0F172A),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: exp.accentColor.withValues(alpha: 0.4)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: exp.accentColor.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight - 30),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. Top Logo + App Name + Official Tagline
+                  const Center(child: Aisology3dHero(compact: true)),
+                  const SizedBox(height: 16),
+
+                  // 2. Profile Area: Photo + Profile Name + Edit Options
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0D1526),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.32),
                       ),
-                      child: Icon(exp.icon, color: exp.accentColor, size: 22),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Vanakkam, ${user?.name?.isNotEmpty == true ? user!.name : 'Learner'}',
-                            style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 84,
+                          height: 84,
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [Color(0xFF10B981), Color(0xFF38BDF8)],
+                            ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${exp.labelEn} • ${exp.badgeText}',
-                            style: TextStyle(color: exp.accentColor, fontSize: 11.5, fontWeight: FontWeight.bold),
+                          child: ClipOval(
+                            child: _avatarUrl.startsWith('http')
+                                ? Image.network(
+                                    _avatarUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => Image.asset(
+                                      'assets/icon/app_icon.png',
+                                      fit: BoxFit.cover,
+                                    ),
+                                  )
+                                : Image.asset('assets/icon/app_icon.png', fit: BoxFit.cover),
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  exp.subtitle,
-                  style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12, height: 1.35),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => context.go(exp.heroRoute),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: exp.accentColor,
-                          foregroundColor: const Color(0xFF0A0F1E),
-                          padding: const EdgeInsets.symmetric(vertical: 11),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
-                        child: Text(exp.heroCta, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => context.go(exp.secondaryRoute),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFF334155)),
-                          padding: const EdgeInsets.symmetric(vertical: 11),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        const SizedBox(height: 12),
+                        Text(
+                          _profileName.isNotEmpty ? _profileName : 'AISOLOGY Learner',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
-                        child: Text(exp.secondaryCta, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
-                      ),
+                        const SizedBox(height: 4),
+                        Text(
+                          [
+                            if (phone.isNotEmpty) '+91 $phone',
+                            _locationText,
+                          ].join(' · '),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: exp.accentColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: exp.accentColor.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Text(
+                            '${exp.labelEn} · The Study of Super-Intelligence',
+                            style: TextStyle(
+                              color: exp.accentColor,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed: () => context.go('/profile'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF10B981),
+                                foregroundColor: const Color(0xFF060A14),
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: const Icon(LucideIcons.pencil, size: 15),
+                              label: const Text(
+                                'Edit Profile & Photo',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _showSwitchModeSheet,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: const BorderSide(color: Color(0xFF334155)),
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: const Icon(LucideIcons.refreshCw, size: 14, color: Color(0xFF38BDF8)),
+                              label: const Text(
+                                'Switch Mode',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            if (_isAdmin)
+                              OutlinedButton.icon(
+                                onPressed: () => context.go('/admin'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFFFBBF24),
+                                  side: const BorderSide(color: Color(0x4DFBBF24)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: const Icon(LucideIcons.shieldCheck, size: 14),
+                                label: const Text(
+                                  'Admin',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        const Divider(color: Color(0xFF1E293B), height: 1),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _openWhatsAppHelper,
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF34D399),
+                                  backgroundColor: const Color(0x1410B981),
+                                  side: const BorderSide(color: Color(0x5510B981)),
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: const Icon(LucideIcons.messageCircle, size: 15),
+                                label: const Text(
+                                  'WhatsApp Helper',
+                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => _openTelegramHelper(phone),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF38BDF8),
+                                  backgroundColor: const Color(0x140EA5E9),
+                                  side: const BorderSide(color: Color(0x550EA5E9)),
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: const Icon(LucideIcons.send, size: 15),
+                                label: const Text(
+                                  'Telegram Helper',
+                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Instant Role Mode Switcher (Reuses saved profile, no repeat onboarding)
-          const Text(
-            'Switch Mode (Profile Already Synced)',
-            style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: SuproRoleMode.values.map((mode) {
-                final mExp = RoleConfig.getExperience(mode);
-                final selected = _roleMode == mode;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    avatar: Icon(mExp.icon, size: 14, color: selected ? const Color(0xFF0A0F1E) : mExp.accentColor),
-                    label: Text(
-                      mExp.labelEn.split(' ').first,
-                      style: TextStyle(
-                        color: selected ? const Color(0xFF0A0F1E) : Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    selected: selected,
-                    selectedColor: mExp.accentColor,
-                    backgroundColor: const Color(0xFF0F172A),
-                    side: BorderSide(color: selected ? mExp.accentColor : const Color(0xFF1E293B)),
-                    onSelected: (_) => _switchRoleMode(mode),
                   ),
-                );
-              }).toList(),
-            ),
-          ),
 
-          const SizedBox(height: 16),
+                  const SizedBox(height: 18),
 
-          // Fast Filter Search
-          TextField(
-            onChanged: (v) => setState(() => _searchQuery = v),
-            style: const TextStyle(color: Colors.white, fontSize: 13),
-            decoration: InputDecoration(
-              hintText: 'Search LKG–25 lessons, NEET/TNEA cutoffs, tests...',
-              hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 12.5),
-              prefixIcon: const Icon(LucideIcons.search, color: Color(0xFF64748B), size: 17),
-              filled: true,
-              fillColor: const Color(0xFF0F172A),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: Color(0xFF1E293B)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: Color(0xFF1E293B)),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Focused Education & Admissions Grid
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: items.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.18,
-            ),
-            itemBuilder: (ctx, i) {
-              final item = items[i];
-              return InkWell(
-                onTap: () => context.go(item.path),
-                borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFF1E293B)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  // 3. Bottom Branding App Sections
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(9),
-                        decoration: BoxDecoration(
-                          color: item.color.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(12),
+                      const Text(
+                        'AISOLOGY APP SECTIONS · AGES 3–25',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.0,
                         ),
-                        child: Icon(item.icon, color: item.color, size: 20),
                       ),
-                      const Spacer(),
-                      Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        item.desc,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5, height: 1.25),
+                      const SizedBox(height: 10),
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: _brandSections.length,
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 2.35,
+                        ),
+                        itemBuilder: (ctx, i) {
+                          final item = _brandSections[i];
+                          return InkWell(
+                            onTap: () => context.go(item.route),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0F172A),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: const Color(0xFF1E293B)),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: item.color.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(item.icon, color: item.color, size: 17),
+                                  ),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        Text(
+                                          item.subtitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Color(0xFF94A3B8),
+                                            fontSize: 10,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
-                ),
-              );
-            },
-          ),
-        ],
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 }
+

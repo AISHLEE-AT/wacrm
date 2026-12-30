@@ -2,12 +2,15 @@
 // Exact replica of apps/mobile/src/config/env.ts
 
 class AppEnv {
-  // ─── Brand Identity (AISOLOGY — The Study of Superintelligence) ───
+  // ─── Brand Identity (AISOLOGY — The Study of Super-Intelligence · Aishlee Technology) ───
   static const String brandName = 'AISOLOGY';
+  static const String companyName = 'Aishlee Technology';
   static const String domainShort = 'aisology.win';
-  static const String tagline = 'The Study of Superintelligence';
+  static const String tagline = 'The Study of Super-Intelligence';
+  static const String brandFooterText =
+      'AISOLOGY — The Study of Super-Intelligence · aisology.win · Aishlee Technology';
   static const String brandDescription =
-      'AISOLOGY (aisology.win) — The Study of Superintelligence. A scholarly AI educational platform for 300×8 structured study, timed CBT mock exams, AI doubt solving, and subject mastery.';
+      'AISOLOGY — The Study of Super-Intelligence by Aishlee Technology (aisology.win). Ages 3–25 LKG–12 & college 365×8 lessons, timed CBT mock exams, bilingual AI doubt solving & admissions.';
 
   // ─── Synchronized Release Version (Matches packages/shared/parity-manifest.json) ───
   static const String appVersion = '3.3.5';

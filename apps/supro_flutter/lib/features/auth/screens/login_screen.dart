@@ -449,6 +449,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     return Scaffold(
       backgroundColor: const Color(0xFF060A14),
+      bottomNavigationBar: const AisologyBrandFooter(),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

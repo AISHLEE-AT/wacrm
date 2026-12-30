@@ -65,6 +65,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF060A14),
+      bottomNavigationBar: const AisologyBrandFooter(),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
