@@ -275,6 +275,83 @@ async function handleTelegramUpdate(update) {
       }
       return { action: 'tg_done_hr', ok: Boolean(resDone) };
     }
+    if (data === 'tg_adm_check') {
+      const {
+        isTelegramAdminChat,
+        findCoursesMissingNextDayVideos,
+        buildMissingVideosTelegramCard,
+      } = require('./tutoAdminReminderService');
+      const adminInfo = await isTelegramAdminChat(chatId);
+      if (!adminInfo) return { action: 'tg_adm_forbidden' };
+      const missing = await findCoursesMissingNextDayVideos();
+      if (!missing.length) {
+        await sendTelegramMessage(
+          chatId,
+          `✅ <b>All Next-Day Course Videos Updated!</b>\nEvery active learner's upcoming day already has curated YouTube links.`,
+          {
+            parse_mode: 'HTML',
+            reply_markup: {
+              inline_keyboard: [
+                [{ text: '🎬 Edit Class 10 (TNSB) Day 1', callback_data: 'adm_p:class_10:TNSB:1:1' }],
+                [{ text: '🎬 Edit Class 12 (TNSB) Day 1', callback_data: 'adm_p:class_12:TNSB:1:1' }],
+              ],
+            },
+          }
+        );
+        return { action: 'tg_adm_check', missingCount: 0 };
+      }
+      const card = buildMissingVideosTelegramCard(missing);
+      await sendTelegramMessage(chatId, card.text, {
+        parse_mode: 'HTML',
+        reply_markup: card.replyMarkup,
+      });
+      return { action: 'tg_adm_check', missingCount: missing.length };
+    }
+    if (
+      data.startsWith('adm_p:') ||
+      data.startsWith('adm_h:') ||
+      data.startsWith('tg_adm_pick:') ||
+      data.startsWith('tg_adm_hour:')
+    ) {
+      const [, trackKey, board, dayStr, hrStr] = data.split(':');
+      const {
+        isTelegramAdminChat,
+        setAdminTgSession,
+        buildAdminSlotPromptMessage,
+      } = require('./tutoAdminReminderService');
+      const { buildMergedHourlySlots } = require('./tutoHourlyPlanService');
+      const adminInfo = await isTelegramAdminChat(chatId);
+      if (!adminInfo) return { action: 'tg_adm_forbidden' };
+
+      const session = await setAdminTgSession({
+        chatId,
+        adminPhone: adminInfo.phone,
+        trackKey: trackKey || 'class_10',
+        board: board || 'TNSB',
+        dayNumber: Number(dayStr) || 1,
+        hourIndex: Number(hrStr) || 1,
+      });
+      const merged = await buildMergedHourlySlots({
+        trackInput: session.track_key,
+        board: session.school_board,
+        dayNumber: session.day_number,
+      });
+      const prompt = buildAdminSlotPromptMessage({
+        session,
+        trackLabel: merged.track?.label || session.track_key,
+        slots: merged.slots || [],
+      });
+      await sendTelegramMessage(chatId, prompt.text, {
+        parse_mode: 'HTML',
+        reply_markup: prompt.replyMarkup,
+      });
+      return {
+        action: data.startsWith('adm_h:') || data.startsWith('tg_adm_hour:') ? 'tg_adm_hour' : 'tg_adm_pick',
+        trackKey: session.track_key,
+        dayNumber: session.day_number,
+        hourIndex: session.hour_index,
+      };
+    }
     if (data === 'tg_pause_today') {
       const linked = await findLinkedPhoneByTelegramChatId(chatId);
       if (linked?.phone) {
@@ -365,6 +442,30 @@ async function handleTelegramUpdate(update) {
         );
         return { action: 'tg_first_time_otp', phone: activated.phone };
       }
+    }
+
+    const adminLinkMatch = startArg.match(/^admin_link_(\d{10,12})$/i);
+    if (adminLinkMatch) {
+      const linked = await linkTelegramUser({ chatId, username, firstName, rawPhone: adminLinkMatch[1] });
+      const { isTelegramAdminChat } = require('./tutoAdminReminderService');
+      const adminCheck = await isTelegramAdminChat(chatId);
+      await sendTelegramMessage(
+        chatId,
+        adminCheck
+          ? `🔐 *AISOLOGY Admin Telegram Connected!*\n` +
+              `📱 Linked Mobile: *+91 ${linked?.phone || adminLinkMatch[1]}*\n` +
+              `📢 You will now receive automatic *1-Day-Ahead Missing Video Alerts* and can paste YouTube share links directly here.\n\n` +
+              `Use \`/adminplan\` anytime to update any course & hour.`
+          : `✅ *Telegram Linked to +91 ${linked?.phone || adminLinkMatch[1]}*\n_(Note: Admin Studio features require an Admin profile role.)_`,
+        adminCheck
+          ? {
+              reply_markup: {
+                inline_keyboard: [[{ text: '📋 Check Next-Day Missing Videos', callback_data: 'tg_adm_check' }]],
+              },
+            }
+          : { reply_markup: buildStudentMiniAppKeyboard(webAppUrl) }
+      );
+      return { action: 'tg_admin_linked', isAdmin: Boolean(adminCheck), phone: linked?.phone || null };
     }
 
     const linkArgMatch = startArg.match(/^link_(\d{10,12})$/i);
@@ -499,6 +600,139 @@ async function handleTelegramUpdate(update) {
       { reply_markup: buildStudentMiniAppKeyboard(webAppUrl) }
     );
     return { action: 'tg_menu' };
+  }
+
+  if (lower.startsWith('/adminplan') || lower === '/missingvideos') {
+    const {
+      isTelegramAdminChat,
+      findCoursesMissingNextDayVideos,
+      buildMissingVideosTelegramCard,
+      setAdminTgSession,
+      buildAdminSlotPromptMessage,
+    } = require('./tutoAdminReminderService');
+    const adminInfo = await isTelegramAdminChat(chatId);
+    if (!adminInfo) {
+      return { action: 'tg_adm_forbidden' };
+    }
+    const parts = text.trim().split(/\s+/);
+    if (parts.length >= 2 && parts[1] && !parts[1].startsWith('/')) {
+      const argTrack = parts[1];
+      const argBoard = parts[2] && isNaN(Number(parts[2])) ? parts[2].toUpperCase() : 'TNSB';
+      const argDay = parts[2] && !isNaN(Number(parts[2])) ? Number(parts[2]) : Number(parts[3]) || 1;
+      const argHour = parts[2] && !isNaN(Number(parts[2])) ? Number(parts[3]) || 1 : Number(parts[4]) || 1;
+      const { buildMergedHourlySlots } = require('./tutoHourlyPlanService');
+      const session = await setAdminTgSession({
+        chatId,
+        adminPhone: adminInfo.phone,
+        trackKey: argTrack,
+        board: argBoard,
+        dayNumber: argDay,
+        hourIndex: argHour,
+      });
+      const merged = await buildMergedHourlySlots({
+        trackInput: session.track_key,
+        board: session.school_board,
+        dayNumber: session.day_number,
+      });
+      const prompt = buildAdminSlotPromptMessage({
+        session,
+        trackLabel: merged.track?.label || session.track_key,
+        slots: merged.slots || [],
+      });
+      await sendTelegramMessage(chatId, prompt.text, {
+        parse_mode: 'HTML',
+        reply_markup: prompt.replyMarkup,
+      });
+      return { action: 'tg_adminplan_direct', trackKey: session.track_key };
+    }
+
+    const missing = await findCoursesMissingNextDayVideos();
+    if (missing.length > 0) {
+      const card = buildMissingVideosTelegramCard(missing);
+      await sendTelegramMessage(chatId, card.text, {
+        parse_mode: 'HTML',
+        reply_markup: card.replyMarkup,
+      });
+      return { action: 'tg_adminplan_missing', count: missing.length };
+    }
+
+    await sendTelegramMessage(
+      chatId,
+      `✅ <b>All active courses already have Next-Day videos!</b>\nSelect any quick course below to update a lesson hour via YouTube share link:`,
+      {
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '🎬 LKG (ALL) Day 1 · H1', callback_data: 'adm_p:lkg:ALL:1:1' }],
+            [{ text: '🎬 Class 10 (TNSB) Day 1 · H1', callback_data: 'adm_p:class_10:TNSB:1:1' }],
+            [{ text: '🎬 Class 12 (TNSB) Day 1 · H1', callback_data: 'adm_p:class_12:TNSB:1:1' }],
+            [{ text: '🎬 NEET UG (NCERT) Day 1 · H1', callback_data: 'adm_p:neet_ug:ALL:1:1' }],
+            [{ text: '🎬 TNPSC Gr4 (TNSB) Day 1 · H1', callback_data: 'adm_p:tnpsc_gr4:TNSB:1:1' }],
+          ],
+        },
+      }
+    );
+    return { action: 'tg_adminplan_picker' };
+  }
+
+  // Intercept YouTube share links ONLY from verified Admin Telegram chats
+  if (text && /https?:\/\/(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\//i.test(text)) {
+    const {
+      isTelegramAdminChat,
+      applyAdminTelegramYouTubeLinks,
+      buildAdminSlotPromptMessage,
+      findCoursesMissingNextDayVideos,
+      buildMissingVideosTelegramCard,
+    } = require('./tutoAdminReminderService');
+    const adminInfo = await isTelegramAdminChat(chatId);
+    if (adminInfo) {
+      const updateRes = await applyAdminTelegramYouTubeLinks({
+        chatId,
+        adminPhone: adminInfo.phone,
+        text,
+      });
+      if (updateRes.handled) {
+        const prompt = buildAdminSlotPromptMessage({
+          session: updateRes.session,
+          trackLabel: updateRes.trackLabel,
+          slots: updateRes.slots,
+        });
+        await sendTelegramMessage(
+          chatId,
+          `✅ <b>Updated Hour(s) ${updateRes.appliedHours.join(', ')}!</b>\nSynced immediately to every logged-in <b>${updateRes.trackLabel}</b> learner.\n\n${prompt.text}`,
+          { parse_mode: 'HTML', reply_markup: prompt.replyMarkup }
+        );
+        return { action: 'tg_adm_video_saved', appliedHours: updateRes.appliedHours };
+      }
+      if (updateRes.needsCourseSelection) {
+        const missing = await findCoursesMissingNextDayVideos();
+        if (missing.length > 0) {
+          const card = buildMissingVideosTelegramCard(missing);
+          await sendTelegramMessage(
+            chatId,
+            `🎥 <b>YouTube link received!</b> First tap which Course &amp; Day to update, then paste your link:\n\n${card.text}`,
+            { parse_mode: 'HTML', reply_markup: card.replyMarkup }
+          );
+        } else {
+          await sendTelegramMessage(
+            chatId,
+            `🎥 <b>YouTube link received!</b> Tap a course below first, then paste your link:`,
+            {
+              parse_mode: 'HTML',
+              reply_markup: {
+                inline_keyboard: [
+                  [{ text: '🎬 Class 10 (TNSB) Day 1 · H1', callback_data: 'adm_p:class_10:TNSB:1:1' }],
+                  [{ text: '🎬 Class 12 (TNSB) Day 1 · H1', callback_data: 'adm_p:class_12:TNSB:1:1' }],
+                  [{ text: '🎬 NEET UG (ALL) Day 1 · H1', callback_data: 'adm_p:neet_ug:ALL:1:1' }],
+                  [{ text: '🎬 TNPSC Gr4 (TNSB) Day 1 · H1', callback_data: 'adm_p:tnpsc_gr4:TNSB:1:1' }],
+                ],
+              },
+            }
+          );
+        }
+        return { action: 'tg_adm_select_course_first' };
+      }
+    }
   }
 
   // Natural language study / citizen doubt via SIA AI cascade

@@ -1087,6 +1087,8 @@
                   <p class="sub" style="margin:0;">Edit YouTube links, study content URLs, and generate EN/தமிழ் AI notes using your mapped Admin Gemini API Key — reflects instantly for all logged-in learners.</p>
                 </div>
                 <div class="row" style="gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="chip-btn" onclick="openAdminTelegramLink()">🔗 Connect Admin Telegram</button>
+                  <button type="button" class="chip-btn" style="border-color:rgba(245,158,11,.45);color:#fde68a;" id="admCheckMissingBtn" onclick="triggerAdminMissingVideosAlertUi()">📢 Alert Missing Next-Day Videos</button>
                   <button type="button" class="chip-btn" onclick="switchWorkspaceTileView('edu_settings')">🔑 Admin Gemini Key Settings</button>
                   <button type="button" class="chip-btn" onclick="switchWorkspaceTileView('edu_lessons');load300x8Schedule();">👁️ Preview Student View</button>
                 </div>
@@ -1209,15 +1211,15 @@
   </div>
 
   <!-- Student Hourly YouTube & AI Lesson Viewer Modal -->
-  <div id="modalTutOHourViewer" class="modal-bg hidden" style="z-index:115;" onclick="if(event.target===this)closeModal('modalTutOHourViewer')">
-    <div class="modal-box" style="max-width:720px;max-height:88vh;overflow-y:auto;">
+  <div id="modalTutOHourViewer" class="modal-bg hidden" style="z-index:115;" onclick="if(event.target===this)closeTutOHourModal()">
+    <div class="modal-box" style="max-width:740px;max-height:90vh;overflow-y:auto;">
       <div class="between" style="margin-bottom:10px;gap:8px;">
         <div>
           <span class="ver-pill" id="hourViewBadge">HOUR LESSON</span>
           <h3 id="hourViewTitle" style="margin:6px 0 2px;">Lesson Details</h3>
           <p class="sub" id="hourViewSub" style="margin:0;"></p>
         </div>
-        <button type="button" class="chip-btn" onclick="closeModal('modalTutOHourViewer')">✕ Close</button>
+        <button type="button" class="chip-btn" onclick="closeTutOHourModal()">✕ Close</button>
       </div>
       <div id="hourViewBody" style="space-y:10px;"></div>
     </div>
@@ -1255,7 +1257,7 @@
     </div>
   </footer>
 
-  <script src="/assets/supro-2027-shell.js?v=202733"></script>
-  <script src="/assets/supro-os.js?v=202733"></script>
+  <script src="/assets/supro-2027-shell.js?v=202734"></script>
+  <script src="/assets/supro-os.js?v=202734"></script>
 </body>
 </html>

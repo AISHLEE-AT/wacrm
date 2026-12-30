@@ -1374,6 +1374,206 @@ async function testAdminHourlyPlanAndGeminiAiSync() {
   }
 }
 
+async function testAdminOneDayBeforeTelegramReminderAndShareLinks() {
+  const http = require('http');
+  const axios = require('axios');
+  const app = require('../app');
+  const { pool } = require('../db');
+  const { extractYouTubeInfo } = require('../services/tutoAdminReminderService');
+  const { handleTelegramUpdate } = require('../services/telegramBotService');
+
+  // 1. Parser unit checks
+  const single = extractYouTubeInfo('Quadratic Equations One Shot\nhttps://youtu.be/dQw4w9WgXcQ?si=share99', 2);
+  assert.strictEqual(single.items.length, 1);
+  assert.strictEqual(single.items[0].hourIndex, 2);
+  assert.strictEqual(single.items[0].videoId, 'dQw4w9WgXcQ');
+  assert.strictEqual(single.items[0].canonicalUrl, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  assert.strictEqual(single.items[0].title, 'Quadratic Equations One Shot');
+
+  const batch = extractYouTubeInfo('H1: Real Numbers https://youtube.com/shorts/abc123DEF45\nH4: Geometry https://www.youtube.com/watch?v=xyz987UVW12&t=15s', 1);
+  assert.strictEqual(batch.items.length, 2);
+  assert.strictEqual(batch.items[0].hourIndex, 1);
+  assert.strictEqual(batch.items[1].hourIndex, 4);
+
+  const origQuery = pool.query;
+  const origAxiosPost = axios.post;
+  const origTgToken = process.env.TELEGRAM_BOT_TOKEN;
+  const origTgAdmin = process.env.TELEGRAM_CHAT_ID;
+  process.env.TELEGRAM_BOT_TOKEN = 'test-bot-token';
+  delete process.env.TELEGRAM_CHAT_ID;
+
+  const dayPlansDb = new Map();
+  const alertLogsDb = new Set();
+  const tgSessionsDb = new Map();
+  const sentTelegramMessages = [];
+
+  axios.post = async (url, payload) => {
+    if (String(url).includes('api.telegram.org/bot')) {
+      if (String(url).endsWith('/sendMessage')) {
+        sentTelegramMessages.push(payload);
+      }
+      return { data: { ok: true, result: { message_id: sentTelegramMessages.length + 1 } } };
+    }
+    return origAxiosPost(url, payload);
+  };
+
+  pool.query = async (sql, params = []) => {
+    const q = String(sql);
+    if (q.includes('CREATE TABLE IF NOT EXISTS') || q.includes('ALTER TABLE IF EXISTS') || q.includes('ADD COLUMN IF NOT EXISTS')) {
+      return { rows: [], rowCount: 0 };
+    }
+    if (q.includes('FROM public.edu_family_learners') && q.includes('next_day')) {
+      return { rows: [{ track_key: 'class_10', school_board: 'TNSB', next_day: 2, learner_count: 5 }] };
+    }
+    if (q.includes('FROM public.tuto_student_profiles') && q.includes('next_day')) {
+      return { rows: [] };
+    }
+    if (q.includes('FROM public.profiles') && q.includes("role, '')) = 'admin'")) {
+      return { rows: [{ chat_id: '999888777', phone: '9486335870', full_name: 'Admin Lead' }] };
+    }
+    if (q.includes('FROM profiles WHERE telegram_chat_id')) {
+      const cid = String(params[0] || '');
+      if (cid === '999888777') return { rows: [{ phone: '9486335870', role: 'admin', active_hub: 'admin' }] };
+      if (cid === '111222333') return { rows: [{ phone: '9876543210', role: 'student', active_hub: 'student' }] };
+      return { rows: [] };
+    }
+    if (q.includes('FROM public.tuto_course_day_plans WHERE day_number')) {
+      const dayNum = Number(params[0]);
+      const keys = Array.isArray(params[1]) ? params[1] : [params[1]];
+      const rows = keys.map((k) => dayPlansDb.get(`${k}:${dayNum}`)).filter(Boolean);
+      return { rows };
+    }
+    if (q.includes('INSERT INTO public.tuto_course_day_plans')) {
+      const [cid, , dayNum, , , , , , topicTitle, , classesJson, hourlyJson, board, , , updatedBy] = params;
+      const row = {
+        course_id: cid,
+        day_number: Number(dayNum),
+        topic_title: topicTitle,
+        classes: JSON.parse(classesJson),
+        hourly_slots: JSON.parse(hourlyJson),
+        school_board: board,
+        updated_by: updatedBy,
+        updated_at: new Date().toISOString(),
+      };
+      dayPlansDb.set(`${cid}:${dayNum}`, row);
+      return { rows: [row] };
+    }
+    if (q.includes('FROM public.tuto_admin_telegram_alerts')) {
+      const k = `${params[0]}:${params[1]}:${params[2]}:${params[3]}`;
+      return { rows: alertLogsDb.has(k) ? [{ id: 1 }] : [] };
+    }
+    if (q.includes('INSERT INTO public.tuto_admin_telegram_alerts')) {
+      const k = `${params[0]}:${params[1]}:${params[2]}:${params[5]}`;
+      alertLogsDb.add(k);
+      return { rows: [{ id: 1 }] };
+    }
+    if (q.includes('INSERT INTO public.tuto_admin_tg_sessions')) {
+      const [cid, adminPhone, trackKey, board, courseId, dayNum, hrIdx] = params;
+      const row = {
+        chat_id: String(cid),
+        admin_phone: adminPhone,
+        track_key: trackKey,
+        school_board: board,
+        course_id: courseId,
+        day_number: Number(dayNum),
+        hour_index: Number(hrIdx),
+      };
+      tgSessionsDb.set(String(cid), row);
+      return { rows: [row] };
+    }
+    if (q.includes('FROM public.tuto_admin_tg_sessions')) {
+      const s = tgSessionsDb.get(String(params[0]));
+      return { rows: s ? [s] : [] };
+    }
+    if (q.includes('DELETE FROM public.tuto_admin_tg_sessions')) {
+      tgSessionsDb.delete(String(params[0]));
+      return { rowCount: 1, rows: [] };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+
+  try {
+    // 2. Missing next-day videos check finds Class 10 TNSB Day 2
+    const audit = await fetch(`http://127.0.0.1:${port}/api/tuto/admin/missing-videos`).then((r) => r.json());
+    assert.strictEqual(audit.success, true);
+    assert.ok(audit.courses.some((c) => c.trackKey === 'class_10' && c.board === 'TNSB' && c.dayNumber === 2 && c.missingHours.length === 8));
+
+    // 3. One-day-ahead Telegram reminder sends once per day (deduped)
+    const firstAlert = await fetch(`http://127.0.0.1:${port}/api/tuto/admin/check-missing-videos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ force: false }),
+    }).then((r) => r.json());
+    assert.strictEqual(firstAlert.ok, true);
+    assert.strictEqual(firstAlert.alertedCount, 1);
+    assert.ok(sentTelegramMessages[0].text.includes('Day 2'), 'Telegram alert must highlight Day 2 preparation');
+    assert.strictEqual(sentTelegramMessages[0].reply_markup.inline_keyboard[0][0].callback_data, 'adm_p:class_10:TNSB:2:1');
+
+    const secondAlert = await fetch(`http://127.0.0.1:${port}/api/tuto/admin/check-missing-videos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ force: false }),
+    }).then((r) => r.json());
+    assert.strictEqual(secondAlert.alertedCount, 0, 'Duplicate daily alert must be suppressed');
+
+    // 4. Non-admin student cannot trigger /adminplan or save video links
+    const nonAdmRes = await handleTelegramUpdate({
+      update_id: 991001,
+      message: { chat: { id: 111222333 }, from: { id: 111222333 }, text: '/adminplan' },
+    });
+    assert.strictEqual(nonAdmRes.action, 'tg_adm_forbidden');
+
+    // 5. Admin taps inline callback to select Class 10 TNSB Day 2 Hour 1, then pastes YouTube share link
+    const cbRes = await handleTelegramUpdate({
+      update_id: 991002,
+      callback_query: {
+        id: 'cb_adm_1',
+        from: { id: 999888777 },
+        message: { chat: { id: 999888777 } },
+        data: 'adm_p:class_10:TNSB:2:1',
+      },
+    });
+    assert.strictEqual(cbRes.action, 'tg_adm_pick');
+    assert.strictEqual(cbRes.dayNumber, 2);
+
+    const shareRes = await handleTelegramUpdate({
+      update_id: 991003,
+      message: {
+        chat: { id: 999888777 },
+        from: { id: 999888777 },
+        text: 'Day 2 Algebra Equations\nhttps://youtu.be/alg2Day2Vid?si=sharexyz',
+      },
+    });
+    assert.strictEqual(shareRes.action, 'tg_adm_video_saved');
+    assert.deepStrictEqual(shareRes.appliedHours, [1]);
+
+    // 6. All logged-in Class 10 TNSB students immediately see Day 2 Hour 1 YouTube URL
+    const stuTpl = await fetch(`http://127.0.0.1:${port}/api/edu/tuto/template?track=class_10&board=TNSB&day=2`).then((r) => r.json());
+    assert.strictEqual(stuTpl.schedule.is_admin_customized, true);
+    assert.strictEqual(stuTpl.schedule.sessions[0].youtube_url, 'https://www.youtube.com/watch?v=alg2Day2Vid');
+    assert.strictEqual(stuTpl.schedule.sessions[0].topic_title, 'Day 2 Algebra Equations');
+
+    // Audit now reports Day 2 Hour 1 complete (Hours 2..8 remaining)
+    const auditAfter = await fetch(`http://127.0.0.1:${port}/api/tuto/admin/missing-videos`).then((r) => r.json());
+    assert.strictEqual(auditAfter.courses[0].missingHours.includes(1), false);
+    assert.strictEqual(auditAfter.courses[0].missingHours.length, 7);
+
+    console.log('✅ One-Day-Before Admin Telegram Alert, Share-Link Parser & Live Sync assertions passed!');
+  } finally {
+    pool.query = origQuery;
+    axios.post = origAxiosPost;
+    if (origTgToken === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = origTgToken;
+    if (origTgAdmin === undefined) delete process.env.TELEGRAM_CHAT_ID;
+    else process.env.TELEGRAM_CHAT_ID = origTgAdmin;
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 (async () => {
   testGuestAiQuota();
   testOnboardingAndTelegramRules();
@@ -1388,6 +1588,7 @@ async function testAdminHourlyPlanAndGeminiAiSync() {
   await testRegisteredUserModeSwitchAndNoRepeatOnboarding();
   await testFamilyLearnersAndAdaptiveTutoTemplate();
   await testAdminHourlyPlanAndGeminiAiSync();
+  await testAdminOneDayBeforeTelegramReminderAndShareLinks();
 })().catch((err) => {
   console.error('❌ Portal API test failed:', err);
   process.exit(1);

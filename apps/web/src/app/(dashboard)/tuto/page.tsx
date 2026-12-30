@@ -86,6 +86,7 @@ import { TutOTopicExplainerWebModal } from '@/components/teacho/TutOTopicExplain
 import { TutODayCoursePlayerWebModal } from '@/components/teacho/TutODayCoursePlayerWebModal';
 import { TutODailyPlannerCockpit } from '@/components/teacho/TutODailyPlannerCockpit';
 import { TNPSCGroup2StudyHub } from '@/components/teacho/TNPSCGroup2StudyHub';
+import { ImmersiveVideoWebPlayer } from '@/components/teacho/ImmersiveVideoWebPlayer';
 
 export type LearnerStream = 'school' | 'entrance' | 'career' | 'college';
 
@@ -115,6 +116,7 @@ export default function TutOWebPage() {
   const [adaptiveTemplate, setAdaptiveTemplate] = useState<any | null>(null);
   const [dailySchedule, setDailySchedule] = useState<any | null>(null);
   const [selectedHourPreview, setSelectedHourPreview] = useState<any | null>(null);
+  const [selectedHourVideo, setSelectedHourVideo] = useState<any | null>(null);
 
   const storageCourseKey = useMemo(
     () => (activeLearnerKey === 'primary' ? selectedCourse.id : `${activeLearnerKey}::${selectedCourse.id}`),
@@ -816,14 +818,13 @@ export default function TutOWebPage() {
                     </div>
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {s.youtube_url && (
-                        <a
-                          href={s.youtube_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[11px] font-bold"
+                        <button
+                          type="button"
+                          onClick={() => setSelectedHourVideo(s)}
+                          className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[11px] font-bold hover:bg-rose-500/25 transition"
                         >
-                          ▶ Watch YouTube
-                        </a>
+                          ▶ Watch Focus Video
+                        </button>
                       )}
                       {s.content_url && (
                         <a
@@ -882,6 +883,29 @@ export default function TutOWebPage() {
                     {selectedHourPreview.ai_content_markdown}
                   </div>
                 )}
+              </div>
+            </div>
+          )}
+
+          {selectedHourVideo && (
+            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onClick={() => setSelectedHourVideo(null)}>
+              <div className="max-w-3xl w-full space-y-2" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    className="px-3 py-1 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold hover:bg-slate-700"
+                    onClick={() => setSelectedHourVideo(null)}
+                  >
+                    ✕ Close Video
+                  </button>
+                </div>
+                <ImmersiveVideoWebPlayer
+                  videoId={selectedHourVideo.youtube_url}
+                  title={`Hour ${selectedHourVideo.session_number} · ${selectedHourVideo.topic_title || selectedHourVideo.subject || 'Lesson'}`}
+                  channelName="AISOLOGY Focus Classroom"
+                  summary={selectedHourVideo.micro_note}
+                  durationMinutes={60}
+                />
               </div>
             </div>
           )}

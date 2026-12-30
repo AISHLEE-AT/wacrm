@@ -1286,4 +1286,37 @@ router.post('/student/alerts/dismiss', async (req, res) => {
   }
 });
 
+// 16. Admin Next-Day Missing Video Audit & One-Day-Before Telegram Alert
+router.get('/admin/missing-videos', async (req, res) => {
+  try {
+    const { findCoursesMissingNextDayVideos } = require('../services/tutoAdminReminderService');
+    const courses = await findCoursesMissingNextDayVideos({ maxCourses: req.query.limit || 20 });
+    return res.json({ success: true, count: courses.length, courses });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/admin/check-missing-videos', async (req, res) => {
+  try {
+    const { sendOneDayBeforeMissingVideoAlerts } = require('../services/tutoAdminReminderService');
+    const dryRun = Boolean(req.body?.dryRun);
+    const force = req.body?.force !== undefined ? Boolean(req.body.force) : true;
+    const targetChatId = req.body?.targetChatId ? String(req.body.targetChatId).trim() : null;
+    const result = await sendOneDayBeforeMissingVideoAlerts({
+      dryRun,
+      force,
+      targetChatId,
+      respectActiveWindow: false,
+    });
+    return res.status(result.ok === false ? 400 : 200).json(result);
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.clearTutoReadCache = () => {
+  tutoReadCache.map.clear();
+};
+
 module.exports = router;

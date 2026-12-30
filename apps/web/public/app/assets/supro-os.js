@@ -905,6 +905,8 @@ async function load300x8Schedule(dayOverride) {
 
     const doneSet = new Set((res.completed_today || []).map((c) => Number(c.session_number)));
     _tutoState.currentSessions = res.sessions || [];
+    _tutoState.lastCourseId = res.course_id || 'school-std-10';
+    _tutoState.lastDayNumber = Number(res.day_number || 1);
     const box = document.getElementById('v2Day300Box');
     const isLockedView = Boolean(res.day_locked);
     if (box) {
@@ -1930,18 +1932,181 @@ window.onTutoTrackOrBoardChange = onTutoTrackOrBoardChange;
 window.onTutoTermChange = onTutoTermChange;
 window.jumpToTermStartDay = jumpToTermStartDay;
 
-function toYoutubeEmbedUrl(rawUrl) {
+let _eduYtPlayer = null;
+let _eduYtPollTimer = null;
+
+function extractYoutubeVideoId(rawUrl) {
   const s = String(rawUrl || '').trim();
   if (!s) return '';
-  let vid = '';
-  const m1 = s.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
-  const m2 = s.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
-  const m3 = s.match(/youtube\.com\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{11})/);
-  if (m1) vid = m1[1];
-  else if (m2) vid = m2[1];
-  else if (m3) vid = m3[1];
-  else if (/^[a-zA-Z0-9_-]{11}$/.test(s)) vid = s;
-  return vid ? `https://www.youtube-nocookie.com/embed/${vid}?rel=0` : '';
+  const m = s.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^\s&#]*&)*v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
+  if (m && m[1]) return m[1];
+  return /^[A-Za-z0-9_-]{11}$/.test(s) ? s : '';
+}
+
+function toYoutubeEmbedUrl(rawUrl) {
+  const vid = extractYoutubeVideoId(rawUrl);
+  return vid ? `https://www.youtube-nocookie.com/embed/${vid}?enablejsapi=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&fs=0&disablekb=1` : '';
+}
+
+function fmtEduTime(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${rem < 10 ? '0' : ''}${rem}`;
+}
+
+function destroyEduYtPlayer() {
+  if (_eduYtPollTimer) {
+    clearInterval(_eduYtPollTimer);
+    _eduYtPollTimer = null;
+  }
+  if (_eduYtPlayer && typeof _eduYtPlayer.destroy === 'function') {
+    try { _eduYtPlayer.destroy(); } catch {}
+  }
+  _eduYtPlayer = null;
+}
+
+function closeTutOHourModal() {
+  destroyEduYtPlayer();
+  closeModal('modalTutOHourViewer');
+}
+
+function ensureYouTubeIframeApi() {
+  if (window.YT && typeof window.YT.Player === 'function') {
+    return Promise.resolve(window.YT);
+  }
+  if (window._suproYtApiPromise) return window._suproYtApiPromise;
+  window._suproYtApiPromise = new Promise((resolve) => {
+    const prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      try { if (typeof prevReady === 'function') prevReady(); } catch {}
+      resolve(window.YT);
+    };
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.async = true;
+    tag.onerror = () => resolve(null);
+    document.head.appendChild(tag);
+    setTimeout(() => resolve(window.YT && window.YT.Player ? window.YT : null), 4500);
+  });
+  return window._suproYtApiPromise;
+}
+
+async function mountCleanEduYoutubePlayer(videoId, sessionIdx) {
+  destroyEduYtPlayer();
+  const wrap = document.getElementById('eduYtWrapper');
+  const stage = document.getElementById('eduYtStage');
+  const shield = document.getElementById('eduYtOverlayShield');
+  const shieldTitle = document.getElementById('eduYtShieldTitle');
+  const shieldSub = document.getElementById('eduYtShieldSub');
+  const shieldBtn = document.getElementById('eduYtShieldBtn');
+  const playBtn = document.getElementById('eduYtPlayBtn');
+  const seekInp = document.getElementById('eduYtSeek');
+  const timeLbl = document.getElementById('eduYtTimeLbl');
+  if (!wrap || !stage || !videoId) return;
+
+  const showShield = (mode) => {
+    if (!shield) return;
+    if (mode === 'playing') {
+      shield.style.display = 'none';
+      if (playBtn) playBtn.textContent = '⏸ Pause';
+      return;
+    }
+    shield.style.display = 'flex';
+    if (playBtn) playBtn.textContent = '▶ Play';
+    if (mode === 'ended') {
+      if (shieldTitle) shieldTitle.textContent = '🎉 Lesson Complete!';
+      if (shieldSub) shieldSub.textContent = 'Stay focused — no distracting suggestions shown.';
+      if (shieldBtn) shieldBtn.textContent = '🔁 Replay Video';
+    } else if (mode === 'error') {
+      if (shieldTitle) shieldTitle.textContent = '⚠️ Video Restricted in Embedded View';
+      if (shieldSub) shieldSub.textContent = 'This creator disabled educational embeds. Contact Admin to replace link.';
+      if (shieldBtn) shieldBtn.textContent = 'Retry';
+    } else {
+      if (shieldTitle) shieldTitle.textContent = '⏸ Lesson Paused · Focus Mode';
+      if (shieldSub) shieldSub.textContent = 'Ad-free educational player · Tap below to continue';
+      if (shieldBtn) shieldBtn.textContent = '▶ Resume Lesson';
+    }
+  };
+
+  const YT = await ensureYouTubeIframeApi();
+  if (!YT || typeof YT.Player !== 'function') {
+    const cleanSrc = toYoutubeEmbedUrl(videoId);
+    stage.innerHTML = `<iframe src="${esc(cleanSrc)}" style="position:absolute;inset:0;width:100%;height:100%;border:0;" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
+    showShield('playing');
+    return;
+  }
+
+  _eduYtPlayer = new YT.Player('eduYtStage', {
+    host: 'https://www.youtube-nocookie.com',
+    videoId,
+    playerVars: {
+      controls: 0,
+      rel: 0,
+      modestbranding: 1,
+      iv_load_policy: 3,
+      playsinline: 1,
+      fs: 0,
+      disablekb: 1,
+      origin: window.location.origin,
+    },
+    events: {
+      onReady: () => {
+        showShield('paused');
+        if (shieldBtn) shieldBtn.textContent = '▶ Start Focus Lesson';
+      },
+      onStateChange: (ev) => {
+        if (ev.data === YT.PlayerState.PLAYING) showShield('playing');
+        else if (ev.data === YT.PlayerState.PAUSED) showShield('paused');
+        else if (ev.data === YT.PlayerState.ENDED) showShield('ended');
+      },
+      onError: () => showShield('error'),
+    },
+  });
+
+  window._eduYtTogglePlay = () => {
+    if (!_eduYtPlayer || typeof _eduYtPlayer.getPlayerState !== 'function') return;
+    const st = _eduYtPlayer.getPlayerState();
+    if (st === 1) _eduYtPlayer.pauseVideo();
+    else {
+      if (st === 0 && typeof _eduYtPlayer.seekTo === 'function') _eduYtPlayer.seekTo(0, true);
+      _eduYtPlayer.playVideo();
+    }
+  };
+  window._eduYtSeekDelta = (delta) => {
+    if (!_eduYtPlayer || typeof _eduYtPlayer.getCurrentTime !== 'function') return;
+    const cur = _eduYtPlayer.getCurrentTime() || 0;
+    const dur = _eduYtPlayer.getDuration() || 0;
+    const target = Math.max(0, Math.min(dur || cur + delta, cur + delta));
+    _eduYtPlayer.seekTo(target, true);
+  };
+  window._eduYtSetRate = (rate) => {
+    if (_eduYtPlayer && typeof _eduYtPlayer.setPlaybackRate === 'function') {
+      _eduYtPlayer.setPlaybackRate(Number(rate) || 1);
+    }
+  };
+  window._eduYtToggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      wrap.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
+  window._eduYtScrubTo = (pct) => {
+    if (!_eduYtPlayer || typeof _eduYtPlayer.getDuration !== 'function') return;
+    const dur = _eduYtPlayer.getDuration() || 0;
+    if (dur > 0) _eduYtPlayer.seekTo((Number(pct) / 100) * dur, true);
+  };
+
+  _eduYtPollTimer = setInterval(() => {
+    if (!_eduYtPlayer || typeof _eduYtPlayer.getCurrentTime !== 'function') return;
+    const cur = _eduYtPlayer.getCurrentTime() || 0;
+    const dur = _eduYtPlayer.getDuration() || 0;
+    if (timeLbl) timeLbl.textContent = `${fmtEduTime(cur)} / ${fmtEduTime(dur)}`;
+    if (seekInp && dur > 0 && document.activeElement !== seekInp) {
+      seekInp.value = String(Math.round((cur / dur) * 100));
+    }
+  }, 500);
 }
 
 function openTutOHourViewer(sessionIdx, mode) {
@@ -1955,20 +2120,60 @@ function openTutOHourViewer(sessionIdx, mode) {
 
   if (badge) badge.textContent = `HOUR ${s.session_number} · ${s.time_window || s.slot_time || ''}`;
   if (title) title.textContent = `${s.subject || 'Lesson'}: ${s.topic_title || ''}`;
-  if (sub) sub.textContent = s.mode || '';
+  if (sub) sub.textContent = `${s.mode || ''} · Clean Distraction-Free Focus Player`;
 
   const ytUrl = String(s.youtube_url || '').trim();
-  const embed = toYoutubeEmbedUrl(ytUrl);
+  const vid = extractYoutubeVideoId(ytUrl);
   const cUrl = String(s.content_url || '').trim();
   const aiJson = s.ai_content_json && typeof s.ai_content_json === 'object' ? s.ai_content_json : null;
   const aiMd = String(s.ai_content_markdown || '').trim();
 
   let html = '';
-  if ((mode === 'youtube' || ytUrl) && ytUrl) {
-    html += embed
-      ? `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;margin-bottom:12px;background:#000;"><iframe src="${esc(embed)}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>`
-      : '';
-    html += `<div class="list-row" style="cursor:default;margin-bottom:10px;"><div class="between" style="flex-wrap:wrap;gap:6px;"><span>🎬 Video Link</span><a href="${esc(ytUrl)}" target="_blank" rel="noopener" class="btn btn-wa" style="padding:5px 11px;font-size:11.5px;text-decoration:none;">Open on YouTube ↗</a></div></div>`;
+  if ((mode === 'youtube' || ytUrl) && vid) {
+    html += `
+      <div id="eduYtWrapper" style="background:#050b16;border:1px solid rgba(56,189,248,.24);border-radius:14px;overflow:hidden;margin-bottom:12px;">
+        <div style="position:relative;padding-bottom:56.25%;height:0;background:#000;user-select:none;">
+          <div id="eduYtStage" style="position:absolute;inset:0;width:100%;height:100%;"></div>
+          <!-- Blocks YouTube upper chrome / share / channel redirect taps -->
+          <div style="position:absolute;top:0;left:0;right:0;height:56px;z-index:4;background:transparent;" title="Distraction-Free AISOLOGY Classroom"></div>
+          <!-- Blocks bottom-right YouTube logo redirect -->
+          <div style="position:absolute;bottom:0;right:0;width:110px;height:44px;z-index:4;background:transparent;"></div>
+          <!-- Center Focus Shield when paused/ended (completely hides suggested videos) -->
+          <div id="eduYtOverlayShield" style="position:absolute;inset:0;z-index:5;background:rgba(4,10,22,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;gap:10px;">
+            <span class="ver-pill">AISOLOGY FOCUS CLASSROOM</span>
+            <h4 id="eduYtShieldTitle" style="margin:0;font-size:17px;">▶ Ready to Learn</h4>
+            <p id="eduYtShieldSub" class="sub" style="margin:0;max-width:340px;">Zero suggested videos · Zero distracting controls</p>
+            <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
+              <button type="button" class="btn btn-wa" id="eduYtShieldBtn" onclick="window._eduYtTogglePlay?.()">▶ Start Focus Lesson</button>
+              <button type="button" class="btn btn-soft" onclick="closeTutOHourModal();complete300x8SessionUI?.(_tutoState.lastCourseId||'school-std-10',Number(_tutoState.lastDayNumber||1),${Number(s.session_number || sessionIdx + 1)})">✅ Mark Hour ${Number(s.session_number || sessionIdx + 1)} Done</button>
+            </div>
+          </div>
+        </div>
+        <div style="padding:10px 12px;background:#0b1324;border-top:1px solid rgba(148,163,184,.18);display:flex;flex-direction:column;gap:8px;">
+          <input id="eduYtSeek" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#10b981;cursor:pointer;" oninput="window._eduYtScrubTo?.(this.value)" />
+          <div class="between" style="gap:6px;flex-wrap:wrap;">
+            <div class="row" style="gap:5px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-wa" style="padding:5px 10px;font-size:12px;" id="eduYtPlayBtn" onclick="window._eduYtTogglePlay?.()">▶ Play</button>
+              <button type="button" class="chip-btn" style="padding:5px 9px;font-size:11.5px;" onclick="window._eduYtSeekDelta?.(-10)">↺ 10s</button>
+              <button type="button" class="chip-btn" style="padding:5px 9px;font-size:11.5px;" onclick="window._eduYtSeekDelta?.(10)">10s ↻</button>
+              <span id="eduYtTimeLbl" style="font-size:11.5px;color:#cbd5e1;font-variant-numeric:tabular-nums;margin-left:4px;">0:00 / 0:00</span>
+            </div>
+            <div class="row" style="gap:6px;">
+              <select style="padding:4px 8px;font-size:11.5px;border-radius:8px;background:#111c33;color:#e2e8f0;border:1px solid rgba(148,163,184,.25);" onchange="window._eduYtSetRate?.(this.value)" title="Playback Speed">
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1.0×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2.0×</option>
+              </select>
+              <button type="button" class="chip-btn" style="padding:5px 9px;font-size:11.5px;" onclick="window._eduYtToggleFullscreen?.()">⛶ Focus Fullscreen</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else if (mode === 'youtube' && !ytUrl) {
+    html += `<div class="status-note status-warn" style="margin-bottom:10px;">⏳ Admin video for Hour ${Number(s.session_number || sessionIdx + 1)} is being updated. Study the AI notes below in the meantime!</div>`;
   }
   if (cUrl) {
     html += `<div class="list-row" style="cursor:default;margin-bottom:10px;"><div class="between" style="flex-wrap:wrap;gap:6px;"><span>📄 External Study Content</span><a href="${esc(cUrl)}" target="_blank" rel="noopener" class="btn btn-blue" style="padding:5px 11px;font-size:11.5px;text-decoration:none;">Open Content Link ↗</a></div></div>`;
@@ -1992,6 +2197,9 @@ function openTutOHourViewer(sessionIdx, mode) {
   }
   body.innerHTML = html || '<p class="sub">No extra content attached for this hour yet.</p>';
   openModal('modalTutOHourViewer');
+  if ((mode === 'youtube' || ytUrl) && vid) {
+    mountCleanEduYoutubePlayer(vid, sessionIdx).catch(() => {});
+  }
 }
 
 const _admStudioState = {
@@ -2218,7 +2426,39 @@ function shiftAdminDay(delta) {
   loadAdminHourlyStudio();
 }
 
+function openAdminTelegramLink() {
+  const cleanPhone = String(STATE.phone || '').replace(/\D/g, '').slice(-10);
+  const arg = cleanPhone ? `admin_link_${cleanPhone}` : 'admin_link';
+  window.open(`https://t.me/Aishleetech_bot?start=${encodeURIComponent(arg)}`, '_blank', 'noopener');
+}
+
+async function triggerAdminMissingVideosAlertUi() {
+  const btn = document.getElementById('admCheckMissingBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Checking...'; }
+  try {
+    const res = await api('/api/tuto/admin/check-missing-videos', {
+      method: 'POST',
+      body: JSON.stringify({ force: true }),
+    });
+    const list = res.courses || [];
+    if (!list.length) {
+      (window.suproToast || window.alert)('✅ All active learners already have curated Next-Day videos!');
+    } else if (res.alertedCount > 0) {
+      (window.suproToast || window.alert)(`📢 Sent Telegram alert to Admin for ${list.length} upcoming course plan(s)! Open @Aishleetech_bot to paste YouTube links.`);
+    } else {
+      (window.suproToast || window.alert)(`Found ${list.length} course(s) missing Next-Day videos. Connect Admin Telegram first!`, true);
+    }
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message || 'Failed to check missing videos', true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '📢 Alert Missing Next-Day Videos'; }
+  }
+}
+
 window.openTutOHourViewer = openTutOHourViewer;
+window.closeTutOHourModal = closeTutOHourModal;
+window.openAdminTelegramLink = openAdminTelegramLink;
+window.triggerAdminMissingVideosAlertUi = triggerAdminMissingVideosAlertUi;
 window.loadAdminHourlyStudio = loadAdminHourlyStudio;
 window.saveAdminHourlyStudio = saveAdminHourlyStudio;
 window.aiGenerateSingleAdminHour = aiGenerateSingleAdminHour;

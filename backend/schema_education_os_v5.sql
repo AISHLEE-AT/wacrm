@@ -57,3 +57,28 @@ ALTER TABLE IF EXISTS public.tuto_course_day_plans
   ADD COLUMN IF NOT EXISTS school_board VARCHAR(24) NOT NULL DEFAULT 'ALL',
   ADD COLUMN IF NOT EXISTS updated_by VARCHAR(64),
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
+CREATE TABLE IF NOT EXISTS public.tuto_admin_tg_sessions (
+  chat_id VARCHAR(64) PRIMARY KEY,
+  admin_phone VARCHAR(20),
+  track_key VARCHAR(40) NOT NULL DEFAULT 'class_10',
+  school_board VARCHAR(24) NOT NULL DEFAULT 'TNSB',
+  course_id VARCHAR(64) NOT NULL DEFAULT 'tnsb-ta-10',
+  day_number INTEGER NOT NULL DEFAULT 1,
+  hour_index INTEGER NOT NULL DEFAULT 1,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.tuto_admin_telegram_alerts (
+  id SERIAL PRIMARY KEY,
+  admin_chat_id VARCHAR(64) NOT NULL,
+  alert_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  course_id VARCHAR(64) NOT NULL,
+  track_key VARCHAR(40) NOT NULL,
+  school_board VARCHAR(24) NOT NULL DEFAULT 'ALL',
+  day_number INTEGER NOT NULL,
+  missing_hours JSONB NOT NULL DEFAULT '[]'::jsonb,
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (admin_chat_id, alert_date, course_id, day_number)
+);
+

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../services/teacho_supabase_service.dart';
+import '../widgets/edu_youtube_player_sheet.dart';
 
 class TeachoPlayerSheet extends StatefulWidget {
   final String topicTitle;
@@ -8,6 +9,7 @@ class TeachoPlayerSheet extends StatefulWidget {
   final String courseTitle;
   final String courseId;
   final int dayNumber;
+  final String? youtubeUrl;
   final Function(int xp)? onComplete;
 
   const TeachoPlayerSheet({
@@ -17,6 +19,7 @@ class TeachoPlayerSheet extends StatefulWidget {
     required this.courseTitle,
     required this.courseId,
     required this.dayNumber,
+    this.youtubeUrl,
     this.onComplete,
   });
 
@@ -27,6 +30,7 @@ class TeachoPlayerSheet extends StatefulWidget {
     required String courseTitle,
     required String courseId,
     required int dayNumber,
+    String? youtubeUrl,
     Function(int xp)? onComplete,
   }) {
     return showModalBottomSheet(
@@ -39,6 +43,7 @@ class TeachoPlayerSheet extends StatefulWidget {
         courseTitle: courseTitle,
         courseId: courseId,
         dayNumber: dayNumber,
+        youtubeUrl: youtubeUrl,
         onComplete: onComplete,
       ),
     );
@@ -52,7 +57,6 @@ class _TeachoPlayerSheetState extends State<TeachoPlayerSheet> with SingleTicker
   late TabController _tabController;
   LessonContent? _content;
   bool _isLoading = true;
-  bool _isPlaying = true;
   int _currentFlashcardIndex = 0;
   bool _isCardFlipped = false;
   final Map<int, int> _selectedAnswers = {};
@@ -208,106 +212,44 @@ class _TeachoPlayerSheetState extends State<TeachoPlayerSheet> with SingleTicker
             ),
           ),
 
-          // Video Simulation / Player Container
-          Container(
-            height: 180,
-            width: double.infinity,
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: Colors.black,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF1E293B)),
-            ),
-            child: Stack(
-              children: [
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+          // Distraction-Free Educational YouTube Player
+          Builder(
+            builder: (context) {
+              final rawVideo = (widget.youtubeUrl ?? '').trim().isNotEmpty
+                  ? widget.youtubeUrl!.trim()
+                  : (_content?.videoId ?? '').trim();
+              final hasVideo = extractEduYouTubeVideoId(rawVideo).isNotEmpty;
+              if (!hasVideo) {
+                return Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0E172A),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFF1E293B)),
+                  ),
+                  child: const Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.2),
-                          shape: BoxShape.circle,
+                      Icon(LucideIcons.sparkles, color: Color(0xFF10B981), size: 16),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Interactive Study Notes, Flashcards & Practice Quiz Ready Below',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFCBD5E1)),
                         ),
-                        child: const Icon(LucideIcons.play, color: Color(0xFF10B981), size: 28),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _content?.videoTitle ?? widget.topicTitle,
-                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                      ),
-                      const Text(
-                        'HD Masterclass • TeachO AI Player',
-                        style: TextStyle(color: Colors.white54, fontSize: 10),
                       ),
                     ],
                   ),
+                );
+              }
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: EduYoutubePlayer(
+                  videoUrlOrId: rawVideo,
+                  title: _content?.videoTitle ?? widget.topicTitle,
                 ),
-                // Play / Pause / Replay Controls Overlay
-                Positioned(
-                  bottom: 8,
-                  left: 12,
-                  right: 12,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          GestureDetector(
-                            onTap: () => setState(() => _isPlaying = !_isPlaying),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF10B981),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(_isPlaying ? LucideIcons.pause : LucideIcons.play, size: 12, color: Colors.black),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    _isPlaying ? 'Pause' : 'Play',
-                                    style: const TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: () => setState(() => _isPlaying = true),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF1E293B),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Row(
-                                children: [
-                                  Icon(LucideIcons.rotateCcw, size: 12, color: Colors.white70),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Replay',
-                                    style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.bold),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Text(
-                        '0ms Stream',
-                        style: TextStyle(color: Color(0xFF10B981), fontSize: 10, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              );
+            },
           ),
 
           const SizedBox(height: 10),

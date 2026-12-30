@@ -13,6 +13,7 @@ import '../data/whole_year_day_plan_engine.dart';
 import '../services/tuto_oci_service.dart';
 import '../widgets/student_onboarding_dialog.dart';
 import '../widgets/tuto_daily_planner_cockpit.dart';
+import '../widgets/edu_youtube_player_sheet.dart';
 import 'teacho_player_sheet.dart';
 
 class TeachoScreen extends ConsumerStatefulWidget {
@@ -1348,11 +1349,18 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
                       children: [
                         if (yt.isNotEmpty)
                           InkWell(
-                            onTap: () => _openExternalLink(yt),
+                            onTap: () => EduYoutubePlayerSheet.show(
+                              context,
+                              videoUrlOrId: yt,
+                              title: (s['topic_title'] ?? s['subject'] ?? 'Focus Lesson').toString(),
+                              subject: (s['subject'] ?? '').toString(),
+                              hourNumber: int.tryParse((s['session_number'] ?? '1').toString()) ?? 1,
+                              dayNumber: int.tryParse((_dailySchedule?['day_number'] ?? _playerDayNumber).toString()) ?? _playerDayNumber,
+                            ),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(color: const Color(0xFFF43F5E).withOpacity(0.18), borderRadius: BorderRadius.circular(8)),
-                              child: const Text('▶ YouTube', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFFDA4AF))),
+                              child: const Text('▶ Watch Video', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFFDA4AF))),
                             ),
                           ),
                         if (cu.isNotEmpty)
