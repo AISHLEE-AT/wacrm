@@ -4,8 +4,76 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import {
   GraduationCap, ArrowLeft, Target, Calendar, Search, ChevronDown,
-  CheckCircle2, Clock, ChevronRight, Play, BookOpen, Lock, Zap, Compass, X
+  CheckCircle2, Clock, ChevronRight, Play, BookOpen, Lock, Zap, Compass, X, Users, Plus, Trash2
 } from 'lucide-react';
+
+const OCI_API_BASE = 'https://api.aisology.win';
+
+function courseIdToTrackKey(courseId: string): string {
+  const id = String(courseId || '').toLowerCase();
+  if (id === 'school-lkg') return 'lkg';
+  if (id === 'school-ukg') return 'ukg';
+  const stdM = id.match(/^school-std-(\d+)$/);
+  if (stdM) return `class_${stdM[1]}`;
+  if (id.startsWith('degree-be')) return 'college_engg';
+  if (id.startsWith('degree-')) return 'college_ug';
+  if (id === 'entrance-neet') return 'neet';
+  if (id === 'entrance-jee') return 'jee';
+  if (id === 'entrance-gate') return 'gate';
+  if (id === 'entrance-cuet') return 'cuet';
+  if (id === 'entrance-clat') return 'clat';
+  if (id === 'entrance-cat' || id === 'entrance-tancet') return 'mba';
+  if (id === 'defense-exams') return 'nda';
+  if (id === 'tnpsc-group4') return 'tnpsc_4';
+  if (id === 'tnpsc-group2') return 'tnpsc_2';
+  if (id === 'tnpsc-group1') return 'tnpsc_1';
+  if (id.startsWith('tnusrb')) return 'tnusrb';
+  if (id === 'trb-tet') return 'trb_tet';
+  if (id === 'tn-forest') return 'ifs';
+  if (id === 'upsc-cse') return 'upsc';
+  if (id.startsWith('bank-')) return 'banking';
+  if (id.startsWith('ssc-') || id.startsWith('rrb-')) return 'ssc';
+  return 'class_10';
+}
+
+function trackKeyToCourseId(trackKey: string): string {
+  const k = String(trackKey || '').toLowerCase();
+  if (k === 'lkg') return 'school-lkg';
+  if (k === 'ukg') return 'school-ukg';
+  const clsM = k.match(/^class_(\d+)$/);
+  if (clsM) return `school-std-${clsM[1]}`;
+  if (k === 'intl') return 'school-std-10';
+  if (k === 'college_engg') return 'degree-be-cse';
+  if (k === 'college_ug') return 'degree-bsc-cs';
+  if (k === 'neet') return 'entrance-neet';
+  if (k === 'jee') return 'entrance-jee';
+  if (k === 'gate') return 'entrance-gate';
+  if (k === 'cuet') return 'entrance-cuet';
+  if (k === 'clat') return 'entrance-clat';
+  if (k === 'mba') return 'entrance-cat';
+  if (k === 'nda') return 'defense-exams';
+  if (k === 'tnpsc_4') return 'tnpsc-group4';
+  if (k === 'tnpsc_2') return 'tnpsc-group2';
+  if (k === 'tnpsc_1') return 'tnpsc-group1';
+  if (k === 'tnusrb') return 'tnusrb-si';
+  if (k === 'trb_tet') return 'trb-tet';
+  if (k === 'ifs') return 'tn-forest';
+  if (k === 'upsc') return 'upsc-cse';
+  if (k === 'banking') return 'bank-ibps-sbi-po';
+  if (k === 'ssc') return 'ssc-cgl';
+  return DEFAULT_COURSE.id;
+}
+
+function boardToApi(b: SchoolBoard): string {
+  return b === 'ICSE_INTL' ? 'INTL' : b;
+}
+
+function apiToBoard(b?: string): SchoolBoard {
+  const u = String(b || 'TNSB').toUpperCase();
+  if (u === 'CBSE') return 'CBSE';
+  if (u === 'INTL' || u === 'ICSE_INTL') return 'ICSE_INTL';
+  return 'TNSB';
+}
 
 import { ALL_COURSES, DEFAULT_COURSE, CourseOption, SchoolBoard, FEATURED_JUNIOR_COURSES } from '@/data/coursesCatalog';
 import { getReleasedDaySummariesForCourse, getCompletedDaysForCourse, DayPlanSummaryItem, getMaxUnlockedDay } from '@/data/curriculum/wholeYearDayPlanEngine';
@@ -24,7 +92,7 @@ export type LearnerStream = 'school' | 'entrance' | 'career' | 'college';
 export default function TutOWebPage() {
   // Global State
   const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'daily_mission' | 'tnpsc_plan' | 'curriculum_grid' | 'ambitions'>('tnpsc_plan');
+  const [activeTab, setActiveTab] = useState<'daily_mission' | 'tnpsc_plan' | 'curriculum_grid' | 'ambitions'>('daily_mission');
   const [activeStream, setActiveStream] = useState<LearnerStream>('career');
   const [userPhone, setUserPhone] = useState<string>('anonymous');
   
@@ -35,6 +103,21 @@ export default function TutOWebPage() {
   const [activeAmbitionId, setActiveAmbitionId] = useState<string>('jr-ias');
   const [isCoursePickerOpen, setIsCoursePickerOpen] = useState(false);
   const [courseSearchQuery, setCourseSearchQuery] = useState('');
+
+  // Multi-learner Family State + Adaptive Syllabus Template
+  const [activeLearnerKey, setActiveLearnerKey] = useState<string>('primary');
+  const [familyLearners, setFamilyLearners] = useState<any[]>([]);
+  const [isAddLearnerOpen, setIsAddLearnerOpen] = useState(false);
+  const [newLearnerName, setNewLearnerName] = useState('');
+  const [newLearnerTrack, setNewLearnerTrack] = useState('lkg');
+  const [newLearnerBoard, setNewLearnerBoard] = useState<SchoolBoard>('TNSB');
+  const [activeTermKey, setActiveTermKey] = useState<string>('');
+  const [adaptiveTemplate, setAdaptiveTemplate] = useState<any | null>(null);
+
+  const storageCourseKey = useMemo(
+    () => (activeLearnerKey === 'primary' ? selectedCourse.id : `${activeLearnerKey}::${selectedCourse.id}`),
+    [activeLearnerKey, selectedCourse.id]
+  );
 
   const registeredAcademicInfo = useMemo(() => parseAcademicClass(registeredAcademicClass), [registeredAcademicClass]);
 
@@ -137,9 +220,13 @@ export default function TutOWebPage() {
       else if (course.category.includes('tnpsc') || course.category.includes('upsc') || course.category.includes('banking') || course.category.includes('ssc')) setActiveStream('career');
       else if (course.category.includes('college')) setActiveStream('college');
 
-      const doneSet = await getCompletedDaysForCourse(course.id);
+      const savedLearnerKey = typeof window !== 'undefined' ? (window.localStorage.getItem('tuto_active_learner_key') || 'primary') : 'primary';
+      setActiveLearnerKey(savedLearnerKey);
+      const storageKey = savedLearnerKey === 'primary' ? course.id : `${savedLearnerKey}::${course.id}`;
+
+      const doneSet = await getCompletedDaysForCourse(storageKey);
       setCompletedDays(doneSet);
-      const maxDay = await getMaxUnlockedDay(course.id);
+      const maxDay = await getMaxUnlockedDay(storageKey);
       setMaxUnlockedDay(maxDay);
       await refreshReleasedDays(course.id, course.title, board, doneSet);
     };
@@ -147,23 +234,125 @@ export default function TutOWebPage() {
     loadSavedState();
   }, [refreshReleasedDays]);
 
-  const handleSelectCourse = async (course: CourseOption) => {
+  const loadAdaptiveTemplate = useCallback(async (courseId: string, board: SchoolBoard, learnerKey: string, term: string, dayNum: number, phoneVal: string) => {
+    try {
+      const track = courseIdToTrackKey(courseId);
+      const apiBoard = boardToApi(board);
+      const cleanPhone = phoneVal && phoneVal !== 'anonymous' ? phoneVal : '';
+      const q = new URLSearchParams({
+        phone: cleanPhone,
+        track,
+        board: apiBoard,
+        learner_key: learnerKey || 'primary',
+        day: String(dayNum || 1),
+      });
+      if (term) q.set('term', term);
+      const res = await fetch(`${OCI_API_BASE}/api/edu/tuto/template?${q.toString()}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.template) setAdaptiveTemplate(data.template);
+      if (Array.isArray(data?.family_learners)) setFamilyLearners(data.family_learners);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    loadAdaptiveTemplate(selectedCourse.id, selectedBoard, activeLearnerKey, activeTermKey, playerDayNumber, userPhone);
+  }, [selectedCourse.id, selectedBoard, activeLearnerKey, activeTermKey, playerDayNumber, userPhone, loadAdaptiveTemplate]);
+
+  const handleSelectCourse = async (course: CourseOption, explicitLearnerKey?: string, explicitBoard?: SchoolBoard) => {
+    const lKey = explicitLearnerKey || activeLearnerKey;
     setSelectedCourse(course);
     setIsCoursePickerOpen(false);
+    setActiveTermKey('');
+    if (!course.id.startsWith('tnpsc') && activeTab === 'tnpsc_plan') {
+      setActiveTab('daily_mission');
+    }
     
-    let board: SchoolBoard = 'TNSB';
-    if (typeof window !== 'undefined') {
+    let board: SchoolBoard = explicitBoard || 'TNSB';
+    if (!explicitBoard && typeof window !== 'undefined') {
       window.localStorage.setItem('tuto_active_course_id', course.id);
       const savedBoard = window.localStorage.getItem(`tuto_selected_board_${course.id}`);
       if (savedBoard) board = savedBoard as SchoolBoard;
     }
     
     setSelectedBoard(board);
-    const doneSet = await getCompletedDaysForCourse(course.id);
+    const sKey = lKey === 'primary' ? course.id : `${lKey}::${course.id}`;
+    const doneSet = await getCompletedDaysForCourse(sKey);
     setCompletedDays(doneSet);
-    const maxDay = await getMaxUnlockedDay(course.id);
+    const maxDay = await getMaxUnlockedDay(sKey);
     setMaxUnlockedDay(maxDay);
+    setPlayerDayNumber(maxDay);
     await refreshReleasedDays(course.id, course.title, board, doneSet);
+  };
+
+  const handleSwitchBoard = async (board: SchoolBoard) => {
+    setSelectedBoard(board);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(`tuto_selected_board_${selectedCourse.id}`, board);
+    }
+    await refreshReleasedDays(selectedCourse.id, selectedCourse.title, board, completedDays);
+  };
+
+  const handleSwitchFamilyLearner = async (learner: any) => {
+    const nextKey = String(learner?.learner_key || 'primary');
+    setActiveLearnerKey(nextKey);
+    if (typeof window !== 'undefined') window.localStorage.setItem('tuto_active_learner_key', nextKey);
+    const cleanPhone = userPhone && userPhone !== 'anonymous' ? userPhone : '';
+    if (cleanPhone) {
+      fetch(`${OCI_API_BASE}/api/edu/family-learners/switch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanPhone, learner_key: nextKey }),
+      }).catch(() => {});
+    }
+    const targetCourseId = trackKeyToCourseId(learner?.track_key || 'class_10');
+    const matchedCourse = ALL_COURSES.find((c) => c.id === targetCourseId) || selectedCourse;
+    await handleSelectCourse(matchedCourse, nextKey, apiToBoard(learner?.school_board));
+  };
+
+  const handleAddFamilyLearner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newLearnerName.trim()) return;
+    const cleanPhone = userPhone && userPhone !== 'anonymous' ? userPhone : '';
+    const apiBoard = boardToApi(newLearnerBoard);
+    if (cleanPhone) {
+      const res = await fetch(`${OCI_API_BASE}/api/edu/family-learners`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: cleanPhone,
+          learner_name: newLearnerName.trim(),
+          track_key: newLearnerTrack,
+          school_board: apiBoard,
+          set_active: true,
+        }),
+      }).then((r) => r.json()).catch(() => null);
+      if (res?.learners) setFamilyLearners(res.learners);
+      if (res?.active_learner_key) {
+        const added = res.learners.find((l: any) => l.learner_key === res.active_learner_key);
+        if (added) await handleSwitchFamilyLearner(added);
+      }
+    } else {
+      const localKey = `child_${Date.now()}`;
+      const localObj = { learner_key: localKey, learner_name: newLearnerName.trim(), track_key: newLearnerTrack, school_board: apiBoard, unlocked_day: 1, is_active: true };
+      setFamilyLearners((prev) => [...prev.map((p) => ({ ...p, is_active: false })), localObj]);
+      await handleSwitchFamilyLearner(localObj);
+    }
+    setNewLearnerName('');
+    setIsAddLearnerOpen(false);
+  };
+
+  const handleDeleteFamilyLearner = async (learnerKey: string) => {
+    if (!learnerKey || learnerKey === 'primary') return;
+    const cleanPhone = userPhone && userPhone !== 'anonymous' ? userPhone : '';
+    if (cleanPhone) {
+      await fetch(`${OCI_API_BASE}/api/edu/family-learners/${encodeURIComponent(learnerKey)}?phone=${encodeURIComponent(cleanPhone)}`, { method: 'DELETE' }).catch(() => {});
+    }
+    const nextList = familyLearners.filter((l) => l.learner_key !== learnerKey);
+    setFamilyLearners(nextList);
+    if (activeLearnerKey === learnerKey && nextList[0]) {
+      await handleSwitchFamilyLearner(nextList[0]);
+    }
   };
 
   const handleSelectAmbition = (ambitionId: string) => {
@@ -322,7 +511,174 @@ export default function TutOWebPage() {
         </button>
       </div>
 
-      {/* 2. 4-PERSONA LEARNER STREAM SELECTOR BAR */}
+      {/* 2. FAMILY LEARNERS + ADAPTIVE SYLLABUS & EXAM TEMPLATE */}
+      <div className="bg-card border border-border/80 rounded-3xl p-4 space-y-3 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-emerald-400" />
+            <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
+              Family Learners · Independent 365×8 Progress
+            </span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {(['TNSB', 'CBSE', 'ICSE_INTL'] as SchoolBoard[]).map((b) => (
+              <button
+                key={b}
+                type="button"
+                onClick={() => handleSwitchBoard(b)}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all ${
+                  selectedBoard === b
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+                    : 'bg-muted/60 text-muted-foreground border-border/70 hover:text-foreground'
+                }`}
+              >
+                {b === 'ICSE_INTL' ? 'International' : b}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setIsAddLearnerOpen((v) => !v)}
+              className="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Learner / Child</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Switcher Pills */}
+        <div className="flex flex-wrap gap-2">
+          {familyLearners.length > 0 ? familyLearners.map((l) => (
+            <div key={l.learner_key} className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => handleSwitchFamilyLearner(l)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                  activeLearnerKey === l.learner_key
+                    ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                    : 'bg-muted/50 text-foreground border-border hover:bg-muted'
+                }`}
+              >
+                {l.learner_name} · {String(l.track_key || '').toUpperCase()} ({l.school_board || 'TNSB'}) · D{l.unlocked_day || 1}
+              </button>
+              {l.learner_key !== 'primary' && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteFamilyLearner(l.learner_key)}
+                  className="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg"
+                  title="Remove family learner"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )) : (
+            <span className="text-xs text-muted-foreground">
+              Primary Profile Active · Add LKG, 10th, NEET, or TNPSC siblings on one family account.
+            </span>
+          )}
+        </div>
+
+        {/* Inline Add Learner Form */}
+        {isAddLearnerOpen && (
+          <form onSubmit={handleAddFamilyLearner} className="p-3 rounded-2xl bg-muted/50 border border-sky-500/30 grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input
+              type="text"
+              value={newLearnerName}
+              onChange={(e) => setNewLearnerName(e.target.value)}
+              placeholder="Child / Learner Name (e.g. Kavya)"
+              className="px-3 py-2 rounded-xl bg-background border border-border text-xs font-medium"
+              required
+            />
+            <select
+              value={newLearnerTrack}
+              onChange={(e) => setNewLearnerTrack(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-background border border-border text-xs font-medium"
+            >
+              <option value="lkg">LKG Foundation</option>
+              <option value="ukg">UKG Mastery</option>
+              <option value="class_1">1st Standard</option>
+              <option value="class_5">5th Standard</option>
+              <option value="class_8">8th Standard</option>
+              <option value="class_10">10th Board</option>
+              <option value="class_12">12th Board (+2)</option>
+              <option value="college_ug">College UG Degree</option>
+              <option value="college_engg">College Engg (B.E/B.Tech)</option>
+              <option value="neet">NEET UG</option>
+              <option value="jee">JEE Main &amp; Adv</option>
+              <option value="tnpsc_4">TNPSC Group 4</option>
+              <option value="tnpsc_2">TNPSC Group 2/2A</option>
+              <option value="tnpsc_1">TNPSC Group 1</option>
+              <option value="tnusrb">TNUSRB SI / PC</option>
+              <option value="trb_tet">TRB / TNTET</option>
+              <option value="upsc">UPSC CSE</option>
+              <option value="banking">Banking / SSC / RRB</option>
+            </select>
+            <select
+              value={newLearnerBoard}
+              onChange={(e) => setNewLearnerBoard(e.target.value as SchoolBoard)}
+              className="px-3 py-2 rounded-xl bg-background border border-border text-xs font-medium"
+            >
+              <option value="TNSB">TNSB Samacheer Kalvi</option>
+              <option value="CBSE">CBSE NCERT</option>
+              <option value="ICSE_INTL">International (ICSE/IB)</option>
+            </select>
+            <button type="submit" className="px-3 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl text-xs">
+              Save &amp; Switch
+            </button>
+          </form>
+        )}
+
+        {/* Adaptive Level Syllabus Blueprint & Term Exam Strip */}
+        {adaptiveTemplate && (
+          <div className="pt-2 border-t border-border/60 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold text-foreground">
+                📘 {adaptiveTemplate.label} · ⏱️ {adaptiveTemplate.exam_pattern?.duration} · 📊 {adaptiveTemplate.exam_pattern?.marks} · {adaptiveTemplate.exam_pattern?.marking}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {(adaptiveTemplate.term_options || []).map((term: any) => (
+                  <button
+                    key={term.key}
+                    type="button"
+                    onClick={() => {
+                      setActiveTermKey(term.key);
+                      const target = Math.min(Math.max(1, Number(term.start_day || 1)), maxUnlockedDay);
+                      setPlayerDayNumber(target);
+                    }}
+                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all ${
+                      adaptiveTemplate.active_term?.key === term.key
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-500/50'
+                        : 'bg-muted/40 text-muted-foreground border-border/60 hover:text-foreground'
+                    }`}
+                  >
+                    {term.label} (D{term.start_day}–{term.end_day})
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {(adaptiveTemplate.syllabus_units || []).map((u: any) => (
+                <div key={u.code} className="p-2.5 rounded-2xl bg-muted/35 border border-border/70">
+                  <div className="flex items-center justify-between gap-1 text-xs font-extrabold text-foreground">
+                    <span className="truncate">{u.code}: {u.title}</span>
+                    {u.weightage && <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 shrink-0">{u.weightage}</span>}
+                  </div>
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {(Array.isArray(u.key_topics) ? u.key_topics : String(u.key_topics || '').split(/\s*,\s*/).filter(Boolean)).map((kt: string) => (
+                      <span key={kt} className="text-[10px] px-1.5 py-0.5 rounded bg-background/80 text-muted-foreground border border-border/50">
+                        {kt}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 2.5 4-PERSONA LEARNER STREAM SELECTOR BAR */}
       <div className="bg-muted/40 p-1.5 rounded-2xl border border-border/60 flex items-center gap-1 overflow-x-auto">
         {[
           { id: 'school', label: '🎒 School (1st to 12th)', desc: 'Samacheer Kalvi & CBSE' },
@@ -358,21 +714,6 @@ export default function TutOWebPage() {
       {/* 3. PRIMARY VIEW MODE TABS */}
       <div className="flex border-b border-border/80 gap-3 overflow-x-auto pb-0.5">
         <button
-          onClick={() => setActiveTab('tnpsc_plan')}
-          className={`pb-3 font-extrabold text-sm flex items-center gap-2 border-b-2 transition-all shrink-0 ${
-            activeTab === 'tnpsc_plan'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <Target className="w-4 h-4 text-indigo-400" />
-          <span>🏛️ TNPSC Group 2 (25-Day Centum Plan)</span>
-          <span className="text-[10px] px-2 py-0.5 bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 rounded-full font-black">
-            MAIN FOCUS
-          </span>
-        </button>
-
-        <button
           onClick={() => setActiveTab('daily_mission')}
           className={`pb-3 font-extrabold text-sm flex items-center gap-2 border-b-2 transition-all shrink-0 ${
             activeTab === 'daily_mission'
@@ -381,7 +722,7 @@ export default function TutOWebPage() {
           }`}
         >
           <Calendar className="w-4 h-4" />
-          <span>📅 Today&apos;s Mission (Daily Cockpit)</span>
+          <span>📅 Today&apos;s Mission (365×8 Cockpit)</span>
         </button>
 
         <button
@@ -393,8 +734,22 @@ export default function TutOWebPage() {
           }`}
         >
           <BookOpen className="w-4 h-4" />
-          <span>📚 Curriculum Roadmap (300 Days)</span>
+          <span>📚 365-Day Sequential Roadmap</span>
         </button>
+
+        {selectedCourse.id.startsWith('tnpsc') && (
+          <button
+            onClick={() => setActiveTab('tnpsc_plan')}
+            className={`pb-3 font-extrabold text-sm flex items-center gap-2 border-b-2 transition-all shrink-0 ${
+              activeTab === 'tnpsc_plan'
+                ? 'border-indigo-500 text-indigo-400'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Target className="w-4 h-4 text-indigo-400" />
+            <span>🏛️ TNPSC Centum Plan</span>
+          </button>
+        )}
 
         <button
           onClick={() => setActiveTab('ambitions')}
@@ -405,7 +760,7 @@ export default function TutOWebPage() {
           }`}
         >
           <Compass className="w-4 h-4" />
-          <span>⭐ Futuristic Ambitions</span>
+          <span>⭐ Career Ambitions</span>
           <span className="text-[10px] px-2 py-0.5 bg-amber-500/10 text-amber-500 border border-amber-500/30 rounded-full font-bold">
             {currentAmbitionObj.short}
           </span>
@@ -746,10 +1101,14 @@ export default function TutOWebPage() {
           dayNumber={playerDayNumber}
           course={selectedCourse}
           onDayComplete={async (d) => {
+            if (activeLearnerKey !== 'primary') {
+              const { toggleDayCompletion } = await import('@/data/curriculum/wholeYearDayPlanEngine');
+              await toggleDayCompletion(storageCourseKey, d);
+            }
             const newDoneSet = new Set([...completedDays, d]);
             setCompletedDays(newDoneSet);
             await refreshReleasedDays(selectedCourse.id, selectedCourse.title, selectedBoard, newDoneSet);
-            const maxDay = await getMaxUnlockedDay(selectedCourse.id);
+            const maxDay = await getMaxUnlockedDay(storageCourseKey);
             setMaxUnlockedDay(maxDay);
           }}
         />

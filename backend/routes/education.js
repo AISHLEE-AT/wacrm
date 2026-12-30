@@ -350,6 +350,7 @@ router.get('/year-calendar', async (req, res) => {
       courseId,
       startDay: req.query.start || 1,
       count: req.query.count || 60,
+      learnerKey: req.query.learner_key || 'primary',
     });
     res.json({
       status: 'success',
@@ -379,11 +380,118 @@ router.post('/day/unlock-next', async (req, res) => {
       courseId,
       dayNumber: dayNum,
       completedHoursCount: forcedCount,
+      learnerKey: b.learner_key || 'primary',
     });
     if (!out) return res.status(400).json({ status: 'error', error: 'Valid 10-digit student phone is required' });
     res.json({ status: 'success', ...out, course_id: courseId });
   } catch (err) {
     res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+// ── Education OS v6: Adaptive TutO Syllabus Template & Multi-Learner Family Profiles ──
+
+router.get('/family-learners', async (req, res) => {
+  try {
+    const { listFamilyLearners } = require('../services/academicCalendarService');
+    const data = await listFamilyLearners(req.query.phone || '');
+    res.json({ status: 'success', ...data });
+  } catch (err) {
+    res.status(500).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/family-learners', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const { upsertFamilyLearner } = require('../services/academicCalendarService');
+    const data = await upsertFamilyLearner({
+      phone: b.phone || b.user_phone,
+      learnerKey: b.learner_key || '',
+      learnerName: b.learner_name || b.name || 'Learner',
+      trackKey: b.track_key || b.track || 'class_10',
+      schoolBoard: b.school_board || b.board || 'TNSB',
+      examTerm: b.exam_term || b.term || 'annual',
+      setActive: b.set_active !== false,
+    });
+    res.status(201).json({ status: 'success', ...data });
+  } catch (err) {
+    res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/family-learners/switch', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const { switchActiveFamilyLearner } = require('../services/academicCalendarService');
+    const data = await switchActiveFamilyLearner(b.phone || b.user_phone, b.learner_key || 'primary');
+    res.json({ status: 'success', ...data });
+  } catch (err) {
+    res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.delete('/family-learners/:learnerKey', async (req, res) => {
+  try {
+    const { deleteFamilyLearner } = require('../services/academicCalendarService');
+    const data = await deleteFamilyLearner(req.query.phone || req.body?.phone || '', req.params.learnerKey);
+    res.json({ status: 'success', ...data });
+  } catch (err) {
+    res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.get('/tuto/template', async (req, res) => {
+  try {
+    const { buildAdaptiveTutOTemplate, getAllTracksGroupedForPicker } = require('../services/tutoTemplateService');
+    const { listFamilyLearners, get365YearCalendarOverview } = require('../services/academicCalendarService');
+    const { get300x8DaySchedule } = require('../services/waExamCoachingService');
+
+    const phone = String(req.query.phone || '').trim();
+    const fam = phone ? await listFamilyLearners(phone).catch(() => ({ active_learner_key: 'primary', learners: [] })) : { active_learner_key: 'primary', learners: [] };
+    const requestedLearnerKey = String(req.query.learner_key || fam.active_learner_key || 'primary').trim();
+    const activeLearner = (fam.learners || []).find((l) => l.learner_key === requestedLearnerKey) || fam.learners[0] || null;
+
+    const effTrack = String(req.query.track || activeLearner?.track_key || 'class_10');
+    const effBoard = String(req.query.board || activeLearner?.school_board || 'TNSB');
+    const effTerm = String(req.query.term || activeLearner?.exam_term || '');
+    const effDay = Math.max(1, Math.min(365, Number(req.query.day || 1)));
+
+    const template = buildAdaptiveTutOTemplate({
+      trackInput: effTrack,
+      board: effBoard,
+      term: effTerm,
+      dayNumber: effDay,
+    });
+    const startWindow = Math.max(1, Math.min(336, Number(req.query.cal_start || (Math.floor((effDay - 1) / 30) * 30 + 1))));
+    const [schedule, yearOverview] = await Promise.all([
+      get300x8DaySchedule({
+        phone,
+        trackInput: template.track_key,
+        board: template.school_board,
+        dayNumber: effDay,
+        learnerKey: requestedLearnerKey,
+      }),
+      get365YearCalendarOverview({
+        phone,
+        courseId: template.course_id,
+        startDay: startWindow,
+        count: 30,
+        learnerKey: requestedLearnerKey,
+      }),
+    ]);
+
+    res.json({
+      status: 'success',
+      template,
+      catalog_groups: getAllTracksGroupedForPicker(),
+      family_learners: fam.learners || [],
+      active_learner_key: requestedLearnerKey,
+      schedule,
+      year_overview: yearOverview,
+    });
+  } catch (err) {
+    res.status(500).json({ status: 'error', error: err.message });
   }
 });
 

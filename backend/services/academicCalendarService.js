@@ -85,7 +85,185 @@ function getDayCalendarMetadata(dayNumber = 1) {
   };
 }
 
-async function getUnlockedDayAndProgress(rawPhone, courseId = 'school-std-10') {
+function resolveStorageCourseId(courseId = 'school-std-10', learnerKey = 'primary') {
+  const cleanCourse = String(courseId || 'school-std-10').trim();
+  const cleanKey = String(learnerKey || 'primary').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  if (!cleanKey || cleanKey === 'primary') return cleanCourse;
+  return `${cleanKey}::${cleanCourse}`;
+}
+
+async function listFamilyLearners(rawPhone) {
+  await ensureEducationV5Tables();
+  const { clean10 } = normalizePhone(rawPhone || '');
+  if (!clean10) return { active_learner_key: 'primary', learners: [] };
+
+  let rows = (
+    await pool
+      .query(
+        `SELECT learner_key, learner_name, track_key, school_board, course_id, exam_term,
+                COALESCE(unlocked_day, 1)::int AS unlocked_day, is_active, updated_at
+         FROM public.edu_family_learners
+         WHERE family_phone = $1
+         ORDER BY is_active DESC, id ASC`,
+        [clean10]
+      )
+      .catch(() => ({ rows: [] }))
+  ).rows;
+
+  if (!rows || rows.length === 0) {
+    const prof = (
+      await pool
+        .query(
+          `SELECT COALESCE(full_name, 'Main Learner') AS full_name,
+                  COALESCE(academic_class, 'class_10') AS academic_class,
+                  COALESCE(school_board, 'TNSB') AS school_board,
+                  COALESCE(active_course_id, 'tnsb-ta-10') AS active_course_id,
+                  COALESCE(unlocked_day, 1)::int AS unlocked_day
+           FROM public.tuto_student_profiles WHERE user_phone = $1 LIMIT 1`,
+          [clean10]
+        )
+        .catch(() => ({ rows: [] }))
+    ).rows[0];
+    const seedTrack = String(prof?.academic_class || 'class_10');
+    const seedBoard = String(prof?.school_board || 'TNSB');
+    const seedCourse = String(prof?.active_course_id || 'tnsb-ta-10');
+    const seedName = String(prof?.full_name || 'Main Learner');
+    const seedDay = Math.max(1, Number(prof?.unlocked_day || 1));
+
+    await pool
+      .query(
+        `INSERT INTO public.edu_family_learners (
+           family_phone, learner_key, learner_name, track_key, school_board, course_id, exam_term, unlocked_day, is_active
+         ) VALUES ($1, 'primary', $2, $3, $4, $5, 'annual', $6, TRUE)
+         ON CONFLICT (family_phone, learner_key) DO NOTHING`,
+        [clean10, seedName, seedTrack, seedBoard, seedCourse, seedDay]
+      )
+      .catch(() => {});
+
+    rows = [
+      {
+        learner_key: 'primary',
+        learner_name: seedName,
+        track_key: seedTrack,
+        school_board: seedBoard,
+        course_id: seedCourse,
+        exam_term: 'annual',
+        unlocked_day: seedDay,
+        is_active: true,
+      },
+    ];
+  }
+
+  const active = rows.find((r) => r.is_active) || rows[0];
+  return {
+    active_learner_key: active?.learner_key || 'primary',
+    learners: rows,
+  };
+}
+
+async function upsertFamilyLearner({
+  phone,
+  learnerKey = '',
+  learnerName = 'Family Learner',
+  trackKey = 'class_10',
+  schoolBoard = 'TNSB',
+  examTerm = 'annual',
+  setActive = true,
+} = {}) {
+  await ensureEducationV5Tables();
+  const { clean10 } = normalizePhone(phone || '');
+  if (!clean10) throw new Error('Valid 10-digit family phone required');
+
+  const { resolveExamTrack } = require('./waExamCoachingService');
+  const resolved = resolveExamTrack(trackKey, schoolBoard);
+  const safeName = String(learnerName || resolved.label || 'Learner').trim().slice(0, 80);
+  const rawSlug = String(learnerKey || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '');
+  const slugName = safeName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 12) || 'learner';
+  const finalKey = rawSlug || `child_${slugName}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+  const cleanTerm = String(examTerm || 'annual').trim().slice(0, 32);
+
+  // Ensure primary exists first
+  await listFamilyLearners(clean10);
+
+  if (setActive) {
+    await pool
+      .query(`UPDATE public.edu_family_learners SET is_active = FALSE WHERE family_phone = $1`, [clean10])
+      .catch(() => {});
+  }
+
+  await pool.query(
+    `INSERT INTO public.edu_family_learners (
+       family_phone, learner_key, learner_name, track_key, school_board, course_id, exam_term, unlocked_day, is_active, updated_at
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7, 1, $8, NOW())
+     ON CONFLICT (family_phone, learner_key) DO UPDATE SET
+       learner_name = EXCLUDED.learner_name,
+       track_key = EXCLUDED.track_key,
+       school_board = EXCLUDED.school_board,
+       course_id = EXCLUDED.course_id,
+       exam_term = EXCLUDED.exam_term,
+       is_active = EXCLUDED.is_active,
+       updated_at = NOW()`,
+    [clean10, finalKey, safeName, resolved.key, resolved.school_board, resolved.resolved_course_id, cleanTerm, Boolean(setActive)]
+  );
+
+  if (setActive) {
+    await pool
+      .query(
+        `INSERT INTO public.tuto_student_profiles (user_phone, full_name, academic_class, school_board, active_course_id)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (user_phone) DO UPDATE SET
+           academic_class = EXCLUDED.academic_class,
+           school_board = EXCLUDED.school_board,
+           active_course_id = EXCLUDED.active_course_id,
+           updated_at = NOW()`,
+        [clean10, safeName, resolved.key, resolved.school_board, resolved.resolved_course_id]
+      )
+      .catch(() => {});
+  }
+
+  return listFamilyLearners(clean10);
+}
+
+async function switchActiveFamilyLearner(rawPhone, learnerKey = 'primary') {
+  await ensureEducationV5Tables();
+  const { clean10 } = normalizePhone(rawPhone || '');
+  if (!clean10) throw new Error('Valid 10-digit family phone required');
+  const safeKey = String(learnerKey || 'primary').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'primary';
+
+  const fam = await listFamilyLearners(clean10);
+  const found = (fam.learners || []).find((l) => l.learner_key === safeKey) || fam.learners[0];
+  if (!found) return fam;
+
+  await pool.query(`UPDATE public.edu_family_learners SET is_active = (learner_key = $2), updated_at = NOW() WHERE family_phone = $1`, [clean10, found.learner_key]);
+  await pool
+    .query(
+      `UPDATE public.tuto_student_profiles
+       SET academic_class = $2, school_board = $3, active_course_id = $4,
+           unlocked_day = $5, updated_at = NOW()
+       WHERE user_phone = $1`,
+      [clean10, found.track_key, found.school_board, found.course_id, Number(found.unlocked_day || 1)]
+    )
+    .catch(() => {});
+
+  return listFamilyLearners(clean10);
+}
+
+async function deleteFamilyLearner(rawPhone, learnerKey) {
+  await ensureEducationV5Tables();
+  const { clean10 } = normalizePhone(rawPhone || '');
+  if (!clean10) throw new Error('Valid 10-digit family phone required');
+  const safeKey = String(learnerKey || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  if (!safeKey || safeKey === 'primary') {
+    throw new Error('Primary learner profile cannot be deleted');
+  }
+  await pool.query(`DELETE FROM public.edu_family_learners WHERE family_phone = $1 AND learner_key = $2`, [clean10, safeKey]);
+  return switchActiveFamilyLearner(clean10, 'primary');
+}
+
+async function getUnlockedDayAndProgress(rawPhone, courseId = 'school-std-10', learnerKey = 'primary') {
   await ensureEducationV5Tables();
   const { clean10 } = normalizePhone(rawPhone || '');
   if (!clean10) {
@@ -95,24 +273,31 @@ async function getUnlockedDayAndProgress(rawPhone, courseId = 'school-std-10') {
       hours_by_day: {},
     };
   }
+  const storageCourseId = resolveStorageCourseId(courseId, learnerKey);
 
-  const [profRes, daysRes, sessRes] = await Promise.all([
+  const [profRes, daysRes, sessRes, famRes] = await Promise.all([
     pool.query(
-      `SELECT COALESCE(unlocked_day, 1)::int AS unlocked_day FROM public.tuto_student_profiles WHERE user_phone = $1 LIMIT 1`,
+      `SELECT COALESCE(unlocked_day, 1)::int AS unlocked_day, COALESCE(active_course_id, '') AS active_course_id FROM public.tuto_student_profiles WHERE user_phone = $1 LIMIT 1`,
       [clean10]
     ).catch(() => ({ rows: [] })),
     pool.query(
       `SELECT day_number FROM public.tuto_student_day_progress
        WHERE (user_phone = $1 OR user_id = $1) AND course_id = $2 AND is_day_completed = TRUE
        ORDER BY day_number ASC`,
-      [clean10, courseId]
+      [clean10, storageCourseId]
     ).catch(() => ({ rows: [] })),
     pool.query(
       `SELECT day_number, COUNT(*)::int AS cnt
        FROM public.tuto_session_progress
        WHERE user_phone = $1 AND course_id = $2
        GROUP BY day_number`,
-      [clean10, courseId]
+      [clean10, storageCourseId]
+    ).catch(() => ({ rows: [] })),
+    pool.query(
+      `SELECT COALESCE(unlocked_day, 1)::int AS unlocked_day, course_id
+       FROM public.edu_family_learners
+       WHERE family_phone = $1 AND learner_key = $2 LIMIT 1`,
+      [clean10, String(learnerKey || 'primary').toLowerCase()]
     ).catch(() => ({ rows: [] })),
   ]);
 
@@ -122,26 +307,35 @@ async function getUnlockedDayAndProgress(rawPhone, courseId = 'school-std-10') {
     hoursByDay[Number(r.day_number)] = Number(r.cnt || 0);
   });
 
-  // Compute sequential contiguous unlock from completed days AND saved unlocked_day
+  // Compute sequential contiguous unlock strictly per learner/course
   let seqUnlock = 1;
   while (completedSet.has(seqUnlock) && seqUnlock < 365) {
     seqUnlock += 1;
   }
-  const dbUnlocked = Number(profRes.rows[0]?.unlocked_day || 1);
-  const unlockedDay = Math.max(1, Math.min(365, Math.max(seqUnlock, dbUnlocked)));
+  const famRow = famRes.rows[0];
+  const famUnlocked = famRow && (!famRow.course_id || famRow.course_id === courseId)
+    ? Number(famRow.unlocked_day || 1)
+    : 1;
+  const pRow = profRes.rows[0];
+  const profUnlocked = pRow && (!pRow.active_course_id || pRow.active_course_id === courseId) && (!learnerKey || learnerKey === 'primary')
+    ? Number(pRow.unlocked_day || 1)
+    : 1;
+  const unlockedDay = Math.max(1, Math.min(365, Math.max(seqUnlock, famUnlocked, profUnlocked)));
 
   return {
     unlocked_day: unlockedDay,
     completed_days: Array.from(completedSet).sort((a, b) => a - b),
     hours_by_day: hoursByDay,
+    storage_course_id: storageCourseId,
   };
 }
 
-async function completeDayAndUnlockNext({ phone, courseId = 'school-std-10', dayNumber = 1, completedHoursCount = 0 } = {}) {
+async function completeDayAndUnlockNext({ phone, courseId = 'school-std-10', dayNumber = 1, completedHoursCount = 0, learnerKey = 'primary' } = {}) {
   await ensureEducationV5Tables();
   const { clean10 } = normalizePhone(phone || '');
   if (!clean10) return null;
 
+  const storageCourseId = resolveStorageCourseId(courseId, learnerKey);
   const day = Math.max(1, Math.min(365, Number(dayNumber) || 1));
   const meta = getDayCalendarMetadata(day);
   const required = meta.required_hours_for_unlock;
@@ -151,7 +345,7 @@ async function completeDayAndUnlockNext({ phone, courseId = 'school-std-10', day
   if (hrsCount <= 0) {
     const cntRes = await pool.query(
       `SELECT COUNT(*)::int AS cnt FROM public.tuto_session_progress WHERE user_phone = $1 AND course_id = $2 AND day_number = $3`,
-      [clean10, courseId, day]
+      [clean10, storageCourseId, day]
     ).catch(() => ({ rows: [{ cnt: 0 }] }));
     hrsCount = Number(cntRes.rows[0]?.cnt || 0);
   }
@@ -180,15 +374,27 @@ async function completeDayAndUnlockNext({ phone, courseId = 'school-std-10', day
          status = 'completed',
          completed_at = COALESCE(tuto_student_day_progress.completed_at, NOW()),
          updated_at = NOW()`,
-      [clean10, courseId, day, meta.xp_bonus]
+      [clean10, storageCourseId, day, meta.xp_bonus]
     ).catch(() => {}),
     pool.query(
-      `UPDATE public.tuto_student_profiles
-       SET unlocked_day = GREATEST(COALESCE(unlocked_day, 1), $2),
+      `UPDATE public.edu_family_learners
+       SET unlocked_day = CASE WHEN course_id = $3 THEN GREATEST(COALESCE(unlocked_day, 1), $4) ELSE 1 END,
+           course_id = $3,
            updated_at = NOW()
-       WHERE user_phone = $1`,
-      [clean10, nextUnlocked]
+       WHERE family_phone = $1 AND learner_key = $2`,
+      [clean10, String(learnerKey || 'primary').toLowerCase(), courseId, nextUnlocked]
     ).catch(() => {}),
+    ...(!learnerKey || learnerKey === 'primary'
+      ? [
+          pool.query(
+            `UPDATE public.tuto_student_profiles
+             SET unlocked_day = GREATEST(COALESCE(unlocked_day, 1), $2),
+                 updated_at = NOW()
+             WHERE user_phone = $1`,
+            [clean10, nextUnlocked]
+          ).catch(() => {}),
+        ]
+      : []),
   ]);
 
   return {
@@ -203,12 +409,12 @@ async function completeDayAndUnlockNext({ phone, courseId = 'school-std-10', day
   };
 }
 
-async function get365YearCalendarOverview({ phone = '', courseId = 'school-std-10', startDay = 1, count = 60 } = {}) {
+async function get365YearCalendarOverview({ phone = '', courseId = 'school-std-10', startDay = 1, count = 60, learnerKey = 'primary' } = {}) {
   const cleanStart = Math.max(1, Math.min(365, Number(startDay) || 1));
   const cleanCount = Math.max(7, Math.min(365, Number(count) || 60));
   const endDay = Math.min(365, cleanStart + cleanCount - 1);
 
-  const prog = await getUnlockedDayAndProgress(phone, courseId);
+  const prog = await getUnlockedDayAndProgress(phone, courseId, learnerKey);
   const completedSet = new Set(prog.completed_days || []);
   const days = [];
   for (let d = cleanStart; d <= endDay; d++) {
@@ -284,6 +490,11 @@ async function updateTelegramAlertSettings({
 module.exports = {
   FESTIVAL_DAY_MAP,
   ensureEducationV5Tables,
+  resolveStorageCourseId,
+  listFamilyLearners,
+  upsertFamilyLearner,
+  switchActiveFamilyLearner,
+  deleteFamilyLearner,
   getDayCalendarMetadata,
   getUnlockedDayAndProgress,
   completeDayAndUnlockNext,

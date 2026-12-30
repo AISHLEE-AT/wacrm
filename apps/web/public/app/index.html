@@ -85,8 +85,8 @@
   <script>
     (function(){try{var tg=window.Telegram&&window.Telegram.WebApp;if(tg){document.documentElement.classList.add('is-tg-mini');tg.ready();tg.expand();if(typeof tg.requestFullscreen==='function'&&!tg.isFullscreen){tg.requestFullscreen();}if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#060A14');if(tg.setBackgroundColor)tg.setBackgroundColor('#060A14');}}catch(_){}})();
   </script>
-  <link rel="stylesheet" href="/assets/supro-2027.css?v=202731" />
-  <link rel="stylesheet" href="/assets/supro-studio.css?v=202731" />
+  <link rel="stylesheet" href="/assets/supro-2027.css?v=202732" />
+  <link rel="stylesheet" href="/assets/supro-studio.css?v=202732" />
 </head>
 <body class="is-pure-home">
   <div class="shell">
@@ -534,76 +534,172 @@
             </div>
           </div>
 
-          <!-- ══ VIEW 2: 300×8 LESSONS (AGES 3 LKG TO 25 DEGREE / EXAMS) ══════════════ -->
+          <!-- ══ VIEW 2: ADAPTIVE TUTO 365×8 COURSES (LKG TO AFTER-COLLEGE CAREER EXAMS) ══ -->
           <div id="viewEduLessons" class="edu-view-pane hidden">
             <div class="bento-2">
+              <!-- Card 1: Family Learner Switcher & Multi-Child Independent 365-Day Profiles -->
               <div class="tile" style="grid-column:1 / -1;">
                 <div class="between" style="flex-wrap:wrap;gap:6px;">
-                  <h3>🎯 Target Curriculum (LKG–12th · NEET/JEE · College UG/Engg · TNPSC/UPSC)</h3>
-                <span class="badge ok" id="examTrackBadge">TNSB • Class 10</span>
+                  <h3 id="tutoFamilyHeading">👨‍👩‍👧‍👦 Family Learner Workspace</h3>
+                  <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
+                    <span class="badge ok" id="tutoActiveLearnerBadge">Primary · Class 10</span>
+                    <button type="button" class="btn btn-blue" style="padding:6px 11px;font-size:12px;" onclick="toggleAddFamilyLearnerDrawer()">+ Add Learner / Child</button>
+                  </div>
                 </div>
-                <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;">
-                  <select id="exLevelSel" style="width:210px;">
-                    <option value="lkg">LKG Foundation</option><option value="ukg">UKG Mastery</option>
-                    <option value="class_1">1st Standard</option><option value="class_2">2nd Standard</option>
-                    <option value="class_3">3rd Standard</option><option value="class_4">4th Standard</option>
-                    <option value="class_5">5th Standard</option><option value="class_6">6th Standard</option>
-                    <option value="class_7">7th Standard</option><option value="class_8">8th Standard (NTSE)</option>
-                    <option value="class_9">9th Standard</option><option value="class_10" selected>10th Board (SSLC/CBSE)</option>
-                    <option value="class_11">11th (+1 Higher Sec)</option><option value="class_12">12th Board (+2 HSC/CBSE)</option>
-                    <option value="neet">NEET (UG) Medical (/720)</option><option value="jee">JEE Main &amp; Adv</option>
-                    <option value="nda">NDA &amp; Defence</option><option value="tnpsc_4">TNPSC Group 4 &amp; VAO</option>
-                    <option value="tnpsc_2">TNPSC Group 2 &amp; 2A</option><option value="tnpsc_1">TNPSC Group 1</option>
-                    <option value="upsc">UPSC CSE (IAS / IPS)</option>
-                    <option value="mba">MBA (CAT / TANCET)</option>
-                    <option value="banking">Banking &amp; SSC</option>
-                    <option value="college_ug">College UG (B.Sc / B.Com / B.A)</option>
-                    <option value="college_engg">College Engg (B.E / B.Tech)</option>
+                <div id="tutoFamilyLearnersRow" class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;"></div>
+                <div id="tutoAddLearnerDrawer" class="list-row hidden" style="margin-top:10px;cursor:default;border-color:rgba(56,189,248,0.45);background:rgba(15,23,42,0.72);">
+                  <div class="between" style="margin-bottom:8px;">
+                    <strong style="font-size:13px;">➕ Add Family Learner (Independent 365×8 Plan &amp; Sequential Day Lock)</strong>
+                    <button type="button" class="chip-btn" onclick="toggleAddFamilyLearnerDrawer(false)">✕ Close</button>
+                  </div>
+                  <div class="row" style="gap:6px;flex-wrap:wrap;">
+                    <input id="newLearnerName" type="text" placeholder="Name (e.g. Kavya - LKG, Arjun - 10th)" style="flex:1;min-width:190px;" />
+                    <select id="newLearnerTrack" style="flex:1;min-width:200px;">
+                      <optgroup label="Pre-Primary &amp; Primary (School)">
+                        <option value="lkg">LKG Foundation</option>
+                        <option value="ukg">UKG Mastery</option>
+                        <option value="class_1">1st Standard</option>
+                        <option value="class_2">2nd Standard</option>
+                        <option value="class_3">3rd Standard</option>
+                        <option value="class_4">4th Standard</option>
+                        <option value="class_5">5th Standard</option>
+                      </optgroup>
+                      <optgroup label="Middle &amp; High School (Boards)">
+                        <option value="class_6">6th Standard</option>
+                        <option value="class_7">7th Standard</option>
+                        <option value="class_8">8th Standard (NTSE/NMMS)</option>
+                        <option value="class_9">9th Standard</option>
+                        <option value="class_10" selected>10th Board (SSLC / CBSE)</option>
+                        <option value="class_11">11th (+1 Higher Sec)</option>
+                        <option value="class_12">12th Board (+2 HSC / CBSE)</option>
+                        <option value="intl">International School (ICSE / IB)</option>
+                      </optgroup>
+                      <optgroup label="College Semesters (UG / Engg)">
+                        <option value="college_ug">College UG (B.Sc / B.Com / B.A)</option>
+                        <option value="college_engg">College Engineering (B.E / B.Tech)</option>
+                      </optgroup>
+                      <optgroup label="All-India &amp; TN Entrance Exams">
+                        <option value="neet">NEET (UG) Medical</option>
+                        <option value="jee">JEE Main &amp; Advanced</option>
+                        <option value="nda">NDA &amp; NA Defence</option>
+                        <option value="gate">GATE Engineering / PSU</option>
+                        <option value="cuet">CUET Central Universities</option>
+                        <option value="clat">CLAT Law Entrance</option>
+                      </optgroup>
+                      <optgroup label="TN &amp; National Career / Competitive Exams">
+                        <option value="tnpsc_4">TNPSC Group 4 &amp; VAO</option>
+                        <option value="tnpsc_2">TNPSC Group 2 &amp; 2A</option>
+                        <option value="tnpsc_1">TNPSC Group 1 (DC / DSP)</option>
+                        <option value="tnusrb">TNUSRB Police SI / Constable</option>
+                        <option value="trb_tet">TRB &amp; TNTET Teacher Recruitment</option>
+                        <option value="upsc">UPSC CSE (IAS / IPS)</option>
+                        <option value="ifs">UPSC IFS / Forest</option>
+                        <option value="banking">Banking (IBPS / SBI / RBI)</option>
+                        <option value="ssc">SSC CGL / CHSL / RRB Railways</option>
+                        <option value="mba">MBA (CAT / TANCET)</option>
+                        <option value="sports">SAI Sports Academy Track</option>
+                      </optgroup>
+                    </select>
+                    <select id="newLearnerBoard" style="width:155px;">
+                      <option value="TNSB">📗 TNSB Samacheer</option>
+                      <option value="CBSE">📘 CBSE NCERT</option>
+                      <option value="INTL">🌍 International</option>
+                    </select>
+                    <select id="newLearnerTerm" style="width:165px;">
+                      <option value="auto">Auto Term / Phase</option>
+                      <option value="quarterly">Quarterly Exam</option>
+                      <option value="half_yearly">Half-Yearly Exam</option>
+                      <option value="annual">Annual / Board Exam</option>
+                      <option value="odd_sem">Odd Semester</option>
+                      <option value="even_sem">Even Semester</option>
+                      <option value="prelims">Prelims / Phase 1</option>
+                      <option value="mains">Mains / Intensive</option>
+                    </select>
+                    <button type="button" class="btn btn-wa" style="padding:7px 14px;" onclick="saveNewFamilyLearnerUi()">✅ Save Learner</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 2: Adaptive Curriculum, Syllabus Blueprint & Exam Term Morphing -->
+              <div class="tile" style="grid-column:1 / -1;">
+                <div class="between" style="flex-wrap:wrap;gap:6px;">
+                  <h3 id="tutoTemplateHeading">🎯 Adaptive Syllabus &amp; Exam Template (LKG → Career)</h3>
+                  <span class="badge ok" id="examTrackBadge">TNSB • Class 10</span>
+                </div>
+                <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <select id="v2DayTrack" style="flex:1;min-width:210px;" onchange="onTutoTrackOrBoardChange()">
+                    <optgroup label="Pre-Primary &amp; Primary (School)">
+                      <option value="lkg">LKG Foundation</option>
+                      <option value="ukg">UKG Mastery</option>
+                      <option value="class_1">1st Standard (Class 1)</option>
+                      <option value="class_2">2nd Standard (Class 2)</option>
+                      <option value="class_3">3rd Standard (Class 3)</option>
+                      <option value="class_4">4th Standard (Class 4)</option>
+                      <option value="class_5">5th Standard (Class 5)</option>
+                    </optgroup>
+                    <optgroup label="Middle &amp; High School (Boards)">
+                      <option value="class_6">6th Standard (Class 6)</option>
+                      <option value="class_7">7th Standard (Class 7)</option>
+                      <option value="class_8">8th Standard (NTSE / NMMS)</option>
+                      <option value="class_9">9th Standard (Class 9)</option>
+                      <option value="class_10" selected>10th Board (SSLC / CBSE)</option>
+                      <option value="class_11">11th (+1 Higher Secondary)</option>
+                      <option value="class_12">12th Board (+2 HSC / CBSE)</option>
+                      <option value="intl">International (ICSE / IB)</option>
+                    </optgroup>
+                    <optgroup label="College Semesters (UG / Engg)">
+                      <option value="college_ug">College UG (B.Sc / B.Com / B.A)</option>
+                      <option value="college_engg">College Engineering (B.E / B.Tech)</option>
+                    </optgroup>
+                    <optgroup label="All-India &amp; TN Entrance Exams">
+                      <option value="neet">NEET (UG) Medical (/720)</option>
+                      <option value="jee">JEE Main &amp; Advanced</option>
+                      <option value="nda">NDA &amp; NA Defence</option>
+                      <option value="gate">GATE Engineering / PSU</option>
+                      <option value="cuet">CUET Central Universities</option>
+                      <option value="clat">CLAT Law Entrance</option>
+                    </optgroup>
+                    <optgroup label="TN &amp; National Career / Competitive Exams">
+                      <option value="tnpsc_4">TNPSC Group 4 &amp; VAO</option>
+                      <option value="tnpsc_2">TNPSC Group 2 &amp; 2A</option>
+                      <option value="tnpsc_1">TNPSC Group 1 (DC / DSP)</option>
+                      <option value="tnusrb">TNUSRB Police SI / Constable</option>
+                      <option value="trb_tet">TRB &amp; TNTET Teacher Exam</option>
+                      <option value="upsc">UPSC CSE (IAS / IPS)</option>
+                      <option value="ifs">UPSC IFS / Forest</option>
+                      <option value="banking">Banking (IBPS / SBI / RBI)</option>
+                      <option value="ssc">SSC CGL / CHSL / RRB Railways</option>
+                      <option value="mba">MBA (CAT / TANCET)</option>
+                      <option value="sports">SAI Sports Academy Track</option>
+                    </optgroup>
                   </select>
-                  <select id="exBoardSel" style="width:150px;">
-                    <option value="TNSB">📗 TNSB State</option>
+                  <select id="v2DayBoard" style="width:165px;" onchange="onTutoTrackOrBoardChange()">
+                    <option value="TNSB">📗 TNSB Samacheer Kalvi</option>
                     <option value="CBSE">📘 CBSE (NCERT)</option>
+                    <option value="INTL">🌍 International (ICSE/IB)</option>
                   </select>
-                  <button class="btn btn-wa" style="padding:8px 12px;" onclick="enrollExamTrack()">Save Track</button>
-                  <button class="btn btn-blue" style="padding:8px 12px;" onclick="loadDailyTutoCapsule()">📚 Daily Lesson</button>
+                  <select id="v2DayTerm" style="width:195px;" onchange="onTutoTermChange()">
+                    <option value="quarterly">Quarterly Exam (D1–90)</option>
+                    <option value="half_yearly">Half-Yearly Exam (D91–195)</option>
+                    <option value="annual">Annual / Board Exam (D196–365)</option>
+                  </select>
+                  <button type="button" class="btn btn-wa" style="padding:7px 12px;" onclick="enrollExamTrack()">🎓 Save Default</button>
+                  <button type="button" class="btn btn-blue" style="padding:7px 12px;" onclick="loadDailyTutoCapsule()">📚 Daily Lesson</button>
                 </div>
+                <div id="tutoAdaptiveTemplateBox" style="margin-top:10px;"></div>
                 <div id="tutoLessonBox" class="list-row hidden" style="margin-top:8px;cursor:default;"></div>
               </div>
 
+              <!-- Card 3: Sequential 365-Day × 8-Hour Daily Plan (Day N+1 unlocks only after Day N) -->
               <div class="tile" style="grid-column:1 / -1;">
                 <div class="between" style="flex-wrap:wrap;gap:6px;">
-                  <h3>🗓️ 365-Day × 8-Hour Study Roadmap</h3>
+                  <h3 id="tutoRoadmapHeading">🗓️ 365-Day × 8-Hour Sequential Study Plan</h3>
                   <span class="badge info" id="v2Day300Badge">Day 1 Unlocked</span>
                 </div>
                 <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center;">
-                  <select id="v2DayTrack" style="flex:1;min-width:190px;">
-                    <option value="lkg">LKG Foundation</option>
-                    <option value="ukg">UKG Mastery</option>
-                    <option value="class_1">Class 1 (Primary)</option>
-                    <option value="class_5">Class 5 (Primary)</option>
-                    <option value="class_8">Class 8 (Middle)</option>
-                    <option value="class_10" selected>Class 10 (Board Year)</option>
-                    <option value="class_12">Class 12 (+2 Stream)</option>
-                    <option value="college_ug">College UG (B.Sc / B.Com / B.A)</option>
-                    <option value="college_engg">College Engineering (B.E / B.Tech)</option>
-                    <option value="neet">NEET UG Medical</option>
-                    <option value="jee">JEE Main &amp; Advanced</option>
-                    <option value="tnpsc_1">TNPSC Group 1 / 2 / 4</option>
-                    <option value="upsc">IAS / UPSC Civil Services</option>
-                    <option value="mba">MBA (CAT / TANCET)</option>
-                    <option value="banking">Banking &amp; SSC</option>
-                  </select>
-                  <select id="v2DayBoard" style="width:165px;">
-                    <option value="TNSB">TN Samacheer Kalvi</option>
-                    <option value="CBSE">CBSE NCERT</option>
-                    <option value="INTL">International (ICSE/IB)</option>
-                  </select>
-                  <input id="v2DayNum" type="number" min="1" max="365" value="1" style="width:82px;" title="Day 1-365" />
-                  <button class="btn btn-wa" style="padding:7px 12px;" onclick="load300x8Schedule()">📅 Load Day</button>
-                  <label style="display:flex;align-items:center;gap:5px;margin:0;text-transform:none;font-size:11.5px;color:var(--muted);cursor:pointer;">
-                    <input id="v5ForceSkipChk" type="checkbox" style="width:14px;height:14px;" onchange="load300x8Schedule()" />
-                    <span>Open All Days</span>
-                  </label>
+                  <input id="v2DayNum" type="number" min="1" max="365" value="1" style="width:86px;" title="Day 1-365" />
+                  <button type="button" class="btn btn-wa" style="padding:7px 12px;" onclick="load300x8Schedule()">📅 Load Day</button>
+                  <span class="badge amber" style="font-size:11px;">🔒 Sequential Lock: Complete Day N work to unlock Day N+1</span>
                 </div>
                 <div id="v5CalendarOverviewBox" style="margin-top:10px;"></div>
                 <div id="v2Day300Box" style="margin-top:8px;"></div>
@@ -1060,7 +1156,7 @@
     </div>
   </footer>
 
-  <script src="/assets/supro-2027-shell.js?v=202731"></script>
-  <script src="/assets/supro-os.js?v=202731"></script>
+  <script src="/assets/supro-2027-shell.js?v=202732"></script>
+  <script src="/assets/supro-os.js?v=202732"></script>
 </body>
 </html>

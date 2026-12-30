@@ -21,13 +21,19 @@ const EXAM_TRACK_CATALOG = [
   { key: 'neet', label: 'NEET (UG) Medical (/720)', academic_class: 'NEET', board_default: 'CBSE', course_id: 'entrance-neet', day_candidates: ['entrance-neet', 'exam-neet-ug'], qbank_category: 'NEET / JEE', marks_right: 4, marks_wrong: 1, portal_tag: 'NTA NEET Medical' },
   { key: 'jee', label: 'JEE Main & Advanced', academic_class: 'JEE', board_default: 'CBSE', course_id: 'entrance-jee', day_candidates: ['entrance-jee'], qbank_category: 'NEET / JEE', marks_right: 4, marks_wrong: 1, portal_tag: 'IIT/NIT JEE' },
   { key: 'nda', label: 'NDA & Defence Services', academic_class: 'NDA', board_default: 'CBSE', course_id: 'defense-exams', day_candidates: ['defense-exams', 'upsc-cse'], qbank_category: 'TNPSC / UPSC / Govt Exams', marks_right: 2.5, marks_wrong: 0.83, portal_tag: 'UPSC NDA/CDS' },
+  { key: 'gate', label: 'GATE Engineering (CS / ECE / Mech / Civil)', academic_class: 'GATE', board_default: 'CBSE', course_id: 'exam-gate-engineering', day_candidates: ['exam-gate-engineering', 'college-engg-pro'], qbank_category: 'JEE', marks_right: 2, marks_wrong: 0.66, portal_tag: 'GATE PG & PSU' },
+  { key: 'cuet', label: 'CUET (UG / PG Central Universities)', academic_class: 'CUET', board_default: 'CBSE', course_id: 'school-std-12', day_candidates: ['school-std-12', 'cbse-12-sci'], qbank_category: '12th', marks_right: 5, marks_wrong: 1, portal_tag: 'NTA CUET Admission' },
+  { key: 'clat', label: 'CLAT Law Entrance (NLU)', academic_class: 'CLAT', board_default: 'CBSE', course_id: 'upsc-cse', day_candidates: ['upsc-cse'], qbank_category: 'Aptitude & Reasoning', marks_right: 1, marks_wrong: 0.25, portal_tag: 'CLAT National Law' },
   { key: 'tnpsc_1', label: 'TNPSC Group 1', academic_class: 'TNPSC_1', board_default: 'TNSB', course_id: 'tnpsc-group1', day_candidates: ['tnpsc-group1', 'exam-tnpsc-grp1'], qbank_category: 'TNPSC Group 1', marks_right: 1.5, marks_wrong: 0, portal_tag: 'TNPSC Group 1' },
   { key: 'tnpsc_2', label: 'TNPSC Group 2 & 2A', academic_class: 'TNPSC_2', board_default: 'TNSB', course_id: 'tnpsc-group2', day_candidates: ['tnpsc-group2', 'tnpsc-group4'], qbank_category: 'TNPSC', marks_right: 1.5, marks_wrong: 0, portal_tag: 'TNPSC Group 2/2A' },
   { key: 'tnpsc_4', label: 'TNPSC Group 4 & VAO', academic_class: 'TNPSC_4', board_default: 'TNSB', course_id: 'tnpsc-group4', day_candidates: ['tnpsc-group4', 'exam-tnpsc-grp4'], qbank_category: 'TNPSC', marks_right: 1.5, marks_wrong: 0, portal_tag: 'TNPSC Group 4/VAO' },
+  { key: 'tnusrb', label: 'TNUSRB Police SI & Constable', academic_class: 'TNUSRB', board_default: 'TNSB', course_id: 'exam-tnusrb-police', day_candidates: ['exam-tnusrb-police', 'tnpsc-group4'], qbank_category: 'TNPSC', marks_right: 1, marks_wrong: 0, portal_tag: 'TN Police Uniformed' },
+  { key: 'trb_tet', label: 'TRB PG/BT & TNTET Teacher Exams', academic_class: 'TRB_TET', board_default: 'TNSB', course_id: 'exam-trb-tntet-teacher', day_candidates: ['exam-trb-tntet-teacher', 'tnpsc-group4'], qbank_category: 'TNPSC', marks_right: 1, marks_wrong: 0, portal_tag: 'TN Teacher Eligibility' },
   { key: 'upsc', label: 'UPSC CSE (IAS / IPS / IFS)', academic_class: 'UPSC', board_default: 'CBSE', course_id: 'upsc-cse', day_candidates: ['upsc-cse'], qbank_category: 'TNPSC / UPSC / Govt Exams', marks_right: 2, marks_wrong: 0.66, portal_tag: 'UPSC Civil Services' },
   { key: 'ifs', label: 'UPSC IFS (Indian Forest Service)', academic_class: 'IFS', board_default: 'CBSE', course_id: 'ifs-forest', day_candidates: ['ifs-forest', 'upsc-cse'], qbank_category: 'TNPSC / UPSC / Govt Exams', marks_right: 2, marks_wrong: 0.66, portal_tag: 'IFS Forestry & Ecology' },
   { key: 'mba', label: 'MBA (CAT / XAT / TANCET)', academic_class: 'MBA', board_default: 'CBSE', course_id: 'mba-cat-tancet', day_candidates: ['mba-cat-tancet'], qbank_category: 'Aptitude & Reasoning', marks_right: 3, marks_wrong: 1, portal_tag: 'CAT / TANCET MBA Prep' },
-  { key: 'banking', label: 'Banking & SSC (IBPS PO / SBI / RBI)', academic_class: 'BANKING', board_default: 'CBSE', course_id: 'banking-ibps-sbi', day_candidates: ['banking-ibps-sbi'], qbank_category: 'Aptitude & Reasoning', marks_right: 1, marks_wrong: 0.25, portal_tag: 'IBPS / SBI / SSC CGL' },
+  { key: 'banking', label: 'Banking (IBPS PO / SBI / RBI)', academic_class: 'BANKING', board_default: 'CBSE', course_id: 'banking-ibps-sbi', day_candidates: ['banking-ibps-sbi'], qbank_category: 'Aptitude & Reasoning', marks_right: 1, marks_wrong: 0.25, portal_tag: 'IBPS / SBI Bank PO' },
+  { key: 'ssc', label: 'SSC CGL / CHSL & RRB Railway', academic_class: 'SSC', board_default: 'CBSE', course_id: 'exam-ssc-cgl-chsl', day_candidates: ['exam-ssc-cgl-chsl', 'banking-ibps-sbi'], qbank_category: 'Aptitude & Reasoning', marks_right: 2, marks_wrong: 0.5, portal_tag: 'SSC & Railway Govt' },
   { key: 'sports_academy', label: 'Sports Academy (SAI / Athlete + Study)', academic_class: 'SPORTS', board_default: 'TN', course_id: 'sports-academy', day_candidates: ['sports-academy'], qbank_category: '10th', marks_right: 1, marks_wrong: 0, portal_tag: 'Athlete Conditioning + Study' },
   { key: 'international', label: 'International (ICSE / IGCSE / IB)', academic_class: 'INTL', board_default: 'INTL', course_id: 'intl-icse-igcse-ib', day_candidates: ['school-std-10', 'cbse-10'], qbank_category: '10th', marks_right: 1, marks_wrong: 0, portal_tag: 'ICSE / Cambridge / IB' },
   { key: 'college', label: 'College UG & Engg (B.Sc / B.Com / B.E)', academic_class: 'COLLEGE', board_default: 'CBSE', course_id: 'college-ug-pro', day_candidates: ['college-ug-pro', 'school-std-12', 'upsc-cse'], qbank_category: '12th', marks_right: 1, marks_wrong: 0, portal_tag: 'College Semester Mastery' },
@@ -77,9 +83,21 @@ function resolveExamTrack(rawInput = '', preferredBoard = 'TNSB') {
 
   if (/\b(?:ifs|indian\s*forest)\b/.test(s)) {
     found = EXAM_TRACK_CATALOG.find((t) => t.key === 'ifs');
+  } else if (/\bgate\b/.test(s)) {
+    found = EXAM_TRACK_CATALOG.find((t) => t.key === 'gate');
+  } else if (/\bcuet\b/.test(s)) {
+    found = EXAM_TRACK_CATALOG.find((t) => t.key === 'cuet');
+  } else if (/\bclat\b/.test(s)) {
+    found = EXAM_TRACK_CATALOG.find((t) => t.key === 'clat');
+  } else if (/\b(?:tnusrb|police|constable)\b/.test(s)) {
+    found = EXAM_TRACK_CATALOG.find((t) => t.key === 'tnusrb');
+  } else if (/\b(?:trb|tntet|tet|teacher)\b/.test(s)) {
+    found = EXAM_TRACK_CATALOG.find((t) => t.key === 'trb_tet');
   } else if (/\b(?:mba|cat|xat|tancet)\b/.test(s)) {
     found = EXAM_TRACK_CATALOG.find((t) => t.key === 'mba');
-  } else if (/\b(?:bank|banking|ibps|sbi|rbi|ssc)\b/.test(s)) {
+  } else if (/\b(?:ssc|rrb|railway|ntpc)\b/.test(s)) {
+    found = EXAM_TRACK_CATALOG.find((t) => t.key === 'ssc');
+  } else if (/\b(?:bank|banking|ibps|sbi|rbi)\b/.test(s)) {
     found = EXAM_TRACK_CATALOG.find((t) => t.key === 'banking');
   } else if (/\b(?:sport|sports|sports_academy|athlete|sai)\b/.test(s)) {
     found = EXAM_TRACK_CATALOG.find((t) => t.key === 'sports_academy');
@@ -591,6 +609,54 @@ const EIGHT_HOURLY_SLOTS = [
 
 const getHourlySlotsForTrack = (trackKey = '') => {
   const k = String(trackKey || '').toLowerCase();
+  if (k === 'lkg' || k === 'ukg') {
+    return [
+      ['08:00 - 09:00', 'Joyful Phonics, ABC Rhymes & Sounds'],
+      ['09:30 - 10:30', 'Number Magic, Counting & Shapes Play'],
+      ['11:00 - 12:00', 'Picture EVS (Fruits, Animals & Nature)'],
+      ['14:00 - 15:00', 'Cursive Pre-Writing & Tracing Strokes'],
+      ['15:30 - 16:30', 'Tamil Paadal, Thirukkural Stories & Drawing'],
+      ['17:00 - 18:00', 'Play-Way Brain Puzzles & Color Match'],
+      ['18:30 - 19:30', 'Good Habits, Cleanliness & Parent Story'],
+      ['20:00 - 21:00', 'Gentle Picture Recall & Star Check'],
+    ];
+  }
+  if (/^class_[1-5]$/.test(k)) {
+    return [
+      ['06:30 - 07:30', 'Language Core (English & Tamil Prose)'],
+      ['08:00 - 09:00', 'Mathematics Arithmetic & Mental Drills'],
+      ['15:30 - 16:30', 'Environmental Science / General Science'],
+      ['16:30 - 17:30', 'Homework Completion & Neat Handwriting'],
+      ['17:30 - 18:30', 'Grammar, Vocabulary & Spoken Practice'],
+      ['18:30 - 19:30', 'Creative Reasoning, Logic & Drawing'],
+      ['19:30 - 20:30', 'Quarterly / Half-Yearly Chapter Recap'],
+      ['20:30 - 21:30', 'Fun Concept Quiz & Next-Day Prep'],
+    ];
+  }
+  if (k.startsWith('college') || k === 'gate') {
+    return [
+      ['06:00 - 07:00', k === 'college_ug' ? 'Core Major Theory Paper I' : 'Engineering Maths & Linear Algebra'],
+      ['08:00 - 09:00', k === 'college_ug' ? 'Allied / Electives Problem Sets' : 'DSA, Algorithms & Core Tech Subject'],
+      ['10:30 - 11:30', 'Semester Units Line-by-Line Notes'],
+      ['14:00 - 15:00', 'Coding Lab / Practicals / Project Build'],
+      ['16:00 - 17:00', 'Campus Placement Quantitative & Reasoning'],
+      ['18:00 - 19:00', 'GATE / PG Entrance PYQ Solving'],
+      ['19:30 - 20:30', 'Model End-Sem Descriptive Answer Writing'],
+      ['21:00 - 22:00', 'Daily Quick Quiz & Interview Recall'],
+    ];
+  }
+  if (k === 'tnusrb' || k === 'trb_tet') {
+    return [
+      ['06:00 - 07:00', k === 'tnusrb' ? 'Morning Running & Endurance Prep' : 'Child Development & Pedagogy'],
+      ['08:00 - 09:00', 'பொதுத்தமிழ் இலக்கணம் & செய்யுள்'],
+      ['10:00 - 11:00', k === 'tnusrb' ? 'General Knowledge & Indian Polity' : 'Core Teaching Subject Mastery'],
+      ['11:30 - 12:30', k === 'tnusrb' ? 'Psychology & Mental Ability Reasoning' : 'English Language & Grammar Drills'],
+      ['15:00 - 16:00', 'Samacheer 6–10 Line-by-Line Study'],
+      ['16:30 - 17:30', 'Previous Question Papers (PYQ) Analysis'],
+      ['19:00 - 20:00', 'Doubt Solving & Memory Tricks'],
+      ['21:00 - 22:00', 'Daily Timed Mock Test (+1 Pattern)'],
+    ];
+  }
   if (k === 'sports_academy' || k === 'sports') {
     return [
       ['06:00 - 07:00', 'Morning Conditioning, Endurance & Mobility'],
@@ -642,7 +708,7 @@ const getHourlySlotsForTrack = (trackKey = '') => {
   return EIGHT_HOURLY_SLOTS;
 };
 
-async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', dayNumber = 1 } = {}) {
+async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', dayNumber = 1, learnerKey = 'primary' } = {}) {
   const cleanDay = Math.max(1, Math.min(365, Number(dayNumber) || 1));
   const profile = phone ? await getOrSyncStudentExamProfile(phone).catch(() => null) : null;
   const track = trackInput
@@ -664,21 +730,24 @@ async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', da
     };
   });
 
+  const {
+    resolveStorageCourseId,
+    getDayCalendarMetadata,
+    getUnlockedDayAndProgress,
+  } = require('./academicCalendarService');
+  const storageCourseId = resolveStorageCourseId(track.resolved_course_id, learnerKey);
+
   let completedSessions = [];
   if (profile?.phone) {
     const pRes = await pool.query(
       `SELECT session_number, score_pct, updated_at FROM public.tuto_session_progress
        WHERE user_phone = $1 AND course_id = $2 AND day_number = $3
        ORDER BY session_number ASC`,
-      [profile.phone, track.resolved_course_id, cleanDay]
+      [profile.phone, storageCourseId, cleanDay]
     ).catch(() => ({ rows: [] }));
     completedSessions = pRes.rows || [];
   }
 
-  const {
-    getDayCalendarMetadata,
-    getUnlockedDayAndProgress,
-  } = require('./academicCalendarService');
   const calendarDay = getDayCalendarMetadata(cleanDay);
   const trackSlots = getHourlySlotsForTrack(track?.key || trackInput);
   const completedSessionSet = new Set((completedSessions || []).map((r) => Number(r.session_number)));
@@ -698,7 +767,7 @@ async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', da
       })
     : [];
   const unlockInfo = profile?.phone
-    ? await getUnlockedDayAndProgress(profile.phone, track.resolved_course_id).catch(() => null)
+    ? await getUnlockedDayAndProgress(profile.phone, track.resolved_course_id, learnerKey).catch(() => null)
     : null;
   const requiredHours = calendarDay.required_hours_for_unlock || (calendarDay.is_holiday ? 1 : 6);
   const unlockedDay = unlockInfo?.unlocked_day || 1;
@@ -712,6 +781,7 @@ async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', da
 
   return {
     course_id: track.resolved_course_id,
+    learner_key: learnerKey || 'primary',
     track_key: track.key,
     track_label: track.label,
     school_board: track.school_board,
@@ -733,11 +803,17 @@ async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', da
   };
 }
 
-async function complete300x8Session({ phone, courseId = '', dayNumber = 1, sessionNumber = 1, scorePct = 90, notes = '' } = {}) {
+async function complete300x8Session({ phone, courseId = '', dayNumber = 1, sessionNumber = 1, scorePct = 90, notes = '', learnerKey = 'primary' } = {}) {
   const { clean10 } = normalizePhone(phone || '');
   if (!clean10) throw new Error('Valid 10-digit phone required');
   const profile = await getOrSyncStudentExamProfile(clean10);
   const cId = courseId || profile?.active_course_id || 'school-std-10';
+  const {
+    resolveStorageCourseId,
+    getDayCalendarMetadata,
+    completeDayAndUnlockNext,
+  } = require('./academicCalendarService');
+  const storageCourseId = resolveStorageCourseId(cId, learnerKey);
   const day = Math.max(1, Math.min(365, Number(dayNumber) || 1));
   const sess = Math.max(1, Math.min(8, Number(sessionNumber) || 1));
 
@@ -748,18 +824,15 @@ async function complete300x8Session({ phone, courseId = '', dayNumber = 1, sessi
        score_pct = COALESCE(EXCLUDED.score_pct, tuto_session_progress.score_pct),
        notes = COALESCE(NULLIF(EXCLUDED.notes, ''), tuto_session_progress.notes),
        updated_at = NOW()`,
-    [clean10, cId, day, sess, scorePct, notes || 'Completed via AISOLOGY 365x8']
+    [clean10, storageCourseId, day, sess, scorePct, notes || 'Completed via AISOLOGY 365x8']
   );
 
   await awardStudentQuizXp(clean10, 20);
-  const {
-    getDayCalendarMetadata,
-    completeDayAndUnlockNext,
-  } = require('./academicCalendarService');
   const unlockOut = await completeDayAndUnlockNext({
     phone: clean10,
     courseId: cId,
     dayNumber: day,
+    learnerKey,
   }).catch(() => null);
   try {
     const { logStudyActivity } = require('./educationDashboardService');
@@ -770,12 +843,13 @@ async function complete300x8Session({ phone, courseId = '', dayNumber = 1, sessi
 
   const totalRes = await pool.query(
     `SELECT COUNT(*) AS cnt FROM public.tuto_session_progress WHERE user_phone = $1 AND course_id = $2`,
-    [clean10, cId]
+    [clean10, storageCourseId]
   ).catch(() => ({ rows: [{ cnt: 1 }] }));
 
   return {
     phone: clean10,
     course_id: cId,
+    learner_key: learnerKey || 'primary',
     day_number: day,
     session_number: sess,
     completed_total: Number(totalRes.rows[0]?.cnt || 1),
@@ -796,6 +870,7 @@ module.exports = {
   EXAM_TRACK_CATALOG,
   normalizeBoard,
   resolveExamTrack,
+  getHourlySlotsForTrack,
   getOrSyncStudentExamProfile,
   enrollStudentExamTrack,
   fetchMockQuestionsForTrack,

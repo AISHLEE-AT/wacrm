@@ -391,6 +391,7 @@ class TutoOciService {
     required String courseId,
     required int dayNumber,
     required int sessionNumber,
+    String learnerKey = 'primary',
   }) async {
     try {
       final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
@@ -403,6 +404,7 @@ class TutoOciService {
           'dayNumber': dayNumber,
           'sessionNumber': sessionNumber,
           'scorePct': 95,
+          'learnerKey': learnerKey,
         }),
       ).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
@@ -412,12 +414,13 @@ class TutoOciService {
     return null;
   }
 
-  /// 13. Explicitly Complete & Unlock Day N+1 (with optional Senior Revision Skip)
+  /// 13. Explicitly Complete & Unlock Day N+1 (Strict sequential day lock)
   static Future<Map<String, dynamic>?> unlockNextDay({
     required String phone,
     required String courseId,
     required int dayNumber,
     bool forceSkip = false,
+    String learnerKey = 'primary',
   }) async {
     try {
       final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
@@ -430,6 +433,7 @@ class TutoOciService {
           'track': courseId,
           'day_number': dayNumber,
           'force_instructor_skip': forceSkip,
+          'learner_key': learnerKey,
         }),
       ).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
@@ -437,6 +441,121 @@ class TutoOciService {
       }
     } catch (_) {}
     return null;
+  }
+
+  /// 13b. Adaptive TutO Template (LKG to After-College Competitive Exams + Family Learners)
+  static Future<Map<String, dynamic>?> fetchTutoTemplate({
+    String phone = '',
+    String track = 'class_10',
+    String board = 'TNSB',
+    String term = '',
+    String learnerKey = 'primary',
+    int day = 1,
+    int calStart = 1,
+  }) async {
+    try {
+      final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+      final q = <String, String>{
+        'phone': cleanPhone,
+        'track': track,
+        'board': board,
+        'learner_key': learnerKey,
+        'day': '$day',
+        'cal_start': '$calStart',
+      };
+      if (term.isNotEmpty) q['term'] = term;
+      final uri = Uri.parse('$baseUrl/api/edu/tuto/template').replace(queryParameters: q);
+      final res = await http.get(uri).timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+        await OfflineCacheService.set('tuto_tpl_${track}_${board}_$learnerKey', data, ttlSeconds: 1800);
+        return data;
+      }
+    } catch (_) {}
+    final cached = await OfflineCacheService.get('tuto_tpl_${track}_${board}_$learnerKey', ignoreExpiration: true);
+    if (cached is Map<String, dynamic>) return cached;
+    if (cached is Map) return Map<String, dynamic>.from(cached);
+    return null;
+  }
+
+  /// 13c. Family Multi-Learner Management (LKG child + 10th sibling etc.)
+  static Future<List<Map<String, dynamic>>> listFamilyLearners(String phone) async {
+    try {
+      final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+      if (cleanPhone.length < 10) return [];
+      final res = await http.get(
+        Uri.parse('$baseUrl/api/edu/family-learners?phone=${Uri.encodeComponent(cleanPhone)}'),
+      ).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes));
+        if (data['learners'] is List) return List<Map<String, dynamic>>.from(data['learners']);
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  static Future<Map<String, dynamic>?> upsertFamilyLearner({
+    required String phone,
+    String? learnerKey,
+    required String learnerName,
+    required String trackKey,
+    String schoolBoard = 'TNSB',
+    String examTerm = 'auto',
+    bool setActive = true,
+  }) async {
+    try {
+      final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/edu/family-learners'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'phone': cleanPhone,
+          if (learnerKey != null) 'learner_key': learnerKey,
+          'learner_name': learnerName,
+          'track_key': trackKey,
+          'school_board': schoolBoard,
+          'exam_term': examTerm,
+          'set_active': setActive,
+        }),
+      ).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<Map<String, dynamic>?> switchFamilyLearner({
+    required String phone,
+    required String learnerKey,
+  }) async {
+    try {
+      final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/edu/family-learners/switch'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'phone': cleanPhone, 'learner_key': learnerKey}),
+      ).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<bool> deleteFamilyLearner({
+    required String phone,
+    required String learnerKey,
+  }) async {
+    try {
+      final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+      final res = await http.delete(
+        Uri.parse('$baseUrl/api/edu/family-learners/${Uri.encodeComponent(learnerKey)}?phone=${Uri.encodeComponent(cleanPhone)}'),
+      ).timeout(const Duration(seconds: 8));
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// 14. Fetch Class-Wise Free Telegram Alert Settings

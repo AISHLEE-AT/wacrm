@@ -656,6 +656,7 @@ router.get('/education/300x8', async (req, res) => {
       trackInput: req.query.track || '',
       board: req.query.board || '',
       dayNumber: Number(req.query.day || 1),
+      learnerKey: req.query.learner_key || 'primary',
     });
     res.json({ status: 'success', ...plan });
   } catch (err) {

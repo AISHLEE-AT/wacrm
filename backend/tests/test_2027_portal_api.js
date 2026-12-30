@@ -974,6 +974,210 @@ async function testRegisteredUserModeSwitchAndNoRepeatOnboarding() {
   }
 }
 
+async function testFamilyLearnersAndAdaptiveTutoTemplate() {
+  const http = require('http');
+  const app = require('../app');
+  const { pool } = require('../db');
+  const origQuery = pool.query;
+
+  const phone = '9123596988';
+  const mockLearners = [
+    {
+      id: 1,
+      family_phone: phone,
+      learner_key: 'primary',
+      learner_name: 'Primary',
+      track_key: 'class_10',
+      school_board: 'TNSB',
+      course_id: 'class_10_tnsb',
+      exam_term: 'quarterly',
+      unlocked_day: 1,
+      is_active: true,
+    },
+  ];
+  const mockSessions = []; // { user_phone, course_id, day_number, session_number, score_percentage }
+  const mockDayProgress = []; // { user_phone, course_id, day_number, completed_hours, required_hours, day_completed, unlocked_next }
+  const mockProfiles = [{ user_phone: phone, academic_class: 'class_10', exam_goal: 'class_10', school_board: 'TNSB', unlocked_day: 1 }];
+
+  pool.query = async (sql, params = []) => {
+    const q = String(sql).trim();
+    const qUpper = q.toUpperCase();
+    if (qUpper.startsWith('CREATE ') || qUpper.startsWith('ALTER ')) return { rows: [] };
+
+    if (q.includes('edu_family_learners')) {
+      if (qUpper.startsWith('SELECT')) {
+        if (q.includes('learner_key = $2')) {
+          return { rows: mockLearners.filter((l) => l.family_phone === params[0] && l.learner_key === params[1]) };
+        }
+        if (q.includes('is_active = TRUE')) {
+          return { rows: mockLearners.filter((l) => l.family_phone === params[0] && l.is_active) };
+        }
+        return { rows: mockLearners.filter((l) => l.family_phone === params[0]) };
+      }
+      if (qUpper.startsWith('UPDATE') && q.includes('is_active = FALSE')) {
+        mockLearners.forEach((l) => { if (l.family_phone === params[0]) l.is_active = false; });
+        return { rows: [] };
+      }
+      if (qUpper.startsWith('UPDATE') && q.includes('is_active = (learner_key = $2)')) {
+        mockLearners.forEach((l) => { if (l.family_phone === params[0]) l.is_active = l.learner_key === params[1]; });
+        return { rows: mockLearners.filter((l) => l.family_phone === params[0]) };
+      }
+      if (qUpper.startsWith('UPDATE') && q.includes('unlocked_day')) {
+        const [fPhone, lKey, cId, nextUnlock] = params;
+        const target = mockLearners.find((l) => l.family_phone === fPhone && l.learner_key === String(lKey || 'primary').toLowerCase());
+        if (target) {
+          target.unlocked_day = target.course_id === cId ? Math.max(Number(target.unlocked_day || 1), Number(nextUnlock || 1)) : 1;
+          target.course_id = cId;
+        }
+        return { rows: target ? [target] : [] };
+      }
+      if (qUpper.startsWith('INSERT')) {
+        const [fPhone, lKey, lName, tKey, sBoard, cId, eTerm, isAct] = params;
+        const idx = mockLearners.findIndex((l) => l.family_phone === fPhone && l.learner_key === lKey);
+        const rec = {
+          id: idx >= 0 ? mockLearners[idx].id : mockLearners.length + 1,
+          family_phone: fPhone,
+          learner_key: lKey,
+          learner_name: lName,
+          track_key: tKey,
+          school_board: sBoard,
+          course_id: cId,
+          exam_term: eTerm || 'auto',
+          unlocked_day: idx >= 0 ? mockLearners[idx].unlocked_day : 1,
+          is_active: Boolean(isAct),
+        };
+        if (idx >= 0) mockLearners[idx] = rec; else mockLearners.push(rec);
+        return { rows: [rec] };
+      }
+      if (qUpper.startsWith('DELETE')) {
+        const idx = mockLearners.findIndex((l) => l.family_phone === params[0] && l.learner_key === params[1] && l.learner_key !== 'primary');
+        if (idx >= 0) mockLearners.splice(idx, 1);
+        return { rows: [] };
+      }
+    }
+
+    if (q.includes('tuto_session_progress')) {
+      if (qUpper.startsWith('INSERT')) {
+        const [uPhone, cId, dNum, sNum, score] = params;
+        const hit = mockSessions.find((s) => s.user_phone === uPhone && s.course_id === cId && s.day_number === Number(dNum) && s.session_number === Number(sNum));
+        if (!hit) mockSessions.push({ user_phone: uPhone, course_id: cId, day_number: Number(dNum), session_number: Number(sNum), score_percentage: Number(score) });
+        return { rows: [] };
+      }
+      if (qUpper.startsWith('SELECT')) {
+        const [uPhone, cId, dNum] = params;
+        if (dNum !== undefined) {
+          const rows = mockSessions.filter((s) => s.user_phone === uPhone && s.course_id === cId && s.day_number === Number(dNum));
+          if (q.includes('COUNT(*)')) return { rows: [{ cnt: String(rows.length) }] };
+          return { rows };
+        }
+        return { rows: mockSessions.filter((s) => s.user_phone === uPhone && s.course_id === cId) };
+      }
+    }
+
+    if (q.includes('tuto_student_day_progress')) {
+      if (qUpper.startsWith('INSERT')) {
+        const [uPhone, cId, dNum] = params;
+        const idx = mockDayProgress.findIndex((r) => r.user_phone === uPhone && r.course_id === cId && r.day_number === Number(dNum));
+        const rec = { user_phone: uPhone, course_id: cId, day_number: Number(dNum), is_day_completed: true };
+        if (idx >= 0) mockDayProgress[idx] = rec; else mockDayProgress.push(rec);
+        return { rows: [rec] };
+      }
+      if (qUpper.startsWith('SELECT')) {
+        const [uPhone, cId] = params;
+        return { rows: mockDayProgress.filter((r) => r.user_phone === uPhone && r.course_id === cId && r.is_day_completed) };
+      }
+    }
+
+    if (q.includes('tuto_student_profiles')) {
+      if (qUpper.startsWith('SELECT')) return { rows: mockProfiles };
+      if (qUpper.startsWith('UPDATE') && params[1]) {
+        mockProfiles[0].unlocked_day = Math.max(mockProfiles[0].unlocked_day, Number(params[1]));
+        return { rows: mockProfiles };
+      }
+    }
+
+    if (q.includes('FROM profiles') && qUpper.startsWith('SELECT')) {
+      return { rows: [{ id: 'u1', phone, whatsapp: phone, full_name: 'Deepika Family', pincode: '606703', active_hub: 'student' }] };
+    }
+    if (q.includes('FROM public.education_xp') && qUpper.startsWith('SELECT')) {
+      return { rows: [{ total_xp: 0 }] };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+
+  try {
+    // 1. Adaptive Template checks across LKG CBSE, TNPSC Group 4, and College Engineering
+    const lkgTpl = await fetch(`http://127.0.0.1:${port}/api/edu/tuto/template?track=lkg&board=CBSE`).then((r) => r.json());
+    assert.strictEqual(lkgTpl.status, 'success');
+    assert.strictEqual(lkgTpl.template.domain, 'school');
+    assert.strictEqual(lkgTpl.template.school_board, 'CBSE');
+    assert.strictEqual(lkgTpl.template.term_options.some((t) => t.key === 'quarterly'), true);
+    assert.strictEqual(lkgTpl.template.term_options.some((t) => t.key === 'half_yearly'), true);
+    assert.strictEqual(lkgTpl.template.term_options.some((t) => t.key === 'annual'), true);
+    assert.strictEqual(lkgTpl.template.hourly_blueprint.length, 8);
+
+    const tnpscTpl = await fetch(`http://127.0.0.1:${port}/api/edu/tuto/template?track=tnpsc_4`).then((r) => r.json());
+    assert.strictEqual(tnpscTpl.template.domain, 'career');
+    assert.strictEqual(tnpscTpl.template.syllabus_units.some((u) => u.code.includes('PART A')), true);
+    assert.strictEqual(tnpscTpl.template.exam_pattern.marks.includes('300'), true);
+
+    const colTpl = await fetch(`http://127.0.0.1:${port}/api/edu/tuto/template?track=college_engg`).then((r) => r.json());
+    assert.strictEqual(colTpl.template.domain, 'college');
+    assert.strictEqual(colTpl.template.term_options.some((t) => t.key === 'odd_sem'), true);
+
+    // 2. Family Multi-Learner profiles: Add Kavya (LKG, CBSE) & Arjun (10th, TNSB)
+    const addKavya = await fetch(`http://127.0.0.1:${port}/api/edu/family-learners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, learner_name: 'Kavya', track_key: 'lkg', school_board: 'CBSE', exam_term: 'quarterly', set_active: true }),
+    }).then((r) => r.json());
+    assert.strictEqual(addKavya.status, 'success');
+    const kavyaKey = addKavya.active_learner_key;
+    assert.ok(kavyaKey && kavyaKey !== 'primary', 'Kavya learner key generated');
+
+    const addArjun = await fetch(`http://127.0.0.1:${port}/api/edu/family-learners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, learner_name: 'Arjun', track_key: 'class_10', school_board: 'TNSB', exam_term: 'annual', set_active: true }),
+    }).then((r) => r.json());
+    const arjunKey = addArjun.active_learner_key;
+    assert.ok(arjunKey && arjunKey !== kavyaKey, 'Arjun gets distinct learner key');
+
+    const arjunCourseId = addArjun.learners.find((l) => l.learner_key === arjunKey)?.course_id || 'school-std-10';
+
+    // 3. Arjun completes all 6 required hours of Day 1 -> Arjun unlocks Day 2
+    for (let s = 1; s <= 6; s++) {
+      await fetch(`http://127.0.0.1:${port}/api/360/education/300x8/complete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, courseId: arjunCourseId, dayNumber: 1, sessionNumber: s, scorePct: 95, learnerKey: arjunKey }),
+      }).then((r) => r.json());
+    }
+    const arjunTplAfter = await fetch(`http://127.0.0.1:${port}/api/edu/tuto/template?phone=${phone}&track=class_10&board=TNSB&learner_key=${arjunKey}&day=2`).then((r) => r.json());
+    assert.strictEqual(arjunTplAfter.schedule.unlocked_day, 2, 'Arjun unlocked Day 2 after completing Day 1');
+    assert.strictEqual(arjunTplAfter.schedule.day_locked, false);
+
+    // 4. Switch to Kavya (LKG): Kavya MUST STILL be locked at Day 1 (zero cross-child bleed) and Day 2 MUST stay locked!
+    const kavyaDay2 = await fetch(`http://127.0.0.1:${port}/api/edu/tuto/template?phone=${phone}&track=lkg&board=CBSE&learner_key=${kavyaKey}&day=2`).then((r) => r.json());
+    assert.strictEqual(kavyaDay2.schedule.unlocked_day, 1, 'Kavya stays independently on Day 1');
+    assert.strictEqual(kavyaDay2.schedule.day_locked, true, 'Kavya Day 2 remains locked until Day 1 work is completed');
+
+    // 5. Primary profile also stays independently at Day 1!
+    const primaryDay1 = await fetch(`http://127.0.0.1:${port}/api/edu/tuto/template?phone=${phone}&track=class_10&board=TNSB&learner_key=primary&day=2`).then((r) => r.json());
+    assert.strictEqual(primaryDay1.schedule.unlocked_day, 1, 'Primary learner stays independently on Day 1');
+    assert.strictEqual(primaryDay1.schedule.day_locked, true, 'Primary learner Day 2 stays locked');
+
+    console.log('✅ Family Multi-Learner & Adaptive TutO Template assertions passed!');
+  } finally {
+    pool.query = origQuery;
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 (async () => {
   testGuestAiQuota();
   testOnboardingAndTelegramRules();
@@ -986,6 +1190,7 @@ async function testRegisteredUserModeSwitchAndNoRepeatOnboarding() {
   await testEducationV4ShankarSpoonFeedAndTelemetry();
   await testEducationV5AcademicCalendarUnlockAndTelegramAlerts();
   await testRegisteredUserModeSwitchAndNoRepeatOnboarding();
+  await testFamilyLearnersAndAdaptiveTutoTemplate();
 })().catch((err) => {
   console.error('❌ Portal API test failed:', err);
   process.exit(1);

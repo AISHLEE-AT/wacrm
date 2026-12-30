@@ -32,3 +32,22 @@ CREATE TABLE IF NOT EXISTS public.edu_telegram_alert_logs (
 
 CREATE INDEX IF NOT EXISTS idx_edu_tg_alerts_phone_date
   ON public.edu_telegram_alert_logs (user_phone, alert_date DESC);
+
+CREATE TABLE IF NOT EXISTS public.edu_family_learners (
+  id SERIAL PRIMARY KEY,
+  family_phone VARCHAR(20) NOT NULL,
+  learner_key VARCHAR(64) NOT NULL,
+  learner_name VARCHAR(120) NOT NULL,
+  track_key VARCHAR(48) NOT NULL DEFAULT 'class_10',
+  school_board VARCHAR(24) NOT NULL DEFAULT 'TNSB',
+  course_id VARCHAR(64) NOT NULL DEFAULT 'tnsb-ta-10',
+  exam_term VARCHAR(32) NOT NULL DEFAULT 'annual',
+  unlocked_day INTEGER NOT NULL DEFAULT 1,
+  is_active BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(family_phone, learner_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_edu_family_learners_phone
+  ON public.edu_family_learners (family_phone, is_active DESC, updated_at DESC);

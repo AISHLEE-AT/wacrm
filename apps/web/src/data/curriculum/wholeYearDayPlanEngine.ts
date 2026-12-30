@@ -845,7 +845,7 @@ export async function getReleasedDaySummariesForCourse(
   completedDaySet: Set<number> = new Set()
 ): Promise<DayPlanSummaryItem[]> {
   const releasedSet = await getAdminReleasedDayNumbers(courseId);
-  const allDays = getAllDaySummariesForCourse(courseId, courseTitle, 300, schoolBoard, completedDaySet);
+  const allDays = getAllDaySummariesForCourse(courseId, courseTitle, 365, schoolBoard, completedDaySet);
   return allDays.filter((d) => releasedSet.has(d.dayNumber));
 }
 

@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/app_lang_provider.dart';
 import '../../../core/env.dart';
 import '../data/curriculum365_engine.dart';
 import '../data/whole_year_day_plan_engine.dart';
@@ -12,16 +14,15 @@ import '../widgets/student_onboarding_dialog.dart';
 import '../widgets/tuto_daily_planner_cockpit.dart';
 import 'teacho_player_sheet.dart';
 
-class TeachoScreen extends StatefulWidget {
+class TeachoScreen extends ConsumerStatefulWidget {
   const TeachoScreen({super.key});
 
   @override
-  State<TeachoScreen> createState() => _TeachoScreenState();
+  ConsumerState<TeachoScreen> createState() => _TeachoScreenState();
 }
 
-class _TeachoScreenState extends State<TeachoScreen> {
+class _TeachoScreenState extends ConsumerState<TeachoScreen> {
   String _activeTab = 'daily_mission'; // 'daily_mission' | 'curriculum_grid' | 'aim_tracks'
-  bool _seniorSkipMode = false;
   String _activeAmbitionId = 'jr-ias';
 
   String _selectedCourseId = 'school-std-10';
@@ -31,6 +32,13 @@ class _TeachoScreenState extends State<TeachoScreen> {
   String _studentName = 'SuprO Scholar';
   String _studentPhone = '';
 
+  // Family multi-learner & adaptive syllabus template state
+  String _activeLearnerKey = 'primary';
+  List<Map<String, dynamic>> _familyLearners = [];
+  String _activeTermKey = '';
+  Map<String, dynamic>? _adaptiveTemplate;
+  bool _showSyllabusSheet = false;
+
   int _playerDayNumber = 1;
   Set<int> _completedDays = {};
   int _maxUnlockedDay = 1;
@@ -39,6 +47,67 @@ class _TeachoScreenState extends State<TeachoScreen> {
 
   String _daySearchQuery = '';
   dynamic _selectedWeek = 'ALL'; // 'ALL' | int
+
+  String get _storageCourseId =>
+      _activeLearnerKey == 'primary' ? _selectedCourseId : '$_activeLearnerKey::$_selectedCourseId';
+
+  String _trackKeyFromCourseId(String id) {
+    final lower = id.toLowerCase();
+    if (lower.contains('lkg')) return 'lkg';
+    if (lower.contains('ukg')) return 'ukg';
+    final m = RegExp(r'std-(\d+)').firstMatch(lower);
+    if (m != null) return 'class_${m.group(1)}';
+    if (lower.contains('intl')) return 'intl';
+    if (lower.contains('college-engg') || lower.contains('degree-be')) return 'college_engg';
+    if (lower.contains('college-ug') || lower.contains('degree-')) return 'college_ug';
+    if (lower.contains('neet')) return 'neet';
+    if (lower.contains('jee')) return 'jee';
+    if (lower.contains('nda') || lower.contains('defense')) return 'nda';
+    if (lower.contains('gate')) return 'gate';
+    if (lower.contains('cuet')) return 'cuet';
+    if (lower.contains('clat')) return 'clat';
+    if (lower.contains('tnpsc-group-4') || lower.contains('tnpsc_4')) return 'tnpsc_4';
+    if (lower.contains('tnpsc-group-2') || lower.contains('tnpsc_2')) return 'tnpsc_2';
+    if (lower.contains('tnpsc')) return 'tnpsc_1';
+    if (lower.contains('tnusrb')) return 'tnusrb';
+    if (lower.contains('trb') || lower.contains('tet')) return 'trb_tet';
+    if (lower.contains('ifs')) return 'ifs';
+    if (lower.contains('upsc')) return 'upsc';
+    if (lower.contains('mba')) return 'mba';
+    if (lower.contains('banking')) return 'banking';
+    if (lower.contains('ssc') || lower.contains('rrb')) return 'ssc';
+    if (lower.contains('sports')) return 'sports';
+    return 'class_10';
+  }
+
+  String _courseIdFromTrackKey(String trackKey) {
+    final k = trackKey.toLowerCase();
+    if (k == 'lkg') return 'school-lkg';
+    if (k == 'ukg') return 'school-ukg';
+    final m = RegExp(r'^class_(\d+)$').firstMatch(k);
+    if (m != null) return 'school-std-${m.group(1)}';
+    if (k == 'intl') return 'school-intl';
+    if (k == 'college_engg') return 'college-engg-pro';
+    if (k == 'college_ug') return 'college-ug-pro';
+    if (k == 'neet') return 'exam-neet';
+    if (k == 'jee') return 'jee-main-adv';
+    if (k == 'nda') return 'nda-defence';
+    if (k == 'gate') return 'gate-engg';
+    if (k == 'cuet') return 'cuet-ug';
+    if (k == 'clat') return 'clat-law';
+    if (k == 'tnpsc_4') return 'tnpsc-group-4';
+    if (k == 'tnpsc_2') return 'tnpsc-group-2';
+    if (k == 'tnpsc_1') return 'tnpsc-group-1';
+    if (k == 'tnusrb') return 'tnusrb-si';
+    if (k == 'trb_tet') return 'trb-tet';
+    if (k == 'ifs') return 'ifs-forest';
+    if (k == 'upsc') return 'upsc-cse';
+    if (k == 'mba') return 'mba-cat-tancet';
+    if (k == 'banking') return 'banking-ibps-sbi';
+    if (k == 'ssc') return 'ssc-rrb';
+    if (k == 'sports') return 'sports-academy';
+    return 'school-std-10';
+  }
 
   @override
   void initState() {
@@ -78,16 +147,22 @@ class _TeachoScreenState extends State<TeachoScreen> {
       }
       _registeredAcademicClass = savedClass;
 
-      final doneSet = await getCompletedDaysForCourse(_selectedCourseId);
-      final maxDay = await getMaxUnlockedDay(_selectedCourseId);
+      final savedLearnerKey = prefs.getString('tuto_active_learner_key') ?? 'primary';
+      _activeLearnerKey = savedLearnerKey;
+      final sKey = savedLearnerKey == 'primary' ? _selectedCourseId : '$savedLearnerKey::$_selectedCourseId';
+
+      final doneSet = await getCompletedDaysForCourse(sKey);
+      final maxDay = await getMaxUnlockedDay(sKey);
 
       setState(() {
         _completedDays = doneSet;
         _maxUnlockedDay = maxDay;
         _registeredAcademicClass = savedClass;
+        _playerDayNumber = maxDay;
       });
 
       await _refreshReleasedDays(doneSet);
+      _loadAdaptiveTemplate();
 
       // Skip duplicate onboarding prompt when unified AISOLOGY onboarding already completed
       final onboardingDone = prefs.getString('tuto_student_onboarding_completed');
@@ -103,13 +178,240 @@ class _TeachoScreenState extends State<TeachoScreen> {
     }
   }
 
+  Future<void> _loadAdaptiveTemplate() async {
+    try {
+      final track = _trackKeyFromCourseId(_selectedCourseId);
+      final data = await TutoOciService.fetchTutoTemplate(
+        phone: _studentPhone,
+        track: track,
+        board: _selectedBoard,
+        term: _activeTermKey,
+        learnerKey: _activeLearnerKey,
+        day: _playerDayNumber,
+      );
+      if (!mounted || data == null) return;
+      final tpl = data['template'] is Map ? Map<String, dynamic>.from(data['template']) : null;
+      final learners = data['family_learners'] is List
+          ? (data['family_learners'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList()
+          : _familyLearners;
+      final srvUnlock = (data['schedule'] is Map && data['schedule']['unlocked_day'] is int)
+          ? data['schedule']['unlocked_day'] as int
+          : _maxUnlockedDay;
+      setState(() {
+        _adaptiveTemplate = tpl;
+        _familyLearners = learners;
+        if (srvUnlock > _maxUnlockedDay) _maxUnlockedDay = srvUnlock;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _switchBoard(String board) async {
+    setState(() {
+      _selectedBoard = board;
+      _activeTermKey = '';
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user-board', board);
+    await prefs.setString('school_board', board);
+    await _refreshReleasedDays(_completedDays);
+    _loadAdaptiveTemplate();
+  }
+
+  Future<void> _switchFamilyLearner(Map<String, dynamic> learner) async {
+    final lKey = (learner['learner_key'] ?? 'primary').toString();
+    final track = (learner['track_key'] ?? 'class_10').toString();
+    final board = (learner['school_board'] ?? 'TNSB').toString();
+    final cId = _courseIdFromTrackKey(track);
+    final cTitle = _getCourseTitle(cId);
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('tuto_active_learner_key', lKey);
+    await prefs.setString('tuto_active_course_id', cId);
+    await prefs.setString('user-board', board);
+
+    if (_studentPhone.length >= 10) {
+      await TutoOciService.switchFamilyLearner(phone: _studentPhone, learnerKey: lKey);
+    }
+
+    final sKey = lKey == 'primary' ? cId : '$lKey::$cId';
+    final doneSet = await getCompletedDaysForCourse(sKey);
+    final maxLocal = await getMaxUnlockedDay(sKey);
+    final srvUnlock = learner['unlocked_day'] is int ? learner['unlocked_day'] as int : 1;
+    final unlocked = srvUnlock > maxLocal ? srvUnlock : maxLocal;
+
+    if (!mounted) return;
+    setState(() {
+      _activeLearnerKey = lKey;
+      _selectedCourseId = cId;
+      _selectedCourseTitle = cTitle;
+      _registeredAcademicClass = track;
+      _selectedBoard = board;
+      _activeTermKey = (learner['exam_term'] ?? '') == 'auto' ? '' : (learner['exam_term'] ?? '').toString();
+      _completedDays = doneSet;
+      _maxUnlockedDay = unlocked;
+      _playerDayNumber = unlocked;
+    });
+    await _refreshReleasedDays(doneSet);
+    _loadAdaptiveTemplate();
+  }
+
+  void _openAddFamilyLearnerSheet() {
+    final nameCtrl = TextEditingController();
+    String pickedTrack = 'lkg';
+    String pickedBoard = _selectedBoard;
+
+    final trackChoices = [
+      {'k': 'lkg', 'l': 'LKG Foundation'},
+      {'k': 'ukg', 'l': 'UKG Mastery'},
+      {'k': 'class_1', 'l': '1st Standard'},
+      {'k': 'class_5', 'l': '5th Standard'},
+      {'k': 'class_8', 'l': '8th Standard'},
+      {'k': 'class_10', 'l': '10th Board (SSLC / CBSE)'},
+      {'k': 'class_12', 'l': '12th Board (+2 HSC)'},
+      {'k': 'college_ug', 'l': 'College UG Degree'},
+      {'k': 'college_engg', 'l': 'College Engg (B.E / B.Tech)'},
+      {'k': 'neet', 'l': 'NEET UG Medical'},
+      {'k': 'jee', 'l': 'JEE Main & Adv'},
+      {'k': 'tnpsc_4', 'l': 'TNPSC Group 4 & VAO'},
+      {'k': 'tnpsc_2', 'l': 'TNPSC Group 2 & 2A'},
+      {'k': 'tnpsc_1', 'l': 'TNPSC Group 1'},
+      {'k': 'tnusrb', 'l': 'TNUSRB Police SI / PC'},
+      {'k': 'trb_tet', 'l': 'TRB & TNTET'},
+      {'k': 'upsc', 'l': 'UPSC CSE (IAS / IPS)'},
+      {'k': 'banking', 'l': 'Banking / SSC / RRB'},
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0F172A),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Add Family Learner / Child', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+              const SizedBox(height: 4),
+              const Text('Each learner gets an independent 365×8 roadmap with strict Day N→N+1 locking.', style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+              const SizedBox(height: 12),
+              TextField(
+                controller: nameCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'Learner Name (e.g. Kavya - LKG, Arjun - 10th)',
+                  labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                  filled: true,
+                  fillColor: const Color(0xFF1E293B),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                ),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                value: pickedTrack,
+                dropdownColor: const Color(0xFF1E293B),
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'Curriculum / Exam Level',
+                  labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                  filled: true,
+                  fillColor: const Color(0xFF1E293B),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                ),
+                items: trackChoices.map((t) => DropdownMenuItem(value: t['k'], child: Text(t['l']!))).toList(),
+                onChanged: (v) => setSheetState(() => pickedTrack = v ?? 'lkg'),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: ['TNSB', 'CBSE', 'INTL'].map((b) {
+                  final sel = pickedBoard == b;
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: ChoiceChip(
+                        label: Text(b, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: sel ? const Color(0xFF070C18) : Colors.white)),
+                        selected: sel,
+                        selectedColor: const Color(0xFF00D084),
+                        backgroundColor: const Color(0xFF1E293B),
+                        onSelected: (_) => setSheetState(() => pickedBoard = b),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00D084), foregroundColor: const Color(0xFF070C18), padding: const EdgeInsets.symmetric(vertical: 12)),
+                  onPressed: () async {
+                    final nm = nameCtrl.text.trim();
+                    if (nm.isEmpty) return;
+                    Navigator.pop(ctx);
+                    if (_studentPhone.length >= 10) {
+                      final res = await TutoOciService.upsertFamilyLearner(
+                        phone: _studentPhone,
+                        learnerName: nm,
+                        trackKey: pickedTrack,
+                        schoolBoard: pickedBoard,
+                        setActive: true,
+                      );
+                      if (res?['learners'] is List) {
+                        final list = (res!['learners'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+                        final actKey = (res['active_learner_key'] ?? '').toString();
+                        final match = list.firstWhere((e) => e['learner_key'] == actKey, orElse: () => list.last);
+                        _familyLearners = list;
+                        await _switchFamilyLearner(match);
+                        return;
+                      }
+                    }
+                    final localLearner = {
+                      'learner_key': 'child_${DateTime.now().millisecondsSinceEpoch}',
+                      'learner_name': nm,
+                      'track_key': pickedTrack,
+                      'school_board': pickedBoard,
+                      'unlocked_day': 1,
+                    };
+                    setState(() => _familyLearners = [..._familyLearners, localLearner]);
+                    await _switchFamilyLearner(localLearner);
+                  },
+                  child: const Text('Save & Switch to Learner', style: TextStyle(fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   String _getCourseTitle(String courseId) {
-    if (courseId.contains('lkg')) return 'LKG (Lower KG) Academic Deck';
-    if (courseId.contains('ukg')) return 'UKG (Upper KG) Academic Deck';
-    if (courseId.contains('neet')) return 'NEET Medical Entrance Master Deck';
-    if (courseId.contains('tnpsc')) return 'TNPSC Group Examination Deck';
-    if (courseId.contains('std-10')) return 'Class 10th (SSLC) Academic Deck';
-    if (courseId.contains('std-12')) return 'Class 12th (HSC) Academic Deck';
+    if (courseId.contains('lkg')) return 'LKG (Lower KG) Foundation Deck';
+    if (courseId.contains('ukg')) return 'UKG (Upper KG) Mastery Deck';
+    final m = RegExp(r'std-(\d+)').firstMatch(courseId);
+    if (m != null) return 'Class ${m.group(1)} Academic Deck';
+    if (courseId.contains('intl')) return 'International School (ICSE / IB)';
+    if (courseId.contains('college-engg')) return 'College Engineering (B.E / B.Tech)';
+    if (courseId.contains('college-ug')) return 'College UG (B.Sc / B.Com / B.A)';
+    if (courseId.contains('neet')) return 'NEET-UG Medical Master Deck';
+    if (courseId.contains('jee')) return 'JEE Main & Advanced Deck';
+    if (courseId.contains('gate')) return 'GATE Engineering / PSU Deck';
+    if (courseId.contains('cuet')) return 'CUET Central Univ Deck';
+    if (courseId.contains('clat')) return 'CLAT Law Entrance Deck';
+    if (courseId.contains('nda')) return 'NDA & NA Defence Deck';
+    if (courseId.contains('tnpsc-group-4')) return 'TNPSC Group 4 & VAO Deck';
+    if (courseId.contains('tnpsc-group-2')) return 'TNPSC Group 2 & 2A Deck';
+    if (courseId.contains('tnpsc')) return 'TNPSC Group 1 (DC / DSP) Deck';
+    if (courseId.contains('tnusrb')) return 'TNUSRB Police SI / PC Deck';
+    if (courseId.contains('trb')) return 'TRB & TNTET Teacher Deck';
+    if (courseId.contains('upsc')) return 'UPSC CSE (IAS / IPS) Deck';
+    if (courseId.contains('ifs')) return 'UPSC IFS Forest Deck';
+    if (courseId.contains('mba')) return 'MBA (CAT / TANCET) Deck';
+    if (courseId.contains('banking')) return 'Banking (IBPS / SBI / RBI) Deck';
+    if (courseId.contains('ssc')) return 'SSC CGL / CHSL / RRB Deck';
+    if (courseId.contains('sports')) return 'SAI Sports Academy Deck';
     return 'Comprehensive 365 Academic Deck';
   }
 
@@ -140,14 +442,14 @@ class _TeachoScreenState extends State<TeachoScreen> {
   }
 
   Future<void> _handleToggleDone(int dayNum) async {
-    final isDone = await toggleDayCompletion(_selectedCourseId, dayNum);
+    final isDone = await toggleDayCompletion(_storageCourseId, dayNum);
     final next = Set<int>.from(_completedDays);
     if (isDone) {
       next.add(dayNum);
     } else {
       next.remove(dayNum);
     }
-    final maxDay = await getMaxUnlockedDay(_selectedCourseId);
+    final maxDay = await getMaxUnlockedDay(_storageCourseId);
     setState(() {
       _completedDays = next;
       _maxUnlockedDay = maxDay;
@@ -181,8 +483,15 @@ class _TeachoScreenState extends State<TeachoScreen> {
           _studentName = name;
           _registeredAcademicClass = savedClass;
         });
-        final doneSet = await getCompletedDaysForCourse(courseId);
+        final sKey = _activeLearnerKey == 'primary' ? courseId : '$_activeLearnerKey::$courseId';
+        final doneSet = await getCompletedDaysForCourse(sKey);
+        final maxDay = await getMaxUnlockedDay(sKey);
+        setState(() {
+          _maxUnlockedDay = maxDay;
+          _completedDays = doneSet;
+        });
         _refreshReleasedDays(doneSet);
+        _loadAdaptiveTemplate();
       },
     );
   }
@@ -196,26 +505,40 @@ class _TeachoScreenState extends State<TeachoScreen> {
       ),
       builder: (ctx) {
         final options = [
-          {'id': 'school-lkg', 'title': 'LKG (Lower KG) Academic Deck'},
-          {'id': 'school-ukg', 'title': 'UKG (Upper KG) Academic Deck'},
-          {'id': 'school-std-1', 'title': 'Class 1st Std Academic Deck'},
-          {'id': 'school-std-5', 'title': 'Class 5th Std Academic Deck'},
-          {'id': 'school-std-8', 'title': 'Class 8th Std Academic Deck'},
-          {'id': 'school-std-10', 'title': 'Class 10th (SSLC) Academic Deck'},
-          {'id': 'school-std-12', 'title': 'Class 12th (HSC +2) Academic Deck'},
-          {'id': 'college-ug-pro', 'title': '🎓 College UG (B.Sc / B.Com / B.A)'},
-          {'id': 'college-engg-pro', 'title': '⚙️ College Engineering (B.E / B.Tech)'},
-          {'id': 'sports-academy', 'title': '🏃 Sports Academy (SAI / Athlete + Study)'},
-          {'id': 'exam-neet', 'title': '🩺 NEET-UG Medical Master Deck'},
-          {'id': 'jee-main-adv', 'title': '⚡ JEE Main & Advanced Track'},
-          {'id': 'upsc-cse', 'title': '🏛️ UPSC IAS / IPS Civil Services'},
+          {'id': 'school-lkg', 'title': '🧒 LKG Foundation (Pre-Primary)'},
+          {'id': 'school-ukg', 'title': '🧒 UKG Mastery (Pre-Primary)'},
+          {'id': 'school-std-1', 'title': '🎒 1st Standard (Class 1)'},
+          {'id': 'school-std-2', 'title': '🎒 2nd Standard (Class 2)'},
+          {'id': 'school-std-3', 'title': '🎒 3rd Standard (Class 3)'},
+          {'id': 'school-std-4', 'title': '🎒 4th Standard (Class 4)'},
+          {'id': 'school-std-5', 'title': '🎒 5th Standard (Class 5)'},
+          {'id': 'school-std-6', 'title': '📘 6th Standard (Class 6)'},
+          {'id': 'school-std-7', 'title': '📘 7th Standard (Class 7)'},
+          {'id': 'school-std-8', 'title': '📘 8th Standard (NTSE / NMMS)'},
+          {'id': 'school-std-9', 'title': '📘 9th Standard (Class 9)'},
+          {'id': 'school-std-10', 'title': '🏅 10th Board (SSLC / CBSE)'},
+          {'id': 'school-std-11', 'title': '📗 11th (+1 Higher Secondary)'},
+          {'id': 'school-std-12', 'title': '🏆 12th Board (+2 HSC / CBSE)'},
+          {'id': 'school-intl', 'title': '🌍 International School (ICSE / IB)'},
+          {'id': 'college-ug-pro', 'title': '🎓 College UG Semesters (B.Sc / B.Com / B.A)'},
+          {'id': 'college-engg-pro', 'title': '⚙️ College Engg Semesters (B.E / B.Tech)'},
+          {'id': 'exam-neet', 'title': '🩺 NEET-UG Medical (/720)'},
+          {'id': 'jee-main-adv', 'title': '⚡ JEE Main & Advanced'},
+          {'id': 'nda-defence', 'title': '🎖️ NDA & NA Defence Entrance'},
+          {'id': 'gate-engg', 'title': '🔧 GATE Engineering & PSU'},
+          {'id': 'cuet-ug', 'title': '🏛️ CUET Central Universities'},
+          {'id': 'clat-law', 'title': '⚖️ CLAT National Law Entrance'},
+          {'id': 'tnpsc-group-4', 'title': '📜 TNPSC Group 4 & VAO (Part A/B/C)'},
+          {'id': 'tnpsc-group-2', 'title': '📜 TNPSC Group 2 & 2A'},
+          {'id': 'tnpsc-group-1', 'title': '🏛️ TNPSC Group 1 (DC / DSP)'},
+          {'id': 'tnusrb-si', 'title': '🚓 TNUSRB Police SI & Constable'},
+          {'id': 'trb-tet', 'title': '👩‍🏫 TRB & TNTET Teacher Recruitment'},
+          {'id': 'upsc-cse', 'title': '🏛️ UPSC CSE (IAS / IPS / IRS)'},
           {'id': 'ifs-forest', 'title': '🌲 UPSC IFS (Indian Forest Service)'},
-          {'id': 'tnpsc-group-1', 'title': '📜 TNPSC Group 1 / Group 2 / Group 4'},
-          {'id': 'mba-cat-tancet', 'title': '💼 MBA (CAT / XAT / TANCET)'},
-          {'id': 'banking-ibps-sbi', 'title': '🏦 Banking & SSC (IBPS PO / SBI / RBI)'},
-          {'id': 'jr-ias', 'title': '🏛️ JrIAS Civil Services Track'},
-          {'id': 'jr-er', 'title': '💻 JrER Coding & AI Robotics Track'},
-          {'id': 'jr-dr', 'title': '🩺 JrDR Clinical Doctor Track'},
+          {'id': 'banking-ibps-sbi', 'title': '🏦 Banking (IBPS PO / SBI / RBI)'},
+          {'id': 'ssc-rrb', 'title': '🚂 SSC CGL / CHSL & RRB Railways'},
+          {'id': 'mba-cat-tancet', 'title': '💼 MBA Entrance (CAT / TANCET)'},
+          {'id': 'sports-academy', 'title': '🏃 SAI Sports Academy Track'},
         ];
 
         return Container(
@@ -224,7 +547,7 @@ class _TeachoScreenState extends State<TeachoScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Switch Academic Course / Track', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+              const Text('Select Level / Exam (LKG → Career)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
               const SizedBox(height: 12),
               Expanded(
                 child: ListView.builder(
@@ -246,14 +569,25 @@ class _TeachoScreenState extends State<TeachoScreen> {
                         trailing: isSel ? const Icon(LucideIcons.checkCircle2, color: Color(0xFF00D084), size: 18) : null,
                         onTap: () async {
                           Navigator.pop(ctx);
-                          setState(() {
-                            _selectedCourseId = item['id']!;
-                            _selectedCourseTitle = item['title']!;
-                          });
+                          final newId = item['id']!;
+                          final track = _trackKeyFromCourseId(newId);
                           final prefs = await SharedPreferences.getInstance();
-                          await prefs.setString('tuto_active_course_id', item['id']!);
-                          final doneSet = await getCompletedDaysForCourse(item['id']!);
-                          _refreshReleasedDays(doneSet);
+                          await prefs.setString('tuto_active_course_id', newId);
+                          await prefs.setString('student-academic-class', track);
+                          final sKey = _activeLearnerKey == 'primary' ? newId : '$_activeLearnerKey::$newId';
+                          final doneSet = await getCompletedDaysForCourse(sKey);
+                          final maxDay = await getMaxUnlockedDay(sKey);
+                          setState(() {
+                            _selectedCourseId = newId;
+                            _selectedCourseTitle = _getCourseTitle(newId);
+                            _registeredAcademicClass = track;
+                            _activeTermKey = '';
+                            _completedDays = doneSet;
+                            _maxUnlockedDay = maxDay;
+                            _playerDayNumber = maxDay;
+                          });
+                          await _refreshReleasedDays(doneSet);
+                          _loadAdaptiveTemplate();
                         },
                       ),
                     );
@@ -275,12 +609,14 @@ class _TeachoScreenState extends State<TeachoScreen> {
         courseId: _selectedCourseId,
         dayNumber: dayNum,
         sessionNumber: 1,
+        learnerKey: _activeLearnerKey,
       );
       final cal = await TutoOciService.unlockNextDay(
         phone: _studentPhone,
         courseId: _selectedCourseId,
         dayNumber: dayNum,
-        forceSkip: explicitUnlock || _seniorSkipMode,
+        forceSkip: explicitUnlock,
+        learnerKey: _activeLearnerKey,
       );
       final nextUnlocked = cal?['unlocked_day'] is int ? cal!['unlocked_day'] as int : dayNum + 1;
       if (mounted && (cal?['unlocked_next'] == true || explicitUnlock) && nextUnlocked > _maxUnlockedDay) {
@@ -292,12 +628,12 @@ class _TeachoScreenState extends State<TeachoScreen> {
   }
 
   void _openDayPlayer(int dayNum) {
-    final isLocked = !_seniorSkipMode && dayNum > _maxUnlockedDay && !_completedDays.contains(dayNum);
+    final isLocked = dayNum > _maxUnlockedDay && !_completedDays.contains(dayNum);
     if (isLocked) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: const Color(0xFFF59E0B),
-          content: Text('🔒 Day $dayNum is locked. Complete Day $_maxUnlockedDay (or enable Senior Skip) first!'),
+          content: Text('🔒 Day $dayNum is locked. Complete Day $_maxUnlockedDay daily work first!'),
         ),
       );
       return;
@@ -317,6 +653,7 @@ class _TeachoScreenState extends State<TeachoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isTa = ref.watch(appLangProvider) == 'ta';
     final currentAmbition = AMBITION_CURRICULA[_activeAmbitionId] ?? AMBITION_CURRICULA['jr-ias']!;
     final releasedTotal = _releasedDays.length;
     final completedCount = _releasedDays.where((d) => _completedDays.contains(d.dayNumber)).length;
@@ -405,29 +742,110 @@ class _TeachoScreenState extends State<TeachoScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(color: const Color(0xFF00D084).withOpacity(0.2), borderRadius: BorderRadius.circular(4)),
-                                    child: const Text('100% OCI CLOUD', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFF00D084))),
+                                    child: Text(isTa ? '365×8 திட்டம்' : '365×8 ADAPTIVE', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFF00D084))),
                                   ),
                                 ],
                               ),
-                              const Text('Curated 365 Day Plans Deck', style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8), fontWeight: FontWeight.w600)),
+                              Text(isTa ? 'LKG முதல் அரசுத் தேர்வு வரை' : 'LKG to Career · Board & Exam Sync', style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8), fontWeight: FontWeight.w600)),
                             ],
                           ),
                         ],
                       ),
-                      // Admin Studio Button
-                      ElevatedButton.icon(
-                        onPressed: () => context.push('/tuto_admin'),
-                        icon: const Icon(LucideIcons.shieldCheck, size: 12, color: Color(0xFF38BDF8)),
-                        label: const Text('Admin Studio', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8))),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF131F37),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: const Color(0xFF38BDF8).withOpacity(0.4))),
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          InkWell(
+                            onTap: _openAddFamilyLearnerSheet,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00D084).withOpacity(0.16),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: const Color(0xFF00D084).withOpacity(0.45)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(LucideIcons.userPlus, size: 12, color: Color(0xFF00D084)),
+                                  const SizedBox(width: 4),
+                                  Text(isTa ? '+ சேர்' : '+ Child', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF00D084))),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          ElevatedButton.icon(
+                            onPressed: () => context.push('/tuto_admin'),
+                            icon: const Icon(LucideIcons.shieldCheck, size: 12, color: Color(0xFF38BDF8)),
+                            label: const Text('Admin', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8))),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF131F37),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: const Color(0xFF38BDF8).withOpacity(0.4))),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
+
+                  // ─── 1.5 FAMILY LEARNERS & BOARD SWITCHER BAR ───
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        ...(_familyLearners.isNotEmpty
+                            ? _familyLearners
+                            : [
+                                {'learner_key': 'primary', 'learner_name': 'Primary', 'track_key': _trackKeyFromCourseId(_selectedCourseId), 'school_board': _selectedBoard, 'unlocked_day': _maxUnlockedDay}
+                              ]).map((l) {
+                          final lKey = (l['learner_key'] ?? 'primary').toString();
+                          final isAct = lKey == _activeLearnerKey;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: InkWell(
+                              onTap: () => _switchFamilyLearner(l),
+                              borderRadius: BorderRadius.circular(14),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: isAct ? const Color(0xFF00D084) : const Color(0xFF131F37),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: isAct ? const Color(0xFF00D084) : const Color(0xFF334155)),
+                                ),
+                                child: Text(
+                                  '${lKey == 'primary' ? '👤' : '🎓'} ${l['learner_name']} · ${l['track_key'].toString().toUpperCase()} · D${l['unlocked_day'] ?? 1}',
+                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: isAct ? const Color(0xFF070C18) : const Color(0xFFE2E8F0)),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                        ...['TNSB', 'CBSE', 'INTL'].map((b) {
+                          final isB = _selectedBoard.toUpperCase() == b;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: InkWell(
+                              onTap: () => _switchBoard(b),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: isB ? const Color(0xFF38BDF8).withOpacity(0.22) : const Color(0xFF131F37),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: isB ? const Color(0xFF38BDF8) : const Color(0xFF334155)),
+                                ),
+                                child: Text(b, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: isB ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8))),
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
 
                   // ─── 2. ACTIVE PURCHASED COURSE CARD & SWITCH BUTTON ───
                   Container(
@@ -529,6 +947,90 @@ class _TeachoScreenState extends State<TeachoScreen> {
                           minHeight: 5,
                           borderRadius: BorderRadius.circular(3),
                         ),
+                        if (_adaptiveTemplate != null) ...[
+                          const SizedBox(height: 8),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                InkWell(
+                                  onTap: () => setState(() => _showSyllabusSheet = !_showSyllabusSheet),
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF1E1B4B),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: const Color(0xFF818CF8).withOpacity(0.5)),
+                                    ),
+                                    child: Text(
+                                      isTa
+                                          ? (_showSyllabusSheet ? '📘 பாடத்திட்டம் ▲' : '📘 பாடத்திட்டம் ▼')
+                                          : (_showSyllabusSheet ? '📘 Syllabus Blueprint ▲' : '📘 Syllabus Blueprint ▼'),
+                                      style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFA5B4FC)),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                ...((_adaptiveTemplate!['term_options'] as List?) ?? []).map((t) {
+                                  final tKey = (t['key'] ?? '').toString();
+                                  final actKey = (_adaptiveTemplate!['active_term'] is Map ? _adaptiveTemplate!['active_term']['key'] : '').toString();
+                                  final isT = tKey == actKey;
+                                  final label = isTa && t['label_ta'] != null ? t['label_ta'].toString() : t['label'].toString();
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 5),
+                                    child: InkWell(
+                                      onTap: () {
+                                        final startD = (t['start_day'] is int ? t['start_day'] as int : 1).clamp(1, _maxUnlockedDay);
+                                        setState(() {
+                                          _activeTermKey = tKey;
+                                          _playerDayNumber = startD;
+                                        });
+                                        _loadAdaptiveTemplate();
+                                      },
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: isT ? const Color(0xFF38BDF8).withOpacity(0.2) : const Color(0xFF0F172A),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: isT ? const Color(0xFF38BDF8) : const Color(0xFF334155)),
+                                        ),
+                                        child: Text('$label (D${t['start_day']}–${t['end_day']})', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: isT ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8))),
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                          if (_showSyllabusSheet) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFF334155))),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (_adaptiveTemplate!['exam_pattern'] is Map)
+                                    Text(
+                                      '⏱️ ${_adaptiveTemplate!['exam_pattern']['duration']} • 📊 ${_adaptiveTemplate!['exam_pattern']['marks']} • ${_adaptiveTemplate!['exam_pattern']['marking']}',
+                                      style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8)),
+                                    ),
+                                  const SizedBox(height: 4),
+                                  ...((_adaptiveTemplate!['syllabus_units'] as List?) ?? []).map((u) => Padding(
+                                        padding: const EdgeInsets.only(bottom: 4),
+                                        child: Text(
+                                          '• ${u['code']}: ${isTa && u['title_ta'] != null ? u['title_ta'] : u['title']} (${u['weightage'] ?? ''}) — ${u['key_topics'] is List ? (u['key_topics'] as List).join(', ') : (u['key_topics'] ?? '').toString()}',
+                                          style: const TextStyle(fontSize: 9.5, color: Color(0xFFCBD5E1)),
+                                        ),
+                                      )),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
                       ],
                     ),
                   ),
@@ -772,7 +1274,7 @@ class _TeachoScreenState extends State<TeachoScreen> {
           ),
         ),
 
-        // 365-Day Official Holidays & Sequential Unlock Banner
+        // 365-Day Official Holidays & Sequential Unlock Banner (Strict sequential day lock)
         Container(
           margin: const EdgeInsets.fromLTRB(14, 4, 14, 6),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -788,27 +1290,15 @@ class _TeachoScreenState extends State<TeachoScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '📅 365-Day Sequential Plan · Unlocked Day $_maxUnlockedDay',
+                      '🔒 365-Day Sequential Plan · Unlocked Day $_maxUnlockedDay',
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFFBBF24)),
                     ),
                     const Text(
-                      '🎉 15 TN & National Festivals (1 hr light unlock) · Regular 6/8 hrs',
+                      'Complete Day N work to unlock Day N+1 · 15 Festivals (1 hr) · Regular 8 hrs/day',
                       style: TextStyle(fontSize: 9.5, color: Color(0xFF94A3B8)),
                     ),
                   ],
                 ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Senior Skip', style: TextStyle(fontSize: 10, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w700)),
-                  Switch(
-                    value: _seniorSkipMode,
-                    activeThumbColor: const Color(0xFF00D084),
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    onChanged: (v) => setState(() => _seniorSkipMode = v),
-                  ),
-                ],
               ),
             ],
           ),
@@ -837,7 +1327,7 @@ class _TeachoScreenState extends State<TeachoScreen> {
                     final item = filtered[i];
                     final isDone = _completedDays.contains(item.dayNumber);
                     final festInfo = TutoOciService.festivalDayMap[item.dayNumber];
-                    final isLocked = !_seniorSkipMode && item.dayNumber > _maxUnlockedDay && !isDone;
+                    final isLocked = item.dayNumber > _maxUnlockedDay && !isDone;
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -916,9 +1406,7 @@ class _TeachoScreenState extends State<TeachoScreen> {
                                       size: 18,
                                       color: isDone ? const Color(0xFF00D084) : (isLocked ? const Color(0xFF64748B) : const Color(0xFF94A3B8)),
                                     ),
-                                    onPressed: isLocked
-                                        ? () => _openDayPlayer(item.dayNumber)
-                                        : () => _completeAndSyncDayUnlock(item.dayNumber, explicitUnlock: true),
+                                    onPressed: () => _openDayPlayer(item.dayNumber),
                                   ),
                                 ],
                               ),

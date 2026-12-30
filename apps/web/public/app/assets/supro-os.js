@@ -26,6 +26,11 @@ let _eduDashCache = null;
 let _eduBookmarkFilter = 'all';
 let _cbtState = { questions: [], index: 0, answers: {}, subject: 'General', startedAt: 0, timer: null };
 let _calWindowStart = 1;
+const _tutoState = {
+  learnerKey: localStorage.getItem('supro_active_learner_key') || 'primary',
+  term: localStorage.getItem('supro_active_term') || '',
+  lastTemplate: null,
+};
 let _mainsImageB64 = '';
 let _mainsImageMime = 'image/jpeg';
 
@@ -45,6 +50,9 @@ function syncSuproOsLang(nextLang) {
   localStorage.setItem('supro_lang', STATE.lang);
   refreshDashboardLanguageLabels();
   if (typeof renderQuickPrompts === 'function') renderQuickPrompts();
+  if (!document.getElementById('viewEduLessons')?.classList.contains('hidden')) {
+    load300x8Schedule();
+  }
 }
 
 function toggleLang() {
@@ -623,24 +631,251 @@ async function loadScholarshipsCatalog() {
   } catch {}
 }
 
+function getSelectedTutoTrack() {
+  return document.getElementById('v2DayTrack')?.value || document.getElementById('exLevelSel')?.value || 'class_10';
+}
+
+function getSelectedTutoBoard() {
+  return document.getElementById('v2DayBoard')?.value || document.getElementById('exBoardSel')?.value || 'TNSB';
+}
+
+function toggleAddFamilyLearnerDrawer(forceOpen) {
+  const box = document.getElementById('tutoAddLearnerDrawer');
+  if (!box) return;
+  if (typeof forceOpen === 'boolean') {
+    box.classList.toggle('hidden', !forceOpen);
+  } else {
+    box.classList.toggle('hidden');
+  }
+}
+
+async function saveNewFamilyLearnerUi() {
+  if (!STATE.phone) return (window.suproToast || window.alert)('Sign in first');
+  const learnerName = (document.getElementById('newLearnerName')?.value || '').trim();
+  const trackKey = document.getElementById('newLearnerTrack')?.value || 'lkg';
+  const schoolBoard = document.getElementById('newLearnerBoard')?.value || 'TNSB';
+  const examTerm = document.getElementById('newLearnerTerm')?.value || 'auto';
+  if (!learnerName) return (window.suproToast || window.alert)('Enter child / learner name (e.g. Kavya)');
+  try {
+    invalidateCache('/api/edu/');
+    invalidateCache('/api/360/education/');
+    const res = await api('/api/edu/family-learners', {
+      method: 'POST',
+      body: JSON.stringify({
+        phone: STATE.phone,
+        learner_name: learnerName,
+        track_key: trackKey,
+        school_board: schoolBoard,
+        exam_term: examTerm,
+        set_active: true,
+      }),
+    });
+    _tutoState.learnerKey = res.active_learner_key || 'primary';
+    _tutoState.term = examTerm === 'auto' ? '' : examTerm;
+    localStorage.setItem('supro_active_learner_key', _tutoState.learnerKey);
+    if (document.getElementById('newLearnerName')) document.getElementById('newLearnerName').value = '';
+    if (document.getElementById('v2DayTrack')) document.getElementById('v2DayTrack').value = trackKey;
+    if (document.getElementById('v2DayBoard')) document.getElementById('v2DayBoard').value = schoolBoard;
+    _calWindowStart = 1;
+    toggleAddFamilyLearnerDrawer(false);
+    (window.suproToast || window.alert)(`✅ Added ${learnerName} (${trackKey.toUpperCase()} · ${schoolBoard})`);
+    await load300x8Schedule(1);
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+async function switchFamilyLearnerUi(learnerKey) {
+  if (!STATE.phone || !learnerKey) return;
+  try {
+    invalidateCache('/api/edu/');
+    invalidateCache('/api/360/education/');
+    const res = await api('/api/edu/family-learners/switch', {
+      method: 'POST',
+      body: JSON.stringify({ phone: STATE.phone, learner_key: learnerKey }),
+    });
+    _tutoState.learnerKey = res.active_learner_key || learnerKey;
+    localStorage.setItem('supro_active_learner_key', _tutoState.learnerKey);
+    const matched = (res.learners || []).find((l) => l.learner_key === _tutoState.learnerKey);
+    if (matched) {
+      if (document.getElementById('v2DayTrack')) document.getElementById('v2DayTrack').value = matched.track_key || 'class_10';
+      if (document.getElementById('v2DayBoard')) document.getElementById('v2DayBoard').value = matched.school_board || 'TNSB';
+      _tutoState.term = matched.exam_term && matched.exam_term !== 'auto' ? matched.exam_term : '';
+      const unlockDay = Math.max(1, Number(matched.unlocked_day || 1));
+      _calWindowStart = Math.floor((unlockDay - 1) / 30) * 30 + 1;
+      await load300x8Schedule(unlockDay);
+      return;
+    }
+    await load300x8Schedule();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+async function deleteFamilyLearnerUi(learnerKey) {
+  if (!STATE.phone || !learnerKey || learnerKey === 'primary') return;
+  try {
+    invalidateCache('/api/edu/');
+    invalidateCache('/api/360/education/');
+    const res = await api(`/api/edu/family-learners/${encodeURIComponent(learnerKey)}?phone=${encodeURIComponent(STATE.phone)}`, {
+      method: 'DELETE',
+    });
+    _tutoState.learnerKey = res.active_learner_key || 'primary';
+    localStorage.setItem('supro_active_learner_key', _tutoState.learnerKey);
+    const active = (res.learners || []).find((l) => l.learner_key === _tutoState.learnerKey);
+    if (active && document.getElementById('v2DayTrack')) document.getElementById('v2DayTrack').value = active.track_key;
+    if (active && document.getElementById('v2DayBoard')) document.getElementById('v2DayBoard').value = active.school_board;
+    await load300x8Schedule(active?.unlocked_day || 1);
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+function renderTutoFamilyBar(learners, activeKey, tpl) {
+  const row = document.getElementById('tutoFamilyLearnersRow');
+  const badge = document.getElementById('tutoActiveLearnerBadge');
+  const active = (learners || []).find((l) => l.learner_key === activeKey) || learners?.[0];
+  if (badge && active) {
+    badge.textContent = `${active.learner_name || 'Primary'} · ${tpl?.label || active.track_key} · Day ${active.unlocked_day || 1}/365`;
+  }
+  if (!row) return;
+  row.innerHTML = (learners || []).map((l) => {
+    const isAct = l.learner_key === activeKey;
+    const activeStyle = isAct
+      ? 'background:rgba(16,185,129,0.22);border-color:var(--brand);color:#fff;font-weight:700;'
+      : 'opacity:0.85;';
+    const delBtn = l.learner_key !== 'primary'
+      ? `<span style="margin-left:6px;color:#fda4af;font-weight:700;" title="Remove learner" onclick="event.stopPropagation();deleteFamilyLearnerUi('${esc(l.learner_key)}')">×</span>`
+      : '';
+    return `<button type="button" class="chip-btn" style="padding:6px 11px;font-size:12px;${activeStyle}" onclick="switchFamilyLearnerUi('${esc(l.learner_key)}')">` +
+      `${l.learner_key === 'primary' ? '👤' : '🎓'} ${esc(l.learner_name)} · ${esc(String(l.track_key || '').toUpperCase())} (${esc(l.school_board || 'TNSB')}) · D${Number(l.unlocked_day || 1)}${delBtn}</button>`;
+  }).join('') || '<p class="sub">Primary learner active. Use "+ Add Learner / Child" to toggle multiple family profiles.</p>';
+}
+
+function renderAdaptiveTutOTemplate(tpl) {
+  const isTa = STATE.lang === 'ta';
+  const heading = document.getElementById('tutoTemplateHeading');
+  if (heading && tpl) {
+    heading.textContent = isTa
+      ? `🎯 ${tpl.label} · 365×8 பாடத்திட்ட அமைப்பு`
+      : `🎯 ${tpl.label} · Adaptive Syllabus & 365×8 Blueprint`;
+  }
+  const trackBadge = document.getElementById('examTrackBadge');
+  if (trackBadge && tpl) {
+    trackBadge.textContent = `${tpl.portal_tag || tpl.school_board} • ${tpl.active_term?.label || '365-Day Plan'}`;
+  }
+
+  const boardSel = document.getElementById('v2DayBoard');
+  if (boardSel && tpl?.supported_boards?.length) {
+    const canChooseBoard = tpl.supported_boards.length > 1;
+    boardSel.disabled = !canChooseBoard;
+    boardSel.title = canChooseBoard ? 'Select Board (TNSB / CBSE / INTL)' : 'National / Standard Exam Blueprint';
+    if (!tpl.supported_boards.includes(boardSel.value)) {
+      boardSel.value = tpl.school_board || tpl.supported_boards[0];
+    }
+  }
+
+  const termSel = document.getElementById('v2DayTerm');
+  if (termSel && Array.isArray(tpl?.term_options)) {
+    const curVal = tpl.active_term?.key || _tutoState.term || tpl.term_options[0]?.key || '';
+    termSel.innerHTML = tpl.term_options.map((t) =>
+      `<option value="${esc(t.key)}" ${t.key === curVal ? 'selected' : ''}>${esc(isTa && t.label_ta ? t.label_ta : t.label)} (D${t.start_day}–${t.end_day})</option>`
+    ).join('');
+  }
+
+  const box = document.getElementById('tutoAdaptiveTemplateBox');
+  if (!box || !tpl) return;
+  const pat = tpl.exam_pattern || {};
+  const termTabs = (tpl.term_options || []).map((t) => {
+    const isAct = t.key === tpl.active_term?.key;
+    return `<button type="button" class="chip-btn" style="padding:5px 10px;font-size:11.5px;${isAct ? 'background:rgba(56,189,248,0.22);border-color:#38bdf8;color:#fff;font-weight:700;' : ''}" onclick="jumpToTermStartDay('${esc(t.key)}', ${Number(t.start_day)})">${esc(isTa && t.label_ta ? t.label_ta : t.label)} · D${t.start_day}–${t.end_day}</button>`;
+  }).join('');
+
+  const unitsHtml = (tpl.syllabus_units || []).map((u) => `
+    <div class="list-row" style="cursor:default;padding:9px 11px;">
+      <div class="between" style="gap:6px;flex-wrap:wrap;">
+        <strong style="font-size:12.5px;">${esc(u.code)} · ${esc(isTa && u.title_ta ? u.title_ta : u.title)}</strong>
+        ${u.weightage ? `<span class="badge ok" style="font-size:10px;">${esc(u.weightage)}</span>` : ''}
+      </div>
+      <div class="row" style="margin-top:5px;gap:5px;flex-wrap:wrap;">
+        ${(Array.isArray(u.key_topics) ? u.key_topics : String(u.key_topics || '').split(/\s*,\s*/).filter(Boolean)).map((kt) => `<span class="badge info" style="font-size:10.5px;">${esc(kt)}</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  box.innerHTML = `
+    <div class="list-row" style="cursor:default;border-color:rgba(16,185,129,0.35);background:rgba(16,185,129,0.06);">
+      <div class="between" style="flex-wrap:wrap;gap:6px;">
+        <div>
+          <strong style="font-size:13.5px;">${esc(tpl.label)} (${esc(tpl.portal_tag)})</strong>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+            ⏱️ ${esc(pat.duration || '3 Hrs')} · 📊 ${esc(pat.marks || '100 Marks')} · 📝 ${esc(pat.marking || 'Official Pattern')} · 📅 ${Number(tpl.total_days || 365)} Days × ${Number(tpl.hours_per_day || 8)} Hrs (${Number(tpl.total_hours_plan || 2920)} Hrs)
+          </div>
+        </div>
+        <span class="badge ok">${esc(String(tpl.domain || 'school').toUpperCase())}</span>
+      </div>
+      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;">${termTabs}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:8px;">
+      ${unitsHtml}
+    </div>
+  `;
+}
+
+function jumpToTermStartDay(termKey, startDay) {
+  _tutoState.term = termKey || '';
+  if (_tutoState.term) localStorage.setItem('supro_active_term', _tutoState.term);
+  if (document.getElementById('v2DayTerm')) document.getElementById('v2DayTerm').value = _tutoState.term;
+  const maxUnlocked = Number(_tutoState.lastTemplate?.unlocked_day || _tutoState.lastUnlockedDay || 1);
+  const targetDay = Math.min(Math.max(1, Number(startDay || 1)), maxUnlocked);
+  _calWindowStart = Math.floor((targetDay - 1) / 30) * 30 + 1;
+  load300x8Schedule(targetDay);
+}
+
+function onTutoTrackOrBoardChange() {
+  _tutoState.term = '';
+  localStorage.removeItem('supro_active_term');
+  load300x8Schedule();
+}
+
+function onTutoTermChange() {
+  const termVal = document.getElementById('v2DayTerm')?.value || '';
+  const opt = (_tutoState.lastTemplate?.term_options || []).find((t) => t.key === termVal);
+  jumpToTermStartDay(termVal, opt ? opt.start_day : 1);
+}
+
 async function load300x8Schedule(dayOverride) {
   try {
-    const track = document.getElementById('v2DayTrack')?.value || 'class_10';
-    const board = document.getElementById('v2DayBoard')?.value || 'TNSB';
+    const track = getSelectedTutoTrack();
+    const board = getSelectedTutoBoard();
     const dayInputEl = document.getElementById('v2DayNum');
     if (dayOverride !== undefined && dayInputEl) dayInputEl.value = String(dayOverride);
     const day = Math.max(1, Math.min(365, Number(dayInputEl?.value || 1)));
-    const forceSkip = Boolean(document.getElementById('v5ForceSkipChk')?.checked);
+    const learnerKey = _tutoState.learnerKey || 'primary';
+    const termQ = _tutoState.term ? `&term=${encodeURIComponent(_tutoState.term)}` : '';
 
-    const [res, calRes] = await Promise.all([
-      api(`/api/360/education/300x8?phone=${encodeURIComponent(STATE.phone || '')}&track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&day=${day}`, { cacheTtlMs: 20000 }),
-      api(`/api/edu/year-calendar?phone=${encodeURIComponent(STATE.phone || '')}&track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&start=${_calWindowStart}&count=30`, { cacheTtlMs: 20000 }).catch(() => null),
-    ]);
+    const data = await api(
+      `/api/edu/tuto/template?phone=${encodeURIComponent(STATE.phone || '')}&track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&learner_key=${encodeURIComponent(learnerKey)}&day=${day}&cal_start=${_calWindowStart}${termQ}`,
+      { cacheTtlMs: 12000 }
+    );
+
+    const tpl = data.template || {};
+    const res = data.schedule || {};
+    const calRes = data.year_overview || null;
+    _tutoState.lastTemplate = tpl;
+    _tutoState.lastUnlockedDay = Number(res.unlocked_day || 1);
+    if (data.active_learner_key) {
+      _tutoState.learnerKey = data.active_learner_key;
+      localStorage.setItem('supro_active_learner_key', _tutoState.learnerKey);
+    }
+
+    renderTutoFamilyBar(data.family_learners || [], _tutoState.learnerKey, tpl);
+    renderAdaptiveTutOTemplate(tpl);
 
     const reqHrs = Number(res.required_hours || 6);
     const doneHrs = Number(res.hours_done_today ?? (res.completed_today || []).length);
     const badge = document.getElementById('v2Day300Badge');
-    if (badge) badge.textContent = `Day ${res.day_number}/365 · Unlocked Day ${res.unlocked_day || 1} · ${doneHrs}/${reqHrs} Hrs`;
+    if (badge) badge.textContent = `Day ${res.day_number || day}/365 · Unlocked Day ${res.unlocked_day || 1} · ${doneHrs}/${reqHrs} Hrs`;
 
     const calBox = document.getElementById('v5CalendarOverviewBox');
     if (calBox && calRes && Array.isArray(calRes.days)) {
@@ -651,35 +886,42 @@ async function load300x8Schedule(dayOverride) {
           `<p style="margin:4px 0 0;">${esc(cDay.light_theme || 'Gentle revision day.')}</p></div>`
         : '';
       const dayButtons = calRes.days.map((d) => {
-        const locked = Boolean(d.locked) && !forceSkip;
+        const locked = Boolean(d.locked);
         const icon = d.completed ? '✅' : (d.is_active ? '▶️' : (locked ? '🔒' : '○'));
-        const bg = d.day_number === day ? 'background:var(--brand);color:#062319;border-color:var(--brand);font-weight:700;' : (locked ? 'opacity:0.55;' : '');
-        return `<button type="button" class="chip-btn" style="padding:4px 8px;font-size:11px;${bg}" onclick="selectCalendarDay(${Number(d.day_number)})">D${Number(d.day_number)} ${icon}</button>`;
+        const bg = d.day_number === day ? 'background:var(--brand);color:#062319;border-color:var(--brand);font-weight:700;' : (locked ? 'opacity:0.5;' : '');
+        return `<button type="button" class="chip-btn" style="padding:4px 8px;font-size:11px;${bg}" ${locked ? 'title="Complete previous days first"' : ''} onclick="selectCalendarDay(${Number(d.day_number)})">D${Number(d.day_number)} ${icon}</button>`;
       }).join('');
       const windowEnd = Math.min(365, _calWindowStart + 29);
       calBox.innerHTML = `${holBanner}<div class="list-row" style="cursor:default;padding:10px 12px;">` +
         `<div class="between" style="flex-wrap:wrap;gap:6px;margin-bottom:8px;">` +
-        `<span style="font-size:12px;font-weight:700;">📅 Days ${_calWindowStart}–${windowEnd} (${(calRes.completed_days || []).length}/365 Done)</span>` +
+        `<span style="font-size:12px;font-weight:700;">📅 Days ${_calWindowStart}–${windowEnd} (${(calRes.completed_days || []).length}/365 Completed)</span>` +
         `<div class="row" style="gap:5px;"><button type="button" class="chip-btn" onclick="shiftCalendarWindow(-30)">◀ Prev</button><button type="button" class="chip-btn" onclick="shiftCalendarWindow(30)">Next ▶</button>` +
-        `${res.day_completed ? '<span class="badge ok">Day Done</span>' : `<button type="button" class="btn btn-wa" style="padding:4px 10px;font-size:11px;" onclick="completeAndUnlockDayUi('${esc(res.course_id)}', ${Number(res.day_number)})">🔓 Unlock Next</button>`}</div></div>` +
+        `${res.day_completed ? '<span class="badge ok">✅ Day Completed</span>' : (res.day_locked ? '<span class="badge amber">🔒 Day Locked</span>' : `<button type="button" class="btn btn-wa" style="padding:4px 10px;font-size:11px;" onclick="completeAndUnlockDayUi('${esc(res.course_id)}', ${Number(res.day_number)})">🔓 Finish Day &amp; Unlock Next</button>`)}</div></div>` +
         `<div class="row" style="gap:5px;flex-wrap:wrap;">${dayButtons}</div></div>`;
     }
 
     const doneSet = new Set((res.completed_today || []).map((c) => Number(c.session_number)));
     const box = document.getElementById('v2Day300Box');
-    const isLockedView = Boolean(res.day_locked) && !forceSkip;
+    const isLockedView = Boolean(res.day_locked);
     if (box) {
-      box.innerHTML = (res.sessions || []).map((s) => `
-        <div class="list-row" style="cursor:default;${isLockedView ? 'opacity:0.65;' : ''}">
-          <div class="between" style="gap:6px;flex-wrap:wrap;">
-            <h4>Hour ${esc(s.session_number)} (${esc(s.time_window || s.slot_time)}) • ${esc(s.subject)} — ${esc(s.mode)}</h4>
-            ${(s.completed || doneSet.has(Number(s.session_number)))
-              ? '<span class="badge ok">✓ Completed</span>'
-              : (isLockedView ? '<span class="badge info">🔒 Locked</span>' : `<button class="btn btn-soft" style="padding:4px 9px;font-size:11px;" onclick="complete300x8SessionUI('${esc(res.course_id)}', ${Number(res.day_number)}, ${Number(s.session_number)})">✓ Complete (+20 XP)</button>`)}
+      if (isLockedView) {
+        box.innerHTML = `<div class="list-row" style="cursor:default;border-color:rgba(244,63,94,0.45);background:rgba(244,63,94,0.08);">` +
+          `<h4>🔒 Day ${Number(res.day_number || day)} is Locked</h4>` +
+          `<p>Complete Day ${Number(res.unlocked_day || 1)} work (${reqHrs} hrs/day) first to automatically unlock Day ${Number((res.unlocked_day || 1) + 1)}.</p>` +
+          `<button type="button" class="btn btn-wa" style="margin-top:6px;padding:6px 12px;" onclick="selectCalendarDay(${Number(res.unlocked_day || 1)})">▶ Go to Active Day ${Number(res.unlocked_day || 1)}</button></div>`;
+      } else {
+        box.innerHTML = (res.sessions || []).map((s) => `
+          <div class="list-row" style="cursor:default;">
+            <div class="between" style="gap:6px;flex-wrap:wrap;">
+              <h4>Hour ${esc(s.session_number)} (${esc(s.time_window || s.slot_time)}) • ${esc(s.subject)} — ${esc(s.mode)}</h4>
+              ${(s.completed || doneSet.has(Number(s.session_number)))
+                ? '<span class="badge ok">✓ Completed</span>'
+                : `<button class="btn btn-soft" style="padding:4px 9px;font-size:11px;" onclick="complete300x8SessionUI('${esc(res.course_id)}', ${Number(res.day_number)}, ${Number(s.session_number)})">✓ Complete (+20 XP)</button>`}
+            </div>
+            <p>${esc(s.topic_title)} — ${esc(s.micro_note)}</p>
           </div>
-          <p>${esc(s.topic_title)} — ${esc(s.micro_note)}</p>
-        </div>
-      `).join('');
+        `).join('');
+      }
     }
   } catch {}
 }
@@ -701,18 +943,22 @@ window.selectCalendarDay = selectCalendarDay;
 async function completeAndUnlockDayUi(courseId, dayNumber) {
   if (!STATE.phone) return (window.suproToast || window.alert)('Sign in first');
   try {
+    invalidateCache('/api/edu/');
     invalidateCache('/api/360/education/300x8');
-    invalidateCache('/api/edu/year-calendar');
-    const forceSkip = Boolean(document.getElementById('v5ForceSkipChk')?.checked);
     const res = await api('/api/edu/day/unlock-next', {
       method: 'POST',
-      body: JSON.stringify({ phone: STATE.phone, course_id: courseId, day_number: dayNumber, force_instructor_skip: forceSkip }),
+      body: JSON.stringify({
+        phone: STATE.phone,
+        course_id: courseId,
+        day_number: dayNumber,
+        learner_key: _tutoState.learnerKey || 'primary',
+      }),
     });
     if (res.day_completed && res.unlocked_next) {
       (window.suproToast || window.alert)(`🎉 Day ${res.day_number} Completed! Day ${res.unlocked_day} Unlocked!`);
       selectCalendarDay(res.unlocked_day);
     } else {
-      (window.suproToast || window.alert)(`Complete ${res.required_hours} hours today (${res.completed_hours}/${res.required_hours} done).`);
+      (window.suproToast || window.alert)(`Complete ${res.required_hours} hours on Day ${dayNumber} first (${res.completed_hours}/${res.required_hours} done).`);
     }
   } catch (e) { (window.suproToast || window.alert)(e.message, true); }
 }
@@ -721,15 +967,23 @@ window.completeAndUnlockDayUi = completeAndUnlockDayUi;
 async function complete300x8SessionUI(courseId, dayNumber, sessionNumber) {
   if (!STATE.phone) return (window.suproToast || window.alert)('Sign in first');
   try {
+    invalidateCache('/api/edu/');
     invalidateCache('/api/360/education/300x8');
-    invalidateCache('/api/edu/year-calendar');
     const out = await api('/api/360/education/300x8/complete', {
       method: 'POST',
-      body: JSON.stringify({ phone: STATE.phone, courseId, dayNumber, sessionNumber, scorePct: 95 }),
+      body: JSON.stringify({
+        phone: STATE.phone,
+        courseId,
+        dayNumber,
+        sessionNumber,
+        scorePct: 95,
+        learnerKey: _tutoState.learnerKey || 'primary',
+      }),
     });
     if (out?.day_completed && out?.unlocked_next) {
       const dayEl = document.getElementById('v2DayNum');
       if (dayEl) dayEl.value = String(out.unlocked_day);
+      (window.suproToast || window.alert)(`🎉 Day ${dayNumber} Complete! Day ${out.unlocked_day} Unlocked!`);
     }
     load300x8Schedule();
     loadExamHubSummary();
@@ -744,8 +998,12 @@ async function loadExamHubSummary() {
     if (document.getElementById('examTrackBadge')) {
       document.getElementById('examTrackBadge').textContent = `${p.school_board || 'TNSB'} • ${p.track?.label || p.academic_class || 'Class 10'} • ${p.tests_taken || 0} Tests`;
     }
-    if (p.track?.key && document.getElementById('exLevelSel')) document.getElementById('exLevelSel').value = p.track.key;
-    if (p.school_board && document.getElementById('exBoardSel')) document.getElementById('exBoardSel').value = p.school_board;
+    if (p.track?.key && document.getElementById('v2DayTrack') && (_tutoState.learnerKey || 'primary') === 'primary') {
+      document.getElementById('v2DayTrack').value = p.track.key;
+    }
+    if (p.school_board && document.getElementById('v2DayBoard') && (_tutoState.learnerKey || 'primary') === 'primary') {
+      document.getElementById('v2DayBoard').value = p.school_board;
+    }
     if (document.getElementById('examReportRows')) {
       document.getElementById('examReportRows').innerHTML = (rep.recent_tests || []).slice(0, 3).map((t) =>
         `<div class="list-row" style="cursor:default;"><h4>📊 ${esc(t.test_title)} — Score ${esc(t.score)} (${esc(t.accuracy_percentage)}%)</h4><p>Right: ${esc(t.correct_count)} • Wrong: ${esc(t.wrong_count)}</p></div>`
@@ -755,20 +1013,37 @@ async function loadExamHubSummary() {
 }
 
 async function enrollExamTrack() {
-  const track = document.getElementById('exLevelSel')?.value || 'class_10';
-  const board = document.getElementById('exBoardSel')?.value || 'TNSB';
+  const track = getSelectedTutoTrack();
+  const board = getSelectedTutoBoard();
+  const term = document.getElementById('v2DayTerm')?.value || 'auto';
   invalidateCache('/api/edu/');
   invalidateCache('/api/360/exam/');
-  const res = await api('/api/360/exam/enroll', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, track, board }) });
-  (window.suproToast || window.alert)(`✅ Enrolled: ${res.profile?.track?.label || track} (${res.profile?.school_board || board})`);
+  if ((_tutoState.learnerKey || 'primary') === 'primary') {
+    const res = await api('/api/360/exam/enroll', { method: 'POST', body: JSON.stringify({ phone: STATE.phone, track, board }) });
+    (window.suproToast || window.alert)(`✅ Enrolled: ${res.profile?.track?.label || track} (${res.profile?.school_board || board})`);
+  } else {
+    await api('/api/edu/family-learners', {
+      method: 'POST',
+      body: JSON.stringify({
+        phone: STATE.phone,
+        learner_key: _tutoState.learnerKey,
+        track_key: track,
+        school_board: board,
+        exam_term: term,
+        set_active: true,
+      }),
+    });
+    (window.suproToast || window.alert)(`✅ Updated learner track: ${track.toUpperCase()} (${board})`);
+  }
   loadExamHubSummary();
   loadEduDashboard();
+  load300x8Schedule();
 }
 
 async function loadDailyTutoCapsule() {
   const box = document.getElementById('tutoLessonBox');
   if (!box) return;
-  const r = await api(`/api/360/exam/lesson?phone=${encodeURIComponent(STATE.phone)}&track=${encodeURIComponent(document.getElementById('exLevelSel')?.value || 'class_10')}&board=${encodeURIComponent(document.getElementById('exBoardSel')?.value || 'TNSB')}`);
+  const r = await api(`/api/360/exam/lesson?phone=${encodeURIComponent(STATE.phone)}&track=${encodeURIComponent(getSelectedTutoTrack())}&board=${encodeURIComponent(getSelectedTutoBoard())}`);
   const l = r.lesson;
   box.classList.remove('hidden');
   box.innerHTML =
@@ -1207,8 +1482,8 @@ window.toggleEduScholarship = toggleEduScholarship;
 async function startInlineMockExam() {
   const box = document.getElementById('inlineCbtRunnerBox');
   if (!box) return;
-  const track = document.getElementById('exLevelSel')?.value || 'class_10';
-  const board = document.getElementById('exBoardSel')?.value || 'TNSB';
+  const track = getSelectedTutoTrack();
+  const board = getSelectedTutoBoard();
   const subject = document.getElementById('cbtSubjectSel')?.value || 'General';
   const count = Number(document.getElementById('cbtCountSel')?.value || 5);
   box.classList.remove('hidden');
@@ -1393,8 +1668,8 @@ window.loadTestSeriesAndPyq = loadTestSeriesAndPyq;
 async function startSeriesMock(subjFilter, count, pos, neg, title) {
   const box = document.getElementById('inlineCbtRunnerBox');
   if (!box) return;
-  const track = _eduDashCache?.student?.exam_goal || document.getElementById('exLevelSel')?.value || 'class_10';
-  const board = _eduDashCache?.student?.school_board || document.getElementById('exBoardSel')?.value || 'TNSB';
+  const track = _eduDashCache?.student?.exam_goal || getSelectedTutoTrack();
+  const board = _eduDashCache?.student?.school_board || getSelectedTutoBoard();
   box.classList.remove('hidden');
   box.innerHTML = '<p class="sub">Loading series...</p>';
   try {
@@ -1634,3 +1909,10 @@ window.speakBotReply = speakBotReply;
 window.startVoiceInput = startVoiceInput;
 window.sendChat = sendChat;
 window.enableFreeWebPush = enableFreeWebPush;
+window.toggleAddFamilyLearnerDrawer = toggleAddFamilyLearnerDrawer;
+window.saveNewFamilyLearnerUi = saveNewFamilyLearnerUi;
+window.switchFamilyLearnerUi = switchFamilyLearnerUi;
+window.deleteFamilyLearnerUi = deleteFamilyLearnerUi;
+window.onTutoTrackOrBoardChange = onTutoTrackOrBoardChange;
+window.onTutoTermChange = onTutoTermChange;
+window.jumpToTermStartDay = jumpToTermStartDay;
