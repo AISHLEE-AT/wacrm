@@ -34,6 +34,8 @@ export interface DayClassItem {
   microTopic?: string;
   tamilTitle?: string;
   videoUrl?: string;
+  contentUrl?: string;
+  aiContent?: string;
 }
 
 export interface DayQuizQuestion {

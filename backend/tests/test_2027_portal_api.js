@@ -1178,6 +1178,202 @@ async function testFamilyLearnersAndAdaptiveTutoTemplate() {
   }
 }
 
+async function testAdminHourlyPlanAndGeminiAiSync() {
+  const http = require('http');
+  const axios = require('axios');
+  const app = require('../app');
+  const { pool } = require('../db');
+  const origQuery = pool.query;
+  const origAxiosPost = axios.post;
+
+  const adminPhone = '9486335870';
+  const studentPhone = '9123596988';
+  const savedPlans = []; // { course_id, day_number, topic_title, chapter_title, classes, hourly_slots, school_board, updated_by }
+  let seenGeminiUrl = '';
+
+  axios.post = async (url, body) => {
+    seenGeminiUrl = String(url);
+    return {
+      data: {
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    topicTitle: 'Quadratic Equations & Roots (Gemini Curated)',
+                    microNote: 'Master discriminant D = b^2 - 4ac with Samacheer worked steps.',
+                    overview: 'Step-by-step English guide to solving quadratic equations.',
+                    tamilExplanation: 'இருபடிச் சமன்பாடுகளை எளிதாகத் தீர்க்கும் முறை.',
+                    recommendedYoutubeQuery: 'TN Class 10 Maths Quadratic Equations',
+                    studyNotes: [{ sectionTitle: 'Discriminant Law', content: 'If D > 0, roots are real and distinct.' }],
+                    practiceQuiz: [{ question: 'If D = 0, roots are?', options: ['A. Equal', 'B. Complex', 'C. Irrational', 'D. None'], correctIndex: 0, explanation: 'Zero discriminant yields equal roots.' }],
+                    bedtimeRecap: 'Check D = b^2 - 4ac before factorizing.',
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      },
+    };
+  };
+
+  pool.query = async (sql, params = []) => {
+    const q = String(sql).trim();
+    const qUpper = q.toUpperCase();
+    if (qUpper.startsWith('CREATE ') || qUpper.startsWith('ALTER ')) return { rows: [] };
+
+    if (q.includes('FROM public.profiles') && q.includes('gemini_api_key')) {
+      if (q.includes('role = \'admin\'')) {
+        return { rows: [{ gemini_api_key: 'test-admin-gemini-key-mapped-in-db' }] };
+      }
+      return { rows: [] };
+    }
+    if (q.includes('FROM profiles') && q.includes('gemini_api_key')) {
+      return { rows: [] };
+    }
+    if (q.includes('tuto_course_day_plans')) {
+      if (qUpper.startsWith('INSERT')) {
+        const [courseId, courseTitle, dayNumber, , , , , chapterTitle, topicTitle, , classesJson, hourlyJson, schoolBoard, yogaJson, testJson, updatedBy] = params;
+        const idx = savedPlans.findIndex((p) => p.course_id === courseId && p.day_number === Number(dayNumber));
+        const rec = {
+          course_id: courseId,
+          course_title: courseTitle,
+          day_number: Number(dayNumber),
+          chapter_title: chapterTitle,
+          topic_title: topicTitle,
+          classes: JSON.parse(classesJson),
+          hourly_slots: JSON.parse(hourlyJson),
+          school_board: schoolBoard,
+          yoga_task: JSON.parse(yogaJson || '{}'),
+          daily_test: JSON.parse(testJson || '{}'),
+          updated_by: updatedBy,
+          updated_at: new Date().toISOString(),
+        };
+        if (idx >= 0) savedPlans[idx] = rec; else savedPlans.push(rec);
+        return { rows: [rec] };
+      }
+      if (qUpper.startsWith('SELECT')) {
+        const dayNum = Number(params[0]);
+        const keys = Array.isArray(params[1]) ? params[1] : [params[0]];
+        const dayForSelect = Array.isArray(params[1]) ? dayNum : Number(params[1]);
+        return {
+          rows: savedPlans.filter((p) => p.day_number === dayForSelect && keys.includes(p.course_id)),
+        };
+      }
+      if (qUpper.startsWith('DELETE')) {
+        const idx = savedPlans.findIndex((p) => p.course_id === params[0] && p.day_number === Number(params[1]));
+        if (idx >= 0) savedPlans.splice(idx, 1);
+        return { rows: [] };
+      }
+    }
+    if (q.includes('tuto_ai_content_cache')) {
+      return { rows: [] };
+    }
+    if (q.includes('tuto_student_profiles') && qUpper.startsWith('SELECT')) {
+      return { rows: [{ user_phone: studentPhone, full_name: 'Student', academic_class: 'class_10', school_board: 'TNSB', active_course_id: 'tnsb-ta-10', unlocked_day: 1 }] };
+    }
+    if (q.includes('FROM profiles') && qUpper.startsWith('SELECT')) {
+      return { rows: [{ id: 's1', phone: studentPhone, whatsapp: studentPhone, full_name: 'Student One' }] };
+    }
+    if (q.includes('FROM public.edu_family_learners') && qUpper.startsWith('SELECT')) {
+      return { rows: [{ family_phone: studentPhone, learner_key: 'primary', learner_name: 'Student One', track_key: 'class_10', school_board: 'TNSB', course_id: 'school-std-10', unlocked_day: 1, is_active: true }] };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+
+  try {
+    // 1. Admin Studio loads Class 10 TNSB Day 1 and sees mapped Admin Gemini Key
+    const admLoad = await fetch(`http://127.0.0.1:${port}/api/tuto/admin/hourly-plan?track=class_10&board=TNSB&day=1&phone=${adminPhone}`).then((r) => r.json());
+    assert.strictEqual(admLoad.success, true);
+    assert.strictEqual(admLoad.has_admin_gemini_key, true);
+    assert.strictEqual(admLoad.gemini_key_source, 'admin_profile');
+    assert.strictEqual(admLoad.hourly_slots.length, 8);
+
+    // 2. Admin generates AI content for Hour 1 using mapped Admin Gemini key
+    const aiOut = await fetch(`http://127.0.0.1:${port}/api/tuto/admin/hourly-plan/ai-generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ track: 'class_10', board: 'TNSB', dayNumber: 1, hourNumber: 1, phone: adminPhone }),
+    }).then((r) => r.json());
+    assert.strictEqual(aiOut.success, true);
+    assert.ok(seenGeminiUrl.includes('test-admin-gemini-key-mapped-in-db'), 'Mapped Admin Gemini API key used for AI generation');
+    assert.ok(aiOut.ai_content_markdown.includes('Quadratic Equations'), 'Markdown formatted from Gemini response');
+
+    // 3. Admin saves Hour 1 YouTube link, Content link, and AI notes on TNSB Class 10 Day 1
+    const slots = admLoad.hourly_slots;
+    slots[0] = {
+      ...slots[0],
+      topic_title: aiOut.hour.topic_title,
+      micro_note: aiOut.hour.micro_note,
+      youtube_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      content_url: 'https://cdn.aisology.win/notes/tnsb10-math-d1.pdf',
+      ai_content_markdown: aiOut.ai_content_markdown,
+      ai_content_json: aiOut.ai_content_json,
+    };
+    slots[1] = {
+      ...slots[1],
+      youtube_url: 'https://youtu.be/abc123def45',
+      content_url: 'https://cdn.aisology.win/notes/tnsb10-sci-d1.pdf',
+    };
+    const saveRes = await fetch(`http://127.0.0.1:${port}/api/tuto/admin/hourly-plan/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ track: 'class_10', board: 'TNSB', dayNumber: 1, hourlySlots: slots, updatedBy: adminPhone }),
+    }).then((r) => r.json());
+    assert.strictEqual(saveRes.success, true);
+
+    // 4. All logged-in TNSB Class 10 students immediately receive the Admin-updated YouTube, Content & AI Notes
+    const stuTpl = await fetch(`http://127.0.0.1:${port}/api/edu/tuto/template?phone=${studentPhone}&track=class_10&board=TNSB&day=1`).then((r) => r.json());
+    assert.strictEqual(stuTpl.schedule.is_admin_customized, true);
+    assert.strictEqual(stuTpl.schedule.sessions[0].youtube_url, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    assert.strictEqual(stuTpl.schedule.sessions[0].content_url, 'https://cdn.aisology.win/notes/tnsb10-math-d1.pdf');
+    assert.strictEqual(stuTpl.schedule.sessions[0].has_ai_content, true);
+    assert.strictEqual(stuTpl.schedule.sessions[1].youtube_url, 'https://youtu.be/abc123def45');
+
+    // Legacy Cockpit /api/tuto/planner/today also reflects it automatically
+    const stuCockpit = await fetch(`http://127.0.0.1:${port}/api/tuto/planner/today?phone=${studentPhone}&courseId=school-std-10&board=TNSB&dayNumber=1`).then((r) => r.json());
+    assert.strictEqual(stuCockpit.isCustomAdminPlan, true);
+    assert.strictEqual(stuCockpit.classes[0].videoUrl, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    assert.strictEqual(stuCockpit.classes[0].contentUrl, 'https://cdn.aisology.win/notes/tnsb10-math-d1.pdf');
+
+    // Board isolation: CBSE Class 10 does NOT inherit TNSB-only override
+    const cbseTpl = await fetch(`http://127.0.0.1:${port}/api/edu/tuto/template?phone=${studentPhone}&track=class_10&board=CBSE&day=1`).then((r) => r.json());
+    assert.strictEqual(cbseTpl.schedule.is_admin_customized, false);
+
+    // Universal board ('ALL') save for TNPSC Group 4 reflects to all TNPSC Group 4 students
+    await fetch(`http://127.0.0.1:${port}/api/tuto/admin/hourly-plan/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        track: 'tnpsc_4',
+        board: 'ALL',
+        dayNumber: 1,
+        hourlySlots: [{ hour_number: 1, subject: 'பொதுத்தமிழ்', topic_title: 'திருக்குறள் பகுதி அ', youtube_url: 'https://www.youtube.com/watch?v=tnpsc4d1h1', content_url: 'https://cdn.aisology.win/notes/tnpsc4.pdf' }],
+      }),
+    }).then((r) => r.json());
+    const tnpscStu = await fetch(`http://127.0.0.1:${port}/api/edu/tuto/template?track=tnpsc_4&day=1`).then((r) => r.json());
+    assert.strictEqual(tnpscStu.schedule.is_admin_customized, true);
+    assert.strictEqual(tnpscStu.schedule.sessions[0].youtube_url, 'https://www.youtube.com/watch?v=tnpsc4d1h1');
+
+    // Single-hour content endpoint works cleanly
+    const hourContent = await fetch(`http://127.0.0.1:${port}/api/edu/tuto/hour-content?track=class_10&board=TNSB&day=1&hour=1`).then((r) => r.json());
+    assert.strictEqual(hourContent.status, 'success');
+    assert.strictEqual(hourContent.slot.youtube_url, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+
+    console.log('✅ Admin Hourly Plan (YouTube, Content, Gemini AI) & Live Student Sync assertions passed!');
+  } finally {
+    pool.query = origQuery;
+    axios.post = origAxiosPost;
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 (async () => {
   testGuestAiQuota();
   testOnboardingAndTelegramRules();
@@ -1191,6 +1387,7 @@ async function testFamilyLearnersAndAdaptiveTutoTemplate() {
   await testEducationV5AcademicCalendarUnlockAndTelegramAlerts();
   await testRegisteredUserModeSwitchAndNoRepeatOnboarding();
   await testFamilyLearnersAndAdaptiveTutoTemplate();
+  await testAdminHourlyPlanAndGeminiAiSync();
 })().catch((err) => {
   console.error('❌ Portal API test failed:', err);
   process.exit(1);

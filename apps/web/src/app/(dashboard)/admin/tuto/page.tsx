@@ -173,6 +173,9 @@ export default function TutOAdminStudioPage() {
 
   // 365-Day Whole-Year Master Schedule Studio States
   const [adminAmbitionId, setAdminAmbitionId] = useState<string>('jr-ias');
+  const [adminBoardScope, setAdminBoardScope] = useState<'ALL' | 'TNSB' | 'CBSE' | 'INTL'>('ALL');
+  const [hasAdminGeminiKey, setHasAdminGeminiKey] = useState<boolean>(false);
+  const [aiHourLoadingIdx, setAiHourLoadingIdx] = useState<number | null>(null);
   const [adminClasses, setAdminClasses] = useState<DayClassItem[]>([]);
   const [adminYoga, setAdminYoga] = useState<DayYogaPlan | null>(null);
   const [adminDailyTest, setAdminDailyTest] = useState<DayTestPlan | null>(null);
@@ -182,16 +185,35 @@ export default function TutOAdminStudioPage() {
   const [isLoadingDayPlan, setIsLoadingDayPlan] = useState<boolean>(false);
   const [isSavingDayPlan, setIsSavingDayPlan] = useState<boolean>(false);
 
-  const fetchAdminDayPlan = async (courseId: string, day: number, ambition: string) => {
+  const getAdminPhone = () =>
+    typeof window !== 'undefined'
+      ? (window.localStorage.getItem('supro_phone') || window.localStorage.getItem('user_phone') || '')
+      : '';
+
+  const fetchAdminDayPlan = async (courseId: string, day: number, ambition: string, boardOverride?: string) => {
     setIsLoadingDayPlan(true);
+    const scopeBoard = boardOverride || adminBoardScope || 'ALL';
     try {
       const res = await fetch(
-        `https://api.aisology.win/api/tuto/admin/day-plan/get?courseId=${encodeURIComponent(courseId)}&dayNumber=${day}&ambitionId=${encodeURIComponent(ambition)}`
+        `https://api.aisology.win/api/tuto/admin/day-plan/get?courseId=${encodeURIComponent(courseId)}&board=${encodeURIComponent(scopeBoard)}&dayNumber=${day}&ambitionId=${encodeURIComponent(ambition)}&phone=${encodeURIComponent(getAdminPhone())}`
       );
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
-          setAdminClasses(data.classes || []);
+          setHasAdminGeminiKey(Boolean(data.hasAdminGeminiKey));
+          const slots = Array.isArray(data.hourlySlots) ? data.hourlySlots : [];
+          const mergedClasses = (data.classes || []).map((c: DayClassItem, i: number) => {
+            const h = slots[i];
+            return h
+              ? {
+                  ...c,
+                  videoUrl: c.videoUrl || h.youtube_url || '',
+                  contentUrl: c.contentUrl || h.content_url || '',
+                  aiContent: c.aiContent || h.ai_content_markdown || '',
+                }
+              : c;
+          });
+          setAdminClasses(mergedClasses);
           setAdminYoga(data.yoga || null);
           setAdminDailyTest(data.dailyTest || null);
           setAdminTopicTitle(data.topicTitle || '');
@@ -218,31 +240,45 @@ export default function TutOAdminStudioPage() {
 
   useEffect(() => {
     if (activeTab === 'day_plan') {
-      fetchAdminDayPlan(selectedCourse.id, dayNumber, adminAmbitionId);
+      fetchAdminDayPlan(selectedCourse.id, dayNumber, adminAmbitionId, adminBoardScope);
     }
-  }, [activeTab, selectedCourse.id, dayNumber, adminAmbitionId, selectedBoard]);
+  }, [activeTab, selectedCourse.id, dayNumber, adminAmbitionId, selectedBoard, adminBoardScope]);
 
   const handleSaveAdminDayPlan = async () => {
     setIsSavingDayPlan(true);
     try {
+      const hourlySlots = adminClasses.slice(0, 8).map((c, idx) => ({
+        hour_number: idx + 1,
+        subject: c.subject,
+        mode: c.type,
+        topic_title: c.title,
+        micro_note: c.microTopic || '',
+        youtube_url: c.videoUrl || '',
+        content_url: c.contentUrl || '',
+        ai_content_markdown: c.aiContent || '',
+      }));
       const res = await fetch('https://api.aisology.win/api/tuto/admin/day-plan/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           courseId: selectedCourse.id,
+          track: selectedCourse.id,
+          board: adminBoardScope,
           courseTitle: selectedCourse.title,
           dayNumber,
+          hourlySlots,
           classes: adminClasses,
           yoga: adminYoga,
           dailyTest: adminDailyTest,
           topicTitle: adminTopicTitle || adminClasses[0]?.title,
           chapterTitle: adminChapterTitle || adminClasses[0]?.subject,
+          updatedBy: getAdminPhone() || 'admin_web',
         }),
       });
       const data = await res.json();
       if (data.success) {
         setIsAdminCustom(true);
-        showStatus(`🎉 Day ${dayNumber} plan successfully published to OCI Cloud database!`, 'success');
+        showStatus(`🎉 Day ${dayNumber} hourly & course plan published to all logged-in learners!`, 'success');
       } else {
         showStatus(`Error: ${data.error || 'Failed to save day plan'}`, 'error');
       }
@@ -250,6 +286,57 @@ export default function TutOAdminStudioPage() {
       showStatus(`Error saving day plan: ${err.message}`, 'error');
     } finally {
       setIsSavingDayPlan(false);
+    }
+  };
+
+  const handleAiGenerateHourInAdmin = async (idx: number) => {
+    const cls = adminClasses[idx];
+    if (!cls) return;
+    setAiHourLoadingIdx(idx);
+    try {
+      const savedKey = typeof window !== 'undefined' ? (window.localStorage.getItem('gemini-api-key') || '') : '';
+      const res = await fetch('https://api.aisology.win/api/tuto/admin/hourly-plan/ai-generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          courseId: selectedCourse.id,
+          track: selectedCourse.id,
+          board: adminBoardScope,
+          dayNumber,
+          hourNumber: Math.min(8, idx + 1),
+          subject: cls.subject,
+          mode: cls.type,
+          topicTitle: cls.title,
+          microNote: cls.microTopic || '',
+          youtubeUrl: cls.videoUrl || '',
+          contentUrl: cls.contentUrl || '',
+          phone: getAdminPhone(),
+          userApiKey: savedKey || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to generate AI content');
+      }
+      setHasAdminGeminiKey(true);
+      const genHour = data.hour || {};
+      setAdminClasses((prev) => {
+        const next = [...prev];
+        if (next[idx]) {
+          next[idx] = {
+            ...next[idx],
+            title: genHour.topic_title || next[idx].title,
+            microTopic: genHour.micro_note || next[idx].microTopic,
+            aiContent: data.ai_content_markdown || genHour.ai_content_markdown || next[idx].aiContent,
+          };
+        }
+        return next;
+      });
+      showStatus(`✨ Hour ${idx + 1} Gemini AI notes generated (${data.source || 'Gemini'}). Click Save & Publish!`, 'success');
+    } catch (err: any) {
+      showStatus(`AI generation error: ${err.message}`, 'error');
+    } finally {
+      setAiHourLoadingIdx(null);
     }
   };
 
@@ -966,9 +1053,33 @@ Output JSON only matching OfficialCourseSyllabus interface with:
                   </div>
                 </div>
 
-                {/* Career Aim Filter */}
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-slate-400">Aim Track:</span>
+                {/* Course, Board & Career Aim Filters */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <select
+                    value={selectedCourse.id}
+                    onChange={(e) => {
+                      const found = ALL_COURSES.find((c) => c.id === e.target.value);
+                      if (found) setSelectedCourse(found);
+                    }}
+                    className="bg-[#131F37] border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white max-w-[230px] focus:outline-none focus:border-emerald-500"
+                  >
+                    {ALL_COURSES.map((c) => (
+                      <option key={c.id} value={c.id}>{c.title}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={adminBoardScope}
+                    onChange={(e) => setAdminBoardScope(e.target.value as any)}
+                    className="bg-[#131F37] border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-bold text-sky-300 focus:outline-none focus:border-emerald-500"
+                  >
+                    <option value="ALL">All Boards (Universal)</option>
+                    <option value="TNSB">TNSB Samacheer Only</option>
+                    <option value="CBSE">CBSE NCERT Only</option>
+                    <option value="INTL">International Only</option>
+                  </select>
+                  <span className={`px-2 py-1 rounded-lg text-[10px] font-bold ${hasAdminGeminiKey ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>
+                    {hasAdminGeminiKey ? '🔑 Admin Gemini Key Mapped' : '🔑 Gemini Key via Env/Admin'}
+                  </span>
                   <select
                     value={adminAmbitionId}
                     onChange={(e) => setAdminAmbitionId(e.target.value)}
@@ -1060,19 +1171,31 @@ Output JSON only matching OfficialCourseSyllabus interface with:
                         />
                       </div>
 
-                      {/* Video URL for Class 9 (Visual Masterclass) */}
-                      {cls.id === 9 && (
-                        <div className="bg-[#131F37] border border-slate-800 rounded-xl p-3 space-y-2">
-                          <label className="text-[10px] font-bold text-sky-400 flex items-center gap-1.5">
+                      {/* Hourly Links & Gemini AI Content Creator (Available for Every Hour/Class) */}
+                      <div className="bg-[#131F37] border border-slate-800 rounded-xl p-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-[10px] font-bold text-sky-400 flex items-center gap-1.5">
                             <Video className="w-3.5 h-3.5" />
-                            <span>Visual Masterclass Video URL / YouTube Stream ID</span>
-                          </label>
-                          <div className="flex items-center gap-2">
+                            <span>Hour {idx + 1}: YouTube Link, Content Link &amp; Gemini AI Notes</span>
+                          </span>
+                          <button
+                            type="button"
+                            disabled={aiHourLoadingIdx === idx}
+                            onClick={() => handleAiGenerateHourInAdmin(idx)}
+                            className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-lg text-[11px] font-extrabold flex items-center gap-1.5"
+                          >
+                            <Sparkles className="w-3 h-3" />
+                            <span>{aiHourLoadingIdx === idx ? 'Generating AI...' : 'AI Create Content (Gemini)'}</span>
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                          <div className="flex items-center gap-1.5">
                             <input
-                              type="text"
+                              type="url"
                               value={cls.videoUrl || ''}
                               onChange={(e) => handleUpdateClassItem(idx, 'videoUrl', e.target.value)}
-                              placeholder="https://www.youtube.com/watch?v=..."
+                              placeholder="YouTube URL (https://youtube.com/watch?v=...)"
                               className="flex-1 bg-[#0E172A] border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"
                             />
                             {cls.videoUrl && (
@@ -1080,15 +1203,49 @@ Output JSON only matching OfficialCourseSyllabus interface with:
                                 href={cls.videoUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="px-3 py-1.5 bg-sky-500/20 text-sky-400 hover:bg-sky-500/30 rounded-lg text-xs font-bold flex items-center gap-1"
+                                className="px-2.5 py-1.5 bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 rounded-lg text-[11px] font-bold flex items-center gap-1"
                               >
                                 <ExternalLink className="w-3 h-3" />
-                                <span>Preview</span>
+                                <span>YT</span>
+                              </a>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="url"
+                              value={cls.contentUrl || ''}
+                              onChange={(e) => handleUpdateClassItem(idx, 'contentUrl', e.target.value)}
+                              placeholder="Content / PDF / Notes URL (https://...)"
+                              className="flex-1 bg-[#0E172A] border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+                            />
+                            {cls.contentUrl && (
+                              <a
+                                href={cls.contentUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-2.5 py-1.5 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 rounded-lg text-[11px] font-bold flex items-center gap-1"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                <span>Doc</span>
                               </a>
                             )}
                           </div>
                         </div>
-                      )}
+
+                        <div>
+                          <label className="text-[10px] font-bold text-emerald-400 block mb-1">
+                            AI Generated / Curated Study Notes (English + தமிழ்)
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={cls.aiContent || ''}
+                            onChange={(e) => handleUpdateClassItem(idx, 'aiContent', e.target.value)}
+                            placeholder="Click 'AI Create Content (Gemini)' above to generate bilingual study notes & quiz, or write custom lesson notes..."
+                            className="w-full bg-[#0E172A] border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                          />
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>

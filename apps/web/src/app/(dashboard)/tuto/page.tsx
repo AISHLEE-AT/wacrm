@@ -113,6 +113,8 @@ export default function TutOWebPage() {
   const [newLearnerBoard, setNewLearnerBoard] = useState<SchoolBoard>('TNSB');
   const [activeTermKey, setActiveTermKey] = useState<string>('');
   const [adaptiveTemplate, setAdaptiveTemplate] = useState<any | null>(null);
+  const [dailySchedule, setDailySchedule] = useState<any | null>(null);
+  const [selectedHourPreview, setSelectedHourPreview] = useState<any | null>(null);
 
   const storageCourseKey = useMemo(
     () => (activeLearnerKey === 'primary' ? selectedCourse.id : `${activeLearnerKey}::${selectedCourse.id}`),
@@ -251,6 +253,7 @@ export default function TutOWebPage() {
       if (!res.ok) return;
       const data = await res.json();
       if (data?.template) setAdaptiveTemplate(data.template);
+      if (data?.schedule) setDailySchedule(data.schedule);
       if (Array.isArray(data?.family_learners)) setFamilyLearners(data.family_learners);
     } catch {}
   }, []);
@@ -778,29 +781,133 @@ export default function TutOWebPage() {
         />
       )}
 
-      {/* 4. TAB 1: Today's Mission (Daily Planner Cockpit) */}
+      {/* 4. TAB 1: Today's Mission (8-Hour Curated Plan + Daily Cockpit) */}
       {activeTab === 'daily_mission' && (
-        <TutODailyPlannerCockpit 
-          course={selectedCourse}
-          selectedBoard={selectedBoard}
-          activeAmbitionId={activeAmbitionId}
-          onSelectAmbition={handleSelectAmbition}
-          dayNumber={playerDayNumber}
-          onChangeDayNumber={(newDay) => setPlayerDayNumber(newDay)}
-          onOpenExplainer={(day, topic) => {
-            setExplainerDayNumber(day);
-            setIsExplainerModalOpen(true);
-          }}
-          onOpenTest={(category, subject) => {
-            setIsOnlineTestModalOpen(true);
-          }}
-          onOpenCoursePlayer={(day) => {
-            setPlayerDayNumber(day);
-            setIsCoursePlayerOpen(true);
-          }}
-          userPhone={userPhone}
-          registeredAcademicClass={registeredAcademicClass}
-        />
+        <div className="space-y-5">
+          {Array.isArray(dailySchedule?.sessions) && dailySchedule.sessions.length > 0 && (
+            <div className="bg-card border border-border/80 rounded-3xl p-4 space-y-3 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">
+                    365×8 Hourly Plan · Day {dailySchedule.day_number} of 365
+                  </span>
+                  <h3 className="text-sm md:text-base font-black text-foreground">
+                    {dailySchedule.theme_of_day || selectedCourse.title}
+                  </h3>
+                </div>
+                {dailySchedule.is_admin_customized && (
+                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                    ☁️ Admin Curated Schedule
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {dailySchedule.sessions.map((s: any) => (
+                  <div key={s.session_number} className="p-3 rounded-2xl bg-muted/40 border border-border/70 flex flex-col justify-between gap-2">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                        <span className="text-primary">Hour {s.session_number} ({s.time_window || s.slot_time}) · {s.subject}</span>
+                        {s.is_admin_customized && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">CURATED</span>
+                        )}
+                      </div>
+                      <p className="text-xs font-bold text-foreground mt-1">{s.topic_title}</p>
+                      <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5">{s.micro_note}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {s.youtube_url && (
+                        <a
+                          href={s.youtube_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[11px] font-bold"
+                        >
+                          ▶ Watch YouTube
+                        </a>
+                      )}
+                      {s.content_url && (
+                        <a
+                          href={s.content_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[11px] font-bold"
+                        >
+                          📄 Study Content ↗
+                        </a>
+                      )}
+                      {(s.has_ai_content || s.ai_content_markdown || s.ai_content_json) && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedHourPreview(s)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold"
+                        >
+                          🤖 Read AI Notes
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {selectedHourPreview && (
+            <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setSelectedHourPreview(null)}>
+              <div className="bg-card border border-border rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-black uppercase text-emerald-400">
+                      Hour {selectedHourPreview.session_number} · {selectedHourPreview.subject}
+                    </span>
+                    <h3 className="text-base font-black text-foreground">{selectedHourPreview.topic_title}</h3>
+                  </div>
+                  <button type="button" className="px-3 py-1 rounded-xl bg-muted text-xs font-bold" onClick={() => setSelectedHourPreview(null)}>
+                    Close
+                  </button>
+                </div>
+                {selectedHourPreview.ai_content_json?.overview && (
+                  <div className="p-3 rounded-2xl bg-muted/40 text-xs whitespace-pre-line">
+                    <strong className="block mb-1 text-primary">Overview</strong>
+                    {selectedHourPreview.ai_content_json.overview}
+                  </div>
+                )}
+                {selectedHourPreview.ai_content_json?.tamilExplanation && (
+                  <div className="p-3 rounded-2xl bg-muted/40 text-xs whitespace-pre-line">
+                    <strong className="block mb-1 text-emerald-400">தமிழ் விளக்கம்</strong>
+                    {selectedHourPreview.ai_content_json.tamilExplanation}
+                  </div>
+                )}
+                {!selectedHourPreview.ai_content_json && selectedHourPreview.ai_content_markdown && (
+                  <div className="p-3 rounded-2xl bg-muted/40 text-xs whitespace-pre-line">
+                    {selectedHourPreview.ai_content_markdown}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <TutODailyPlannerCockpit 
+            course={selectedCourse}
+            selectedBoard={selectedBoard}
+            activeAmbitionId={activeAmbitionId}
+            onSelectAmbition={handleSelectAmbition}
+            dayNumber={playerDayNumber}
+            onChangeDayNumber={(newDay) => setPlayerDayNumber(newDay)}
+            onOpenExplainer={(day, topic) => {
+              setExplainerDayNumber(day);
+              setIsExplainerModalOpen(true);
+            }}
+            onOpenTest={(category, subject) => {
+              setIsOnlineTestModalOpen(true);
+            }}
+            onOpenCoursePlayer={(day) => {
+              setPlayerDayNumber(day);
+              setIsCoursePlayerOpen(true);
+            }}
+            userPhone={userPhone}
+            registeredAcademicClass={registeredAcademicClass}
+          />
+        </div>
       )}
 
       {/* 5. TAB 2: 365-Day Curriculum Roadmap Grid */}

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/app_lang_provider.dart';
 import '../../../core/env.dart';
 import '../data/curriculum365_engine.dart';
@@ -37,6 +38,7 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
   List<Map<String, dynamic>> _familyLearners = [];
   String _activeTermKey = '';
   Map<String, dynamic>? _adaptiveTemplate;
+  Map<String, dynamic>? _dailySchedule;
   bool _showSyllabusSheet = false;
 
   int _playerDayNumber = 1;
@@ -191,14 +193,16 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
       );
       if (!mounted || data == null) return;
       final tpl = data['template'] is Map ? Map<String, dynamic>.from(data['template']) : null;
+      final sched = data['schedule'] is Map ? Map<String, dynamic>.from(data['schedule']) : null;
       final learners = data['family_learners'] is List
           ? (data['family_learners'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList()
           : _familyLearners;
-      final srvUnlock = (data['schedule'] is Map && data['schedule']['unlocked_day'] is int)
-          ? data['schedule']['unlocked_day'] as int
+      final srvUnlock = (sched != null && sched['unlocked_day'] is int)
+          ? sched['unlocked_day'] as int
           : _maxUnlockedDay;
       setState(() {
         _adaptiveTemplate = tpl;
+        _dailySchedule = sched;
         _familyLearners = learners;
         if (srvUnlock > _maxUnlockedDay) _maxUnlockedDay = srvUnlock;
       });
@@ -1182,17 +1186,29 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
               child: _activeTab == 'daily_mission'
                   ? SingleChildScrollView(
                       padding: const EdgeInsets.all(14),
-                      child: TutoDailyPlannerCockpit(
-                        courseId: _selectedCourseId,
-                        courseTitle: _selectedCourseTitle,
-                        selectedBoard: _selectedBoard,
-                        activeAmbitionId: _activeAmbitionId,
-                        registeredAcademicClass: _registeredAcademicClass,
-                        onSelectAmbition: _handleSelectAmbition,
-                        dayNumber: _playerDayNumber,
-                        onChangeDayNumber: (d) => setState(() => _playerDayNumber = d),
-                        onOpenCoursePlayer: _openDayPlayer,
-                        userPhone: _studentPhone,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (_dailySchedule != null && _dailySchedule!['sessions'] is List && (_dailySchedule!['sessions'] as List).isNotEmpty) ...[
+                            _buildCuratedHourlyCardStrip(),
+                            const SizedBox(height: 14),
+                          ],
+                          TutoDailyPlannerCockpit(
+                            courseId: _selectedCourseId,
+                            courseTitle: _selectedCourseTitle,
+                            selectedBoard: _selectedBoard,
+                            activeAmbitionId: _activeAmbitionId,
+                            registeredAcademicClass: _registeredAcademicClass,
+                            onSelectAmbition: _handleSelectAmbition,
+                            dayNumber: _playerDayNumber,
+                            onChangeDayNumber: (d) {
+                              setState(() => _playerDayNumber = d);
+                              _loadAdaptiveTemplate();
+                            },
+                            onOpenCoursePlayer: _openDayPlayer,
+                            userPhone: _studentPhone,
+                          ),
+                        ],
                       ),
                     )
                   : _activeTab == 'aim_tracks'
@@ -1201,6 +1217,170 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _openExternalLink(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  void _showHourAiNotesModal(Map<String, dynamic> s) {
+    final aiJson = s['ai_content_json'] is Map ? Map<String, dynamic>.from(s['ai_content_json'] as Map) : null;
+    final aiMd = (s['ai_content_markdown'] ?? '').toString();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0F172A),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.72,
+        maxChildSize: 0.92,
+        minChildSize: 0.45,
+        expand: false,
+        builder: (_, ctrl) => ListView(
+          controller: ctrl,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('HOUR ${s['session_number']} · ${s['subject'] ?? ''}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF00D084))),
+                      Text((s['topic_title'] ?? '').toString(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
+                    ],
+                  ),
+                ),
+                IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(LucideIcons.x, color: Color(0xFF94A3B8))),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (aiJson != null && (aiJson['overview'] ?? '').toString().isNotEmpty) ...[
+              const Text('Overview', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8))),
+              const SizedBox(height: 4),
+              Text(aiJson['overview'].toString(), style: const TextStyle(fontSize: 12.5, color: Color(0xFFE2E8F0))),
+              const SizedBox(height: 10),
+            ],
+            if (aiJson != null && (aiJson['tamilExplanation'] ?? '').toString().isNotEmpty) ...[
+              const Text('தமிழ் விளக்கம்', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF00D084))),
+              const SizedBox(height: 4),
+              Text(aiJson['tamilExplanation'].toString(), style: const TextStyle(fontSize: 12.5, color: Color(0xFFE2E8F0))),
+              const SizedBox(height: 10),
+            ],
+            if (aiJson == null && aiMd.isNotEmpty)
+              Text(aiMd, style: const TextStyle(fontSize: 12.5, color: Color(0xFFE2E8F0))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCuratedHourlyCardStrip() {
+    final sessions = (_dailySchedule?['sessions'] as List?) ?? [];
+    final isCurated = _dailySchedule?['is_admin_customized'] == true;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E172A),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isCurated ? const Color(0xFF00D084).withOpacity(0.45) : Colors.white.withOpacity(0.08)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(LucideIcons.clock, size: 14, color: Color(0xFF00D084)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '365×8 Hourly Blueprint · Day ${_dailySchedule?['day_number'] ?? _playerDayNumber}',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white),
+                ),
+              ),
+              if (isCurated)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(color: const Color(0xFF00D084).withOpacity(0.18), borderRadius: BorderRadius.circular(8)),
+                  child: const Text('☁️ Curated', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF00D084))),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...sessions.map((raw) {
+            final s = Map<String, dynamic>.from(raw as Map);
+            final yt = (s['youtube_url'] ?? '').toString().trim();
+            final cu = (s['content_url'] ?? '').toString().trim();
+            final hasAi = s['has_ai_content'] == true ||
+                (s['ai_content_markdown'] ?? '').toString().isNotEmpty ||
+                s['ai_content_json'] is Map;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 7),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF131F37),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white.withOpacity(0.06)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Hour ${s['session_number']} (${s['time_window'] ?? ''}) · ${s['subject'] ?? ''}',
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8)),
+                  ),
+                  const SizedBox(height: 2),
+                  Text((s['topic_title'] ?? '').toString(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+                  if ((s['micro_note'] ?? '').toString().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text((s['micro_note'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+                  ],
+                  if (yt.isNotEmpty || cu.isNotEmpty || hasAi) ...[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        if (yt.isNotEmpty)
+                          InkWell(
+                            onTap: () => _openExternalLink(yt),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(color: const Color(0xFFF43F5E).withOpacity(0.18), borderRadius: BorderRadius.circular(8)),
+                              child: const Text('▶ YouTube', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFFDA4AF))),
+                            ),
+                          ),
+                        if (cu.isNotEmpty)
+                          InkWell(
+                            onTap: () => _openExternalLink(cu),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(color: const Color(0xFF38BDF8).withOpacity(0.18), borderRadius: BorderRadius.circular(8)),
+                              child: const Text('📄 Content', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF7DD3FC))),
+                            ),
+                          ),
+                        if (hasAi)
+                          InkWell(
+                            onTap: () => _showHourAiNotesModal(s),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(color: const Color(0xFF00D084).withOpacity(0.18), borderRadius: BorderRadius.circular(8)),
+                              child: const Text('🤖 AI Notes', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF6EE7B7))),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

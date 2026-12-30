@@ -715,20 +715,16 @@ async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', da
     ? resolveExamTrack(trackInput, board || profile?.school_board || 'TNSB')
     : (profile?.track || resolveExamTrack('class_10', board || 'TNSB'));
 
-  const gen = generateUniqueTenClassesForDay(track.resolved_course_id, profile?.futuristic_ambition || 'jr-ias', cleanDay);
-  const rawClasses = gen.classes || [];
-  const sessions = EIGHT_HOURLY_SLOTS.map(([timeWindow, mode], idx) => {
-    const src = rawClasses[idx % Math.max(1, rawClasses.length)] || {};
-    return {
-      session_number: idx + 1,
-      time_window: timeWindow,
-      mode,
-      subject: src.subject || track.label,
-      topic_title: src.title || `Day ${cleanDay} • Hour ${idx + 1} (${mode})`,
-      micro_note: src.micro || `Focus on ${mode.toLowerCase()} for ${track.label} (${track.school_board}).`,
-      duration_minutes: 60,
-    };
+  const { buildMergedHourlySlots } = require('./tutoHourlyPlanService');
+  const merged = await buildMergedHourlySlots({
+    trackInput: trackInput || track.key,
+    courseId: track.course_id || track.resolved_course_id,
+    board: board || track.school_board || 'TNSB',
+    dayNumber: cleanDay,
+    ambitionId: profile?.futuristic_ambition || 'jr-ias',
   });
+  const gen = merged.gen || generateUniqueTenClassesForDay(track.resolved_course_id, profile?.futuristic_ambition || 'jr-ias', cleanDay);
+  const sessions = merged.slots || [];
 
   const {
     resolveStorageCourseId,
@@ -749,16 +745,14 @@ async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', da
   }
 
   const calendarDay = getDayCalendarMetadata(cleanDay);
-  const trackSlots = getHourlySlotsForTrack(track?.key || trackInput);
   const completedSessionSet = new Set((completedSessions || []).map((r) => Number(r.session_number)));
   const enrichedSessions = Array.isArray(sessions)
-    ? sessions.map((s, idx) => {
-        const slotPair = trackSlots[idx] || [];
-        const baseMode = slotPair[1] || s.mode;
+    ? sessions.map((s) => {
+        const baseMode = s.mode;
         return {
           ...s,
-          slot_time: slotPair[0] || s.slot_time || s.time_window,
-          time_window: slotPair[0] || s.time_window || s.slot_time,
+          slot_time: s.slot_time || s.time_window,
+          time_window: s.time_window || s.slot_time,
           completed: completedSessionSet.has(Number(s.session_number)),
           mode: calendarDay.is_holiday
             ? `${baseMode} (Light ${calendarDay.festival_name || 'Review'} Focus)`
@@ -781,6 +775,7 @@ async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', da
 
   return {
     course_id: track.resolved_course_id,
+    canonical_course_id: track.course_id || track.resolved_course_id,
     learner_key: learnerKey || 'primary',
     track_key: track.key,
     track_label: track.label,
@@ -789,9 +784,11 @@ async function get300x8DaySchedule({ phone = '', trackInput = '', board = '', da
     total_days: 365,
     sessions_per_day: 8,
     total_sessions: 2920,
+    is_admin_customized: Boolean(merged.is_custom),
+    admin_updated_at: merged.admin_updated_at || null,
     theme_of_day: calendarDay.holiday_type === 'festival'
-      ? `🎉 ${calendarDay.festival_name}: ${gen.themeOfTheDay || track.label}`
-      : gen.themeOfTheDay || track.label,
+      ? `🎉 ${calendarDay.festival_name}: ${merged.topic_title || gen.themeOfTheDay || track.label}`
+      : merged.topic_title || gen.themeOfTheDay || track.label,
     completed_today: completedSessions,
     hours_done_today: hoursDoneForDay,
     required_hours: requiredHours,

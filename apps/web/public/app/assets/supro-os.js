@@ -397,6 +397,8 @@ function renderProfileState(h) {
 
   const isAdmin = Boolean(
     profile.role === 'admin' ||
+    profile.active_hub === 'admin' ||
+    h.active_hub === 'admin' ||
     ['6381029380', '916381029380'].some((p) => String(activePhone).endsWith(p.replace(/^91/, '')))
   );
   document.getElementById('tab-admin')?.classList.toggle('hidden', !isAdmin);
@@ -461,6 +463,7 @@ function switchWorkspaceTileView(viewKey) {
   });
 
   if (target === 'edu_lessons') load300x8Schedule();
+  if (target === 'role_admin') loadAdminHourlyStudio();
   if (target === 'edu_settings' && STATE.phone) loadTelegramAlertSettingsUi();
   if (target === 'edu_feed') loadCurrentAffairsFeed();
   if (target === 'edu_mock') loadTestSeriesAndPyq();
@@ -901,6 +904,7 @@ async function load300x8Schedule(dayOverride) {
     }
 
     const doneSet = new Set((res.completed_today || []).map((c) => Number(c.session_number)));
+    _tutoState.currentSessions = res.sessions || [];
     const box = document.getElementById('v2Day300Box');
     const isLockedView = Boolean(res.day_locked);
     if (box) {
@@ -910,17 +914,26 @@ async function load300x8Schedule(dayOverride) {
           `<p>Complete Day ${Number(res.unlocked_day || 1)} work (${reqHrs} hrs/day) first to automatically unlock Day ${Number((res.unlocked_day || 1) + 1)}.</p>` +
           `<button type="button" class="btn btn-wa" style="margin-top:6px;padding:6px 12px;" onclick="selectCalendarDay(${Number(res.unlocked_day || 1)})">▶ Go to Active Day ${Number(res.unlocked_day || 1)}</button></div>`;
       } else {
-        box.innerHTML = (res.sessions || []).map((s) => `
-          <div class="list-row" style="cursor:default;">
+        box.innerHTML = (res.sessions || []).map((s, idx) => {
+          const ytUrl = String(s.youtube_url || '').trim();
+          const cUrl = String(s.content_url || '').trim();
+          const hasAi = Boolean(s.has_ai_content || s.ai_content_markdown || s.ai_content_json);
+          return `
+          <div class="list-row" style="cursor:default;${s.is_admin_customized ? 'border-color:rgba(16,185,129,0.42);' : ''}">
             <div class="between" style="gap:6px;flex-wrap:wrap;">
-              <h4>Hour ${esc(s.session_number)} (${esc(s.time_window || s.slot_time)}) • ${esc(s.subject)} — ${esc(s.mode)}</h4>
+              <h4>Hour ${esc(s.session_number)} (${esc(s.time_window || s.slot_time)}) • ${esc(s.subject)} — ${esc(s.mode)} ${s.is_admin_customized ? '<span class="badge ok" style="font-size:10px;margin-left:4px;">☁️ Curated</span>' : ''}</h4>
               ${(s.completed || doneSet.has(Number(s.session_number)))
                 ? '<span class="badge ok">✓ Completed</span>'
                 : `<button class="btn btn-soft" style="padding:4px 9px;font-size:11px;" onclick="complete300x8SessionUI('${esc(res.course_id)}', ${Number(res.day_number)}, ${Number(s.session_number)})">✓ Complete (+20 XP)</button>`}
             </div>
             <p>${esc(s.topic_title)} — ${esc(s.micro_note)}</p>
-          </div>
-        `).join('');
+            <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap;">
+              ${ytUrl ? `<button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;border-color:rgba(244,63,94,0.45);color:#fda4af;" onclick="openTutOHourViewer(${idx}, 'youtube')">▶ Watch YouTube</button>` : ''}
+              ${cUrl ? `<a href="${esc(cUrl)}" target="_blank" rel="noopener" class="chip-btn" style="padding:4px 9px;font-size:11px;text-decoration:none;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">📄 Study Content ↗</a>` : ''}
+              ${hasAi ? `<button type="button" class="chip-btn" style="padding:4px 9px;font-size:11px;border-color:rgba(16,185,129,0.45);color:#6ee7b7;" onclick="openTutOHourViewer(${idx}, 'ai')">🤖 Open AI Lesson &amp; Quiz</button>` : ''}
+            </div>
+          </div>`;
+        }).join('');
       }
     }
   } catch {}
@@ -1916,3 +1929,299 @@ window.deleteFamilyLearnerUi = deleteFamilyLearnerUi;
 window.onTutoTrackOrBoardChange = onTutoTrackOrBoardChange;
 window.onTutoTermChange = onTutoTermChange;
 window.jumpToTermStartDay = jumpToTermStartDay;
+
+function toYoutubeEmbedUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  let vid = '';
+  const m1 = s.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+  const m2 = s.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+  const m3 = s.match(/youtube\.com\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{11})/);
+  if (m1) vid = m1[1];
+  else if (m2) vid = m2[1];
+  else if (m3) vid = m3[1];
+  else if (/^[a-zA-Z0-9_-]{11}$/.test(s)) vid = s;
+  return vid ? `https://www.youtube-nocookie.com/embed/${vid}?rel=0` : '';
+}
+
+function openTutOHourViewer(sessionIdx, mode) {
+  const s = (_tutoState.currentSessions || [])[sessionIdx];
+  if (!s) return;
+  const badge = document.getElementById('hourViewBadge');
+  const title = document.getElementById('hourViewTitle');
+  const sub = document.getElementById('hourViewSub');
+  const body = document.getElementById('hourViewBody');
+  if (!body) return;
+
+  if (badge) badge.textContent = `HOUR ${s.session_number} · ${s.time_window || s.slot_time || ''}`;
+  if (title) title.textContent = `${s.subject || 'Lesson'}: ${s.topic_title || ''}`;
+  if (sub) sub.textContent = s.mode || '';
+
+  const ytUrl = String(s.youtube_url || '').trim();
+  const embed = toYoutubeEmbedUrl(ytUrl);
+  const cUrl = String(s.content_url || '').trim();
+  const aiJson = s.ai_content_json && typeof s.ai_content_json === 'object' ? s.ai_content_json : null;
+  const aiMd = String(s.ai_content_markdown || '').trim();
+
+  let html = '';
+  if ((mode === 'youtube' || ytUrl) && ytUrl) {
+    html += embed
+      ? `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;margin-bottom:12px;background:#000;"><iframe src="${esc(embed)}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>`
+      : '';
+    html += `<div class="list-row" style="cursor:default;margin-bottom:10px;"><div class="between" style="flex-wrap:wrap;gap:6px;"><span>🎬 Video Link</span><a href="${esc(ytUrl)}" target="_blank" rel="noopener" class="btn btn-wa" style="padding:5px 11px;font-size:11.5px;text-decoration:none;">Open on YouTube ↗</a></div></div>`;
+  }
+  if (cUrl) {
+    html += `<div class="list-row" style="cursor:default;margin-bottom:10px;"><div class="between" style="flex-wrap:wrap;gap:6px;"><span>📄 External Study Content</span><a href="${esc(cUrl)}" target="_blank" rel="noopener" class="btn btn-blue" style="padding:5px 11px;font-size:11.5px;text-decoration:none;">Open Content Link ↗</a></div></div>`;
+  }
+  if (aiJson) {
+    html += `<div class="list-row" style="cursor:default;">` +
+      (aiJson.overview ? `<h4 style="margin-top:0;">📘 Concept Overview</h4><p style="white-space:pre-line;">${esc(aiJson.overview)}</p>` : '') +
+      (aiJson.tamilExplanation ? `<h4>🇮🇳 தமிழ் விளக்கம்</h4><p style="white-space:pre-line;">${esc(aiJson.tamilExplanation)}</p>` : '') +
+      (Array.isArray(aiJson.studyNotes) && aiJson.studyNotes.length
+        ? `<h4>📝 Key Notes</h4>${aiJson.studyNotes.map((n) => `<p><strong>${esc(n.sectionTitle)}:</strong> ${esc(n.content)}</p>`).join('')}`
+        : '') +
+      (Array.isArray(aiJson.practiceQuiz) && aiJson.practiceQuiz.length
+        ? `<h4>⚡ Quick Check</h4>${aiJson.practiceQuiz.map((q, qi) => `<div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--line);"><strong>Q${qi + 1}. ${esc(q.question)}</strong><p style="margin:3px 0 0;color:var(--brand);">Answer: ${esc((q.options || [])[q.correctIndex ?? 0] || '')} — ${esc(q.explanation || '')}</p></div>`).join('')}`
+        : '') +
+      (aiJson.bedtimeRecap ? `<h4>🌙 Rapid Recap</h4><p style="white-space:pre-line;">${esc(aiJson.bedtimeRecap)}</p>` : '') +
+      `</div>`;
+  } else if (aiMd) {
+    html += `<div class="list-row" style="cursor:default;"><h4 style="margin-top:0;">🤖 AI Study Content</h4><p style="white-space:pre-line;">${esc(aiMd)}</p></div>`;
+  } else if (s.micro_note) {
+    html += `<div class="list-row" style="cursor:default;"><p>${esc(s.micro_note)}</p></div>`;
+  }
+  body.innerHTML = html || '<p class="sub">No extra content attached for this hour yet.</p>';
+  openModal('modalTutOHourViewer');
+}
+
+const _admStudioState = {
+  slots: [],
+  track: 'class_10',
+  board: 'ALL',
+  day: 1,
+};
+
+async function loadAdminHourlyStudio() {
+  const box = document.getElementById('admHourlyCardsBox');
+  if (!box) return;
+  const track = document.getElementById('admHourTrack')?.value || 'class_10';
+  const board = document.getElementById('admHourBoard')?.value || 'ALL';
+  const day = Math.max(1, Math.min(365, Number(document.getElementById('admHourDay')?.value || 1)));
+  _admStudioState.track = track;
+  _admStudioState.board = board;
+  _admStudioState.day = day;
+
+  box.innerHTML = '<p class="sub">Loading 8-hour curriculum studio...</p>';
+  try {
+    const res = await api(
+      `/api/tuto/admin/hourly-plan?track=${encodeURIComponent(track)}&board=${encodeURIComponent(board)}&day=${day}&phone=${encodeURIComponent(STATE.phone || '')}`
+    );
+    _admStudioState.slots = res.hourly_slots || [];
+    const gemBadge = document.getElementById('adminGeminiStatusBadge');
+    if (gemBadge) {
+      gemBadge.textContent = res.has_admin_gemini_key
+        ? `✅ Admin Gemini Key Active (${res.gemini_key_source || 'mapped'})`
+        : '⚠️ Map Gemini Key in Profile';
+      gemBadge.className = res.has_admin_gemini_key ? 'badge ok' : 'badge amber';
+    }
+    const statBadge = document.getElementById('admHourStatusBadge');
+    if (statBadge) {
+      statBadge.textContent = res.is_custom
+        ? `☁️ Customized & Live (${res.course_id})`
+        : `📘 365 Baseline (${res.course_id})`;
+      statBadge.className = res.is_custom ? 'badge ok' : 'badge info';
+    }
+    renderAdminHourlyStudioCards();
+  } catch (e) {
+    box.innerHTML = `<p class="sub">Failed to load day plan: ${esc(e.message)}</p>`;
+  }
+}
+
+function renderAdminHourlyStudioCards() {
+  const box = document.getElementById('admHourlyCardsBox');
+  if (!box) return;
+  box.innerHTML = (_admStudioState.slots || []).map((s, idx) => {
+    const h = Number(s.hour_number || idx + 1);
+    return `
+      <div class="list-row" style="cursor:default;padding:12px;">
+        <div class="between" style="gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+          <strong style="font-size:13px;">⏰ Hour ${h}/8 · ${esc(s.time_window || s.slot_time)}</strong>
+          <button type="button" class="btn btn-blue" style="padding:4px 9px;font-size:11px;" id="admAiBtn_${h}" onclick="aiGenerateSingleAdminHour(${h})">✨ AI Create (Gemini)</button>
+        </div>
+        <div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+          <input id="admSubj_${h}" type="text" value="${esc(s.subject || '')}" placeholder="Subject" style="flex:1;min-width:120px;font-size:12px;" />
+          <input id="admMode_${h}" type="text" value="${esc(s.mode || '')}" placeholder="Focus Mode" style="flex:1;min-width:130px;font-size:12px;" />
+        </div>
+        <label style="font-size:11px;">Topic Title</label>
+        <input id="admTopic_${h}" type="text" value="${esc(s.topic_title || '')}" placeholder="Hourly lesson topic" style="margin-bottom:6px;font-size:12.5px;" />
+        <label style="font-size:11px;">Micro-Note / Summary</label>
+        <textarea id="admNote_${h}" rows="2" placeholder="Hourly teaching summary..." style="margin-bottom:6px;font-size:12px;">${esc(s.micro_note || '')}</textarea>
+        <label style="font-size:11px;">🎬 YouTube Video Link (Watch / Shorts / Embed URL)</label>
+        <div class="row" style="gap:5px;margin-bottom:6px;">
+          <input id="admYt_${h}" type="url" value="${esc(s.youtube_url || '')}" placeholder="https://www.youtube.com/watch?v=..." style="flex:1;font-size:12px;" />
+          <button type="button" class="chip-btn" style="padding:5px 8px;font-size:11px;" onclick="const u=document.getElementById('admYt_${h}').value.trim();if(u)window.open(u,'_blank');">▶</button>
+        </div>
+        <label style="font-size:11px;">📄 Content / PDF / Textbook URL</label>
+        <div class="row" style="gap:5px;margin-bottom:6px;">
+          <input id="admContent_${h}" type="url" value="${esc(s.content_url || '')}" placeholder="https://..." style="flex:1;font-size:12px;" />
+          <button type="button" class="chip-btn" style="padding:5px 8px;font-size:11px;" onclick="const u=document.getElementById('admContent_${h}').value.trim();if(u)window.open(u,'_blank');">📄</button>
+        </div>
+        <label style="font-size:11px;">🤖 AI Study Notes (English + தமிழ் · Shown to Students)</label>
+        <textarea id="admAi_${h}" rows="3" placeholder="Click '✨ AI Create (Gemini)' or write detailed bilingual study notes..." style="font-size:11.5px;">${esc(s.ai_content_markdown || '')}</textarea>
+      </div>
+    `;
+  }).join('');
+}
+
+function collectAdminHourlySlotsFromDom() {
+  return (_admStudioState.slots || []).map((orig, idx) => {
+    const h = Number(orig.hour_number || idx + 1);
+    return {
+      ...orig,
+      hour_number: h,
+      session_number: h,
+      subject: document.getElementById(`admSubj_${h}`)?.value?.trim() || orig.subject || '',
+      mode: document.getElementById(`admMode_${h}`)?.value?.trim() || orig.mode || '',
+      topic_title: document.getElementById(`admTopic_${h}`)?.value?.trim() || orig.topic_title || '',
+      micro_note: document.getElementById(`admNote_${h}`)?.value?.trim() ?? orig.micro_note ?? '',
+      youtube_url: document.getElementById(`admYt_${h}`)?.value?.trim() || '',
+      content_url: document.getElementById(`admContent_${h}`)?.value?.trim() || '',
+      ai_content_markdown: document.getElementById(`admAi_${h}`)?.value?.trim() || '',
+    };
+  });
+}
+
+async function aiGenerateSingleAdminHour(hourNumber, quiet = false) {
+  const btn = document.getElementById(`admAiBtn_${hourNumber}`);
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Gemini...'; }
+  try {
+    const curSlots = collectAdminHourlySlotsFromDom();
+    const cur = curSlots[hourNumber - 1] || {};
+    const res = await api('/api/tuto/admin/hourly-plan/ai-generate', {
+      method: 'POST',
+      timeoutMs: 28000,
+      body: JSON.stringify({
+        track: _admStudioState.track,
+        board: _admStudioState.board,
+        dayNumber: _admStudioState.day,
+        hourNumber,
+        subject: cur.subject,
+        mode: cur.mode,
+        topicTitle: cur.topic_title,
+        microNote: cur.micro_note,
+        youtubeUrl: cur.youtube_url,
+        contentUrl: cur.content_url,
+        phone: STATE.phone || '',
+      }),
+    });
+    const genHour = res.hour || {};
+    _admStudioState.slots[hourNumber - 1] = {
+      ...cur,
+      ...genHour,
+      youtube_url: cur.youtube_url || genHour.youtube_url || '',
+    };
+    if (document.getElementById(`admTopic_${hourNumber}`) && genHour.topic_title) {
+      document.getElementById(`admTopic_${hourNumber}`).value = genHour.topic_title;
+    }
+    if (document.getElementById(`admNote_${hourNumber}`) && genHour.micro_note) {
+      document.getElementById(`admNote_${hourNumber}`).value = genHour.micro_note;
+    }
+    if (document.getElementById(`admAi_${hourNumber}`) && (res.ai_content_markdown || genHour.ai_content_markdown)) {
+      document.getElementById(`admAi_${hourNumber}`).value = res.ai_content_markdown || genHour.ai_content_markdown;
+    }
+    if (!quiet) {
+      (window.suproToast || window.alert)(`✨ Hour ${hourNumber} AI content generated (${res.source || 'Gemini'})! Click Save & Publish to push live.`);
+    }
+  } catch (e) {
+    if (!quiet) (window.suproToast || window.alert)(e.message, true);
+    throw e;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✨ AI Create (Gemini)'; }
+  }
+}
+
+async function aiGenerateMissingAdminHours() {
+  const mainBtn = document.getElementById('admAiAllBtn');
+  if (mainBtn) { mainBtn.disabled = true; mainBtn.textContent = '⏳ Generating Missing Hours...'; }
+  try {
+    const curSlots = collectAdminHourlySlotsFromDom();
+    let count = 0;
+    for (let i = 0; i < curSlots.length; i++) {
+      if (!curSlots[i].ai_content_markdown) {
+        await aiGenerateSingleAdminHour(i + 1, true);
+        count++;
+      }
+    }
+    (window.suproToast || window.alert)(count > 0 ? `✨ Generated Gemini AI content for ${count} hours! Now click Save & Publish.` : 'All 8 hours already have AI study content.');
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  } finally {
+    if (mainBtn) { mainBtn.disabled = false; mainBtn.textContent = '✨ AI Create Missing Hours (Gemini)'; }
+  }
+}
+
+async function saveAdminHourlyStudio() {
+  const btn = document.getElementById('admSaveBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Publishing...'; }
+  try {
+    const hourlySlots = collectAdminHourlySlotsFromDom();
+    const res = await api('/api/tuto/admin/hourly-plan/save', {
+      method: 'POST',
+      body: JSON.stringify({
+        track: _admStudioState.track,
+        board: _admStudioState.board,
+        dayNumber: _admStudioState.day,
+        hourlySlots,
+        updatedBy: STATE.phone || 'admin',
+      }),
+    });
+    _admStudioState.slots = res.hourly_slots || hourlySlots;
+    invalidateCache('/api/edu/');
+    invalidateCache('/api/360/education/');
+    const statBadge = document.getElementById('admHourStatusBadge');
+    if (statBadge) {
+      statBadge.textContent = `☁️ Customized & Live (${res.course_id})`;
+      statBadge.className = 'badge ok';
+    }
+    (window.suproToast || window.alert)(`✅ ${res.message || 'Day plan published live to all learners!'}`);
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '💾 Save & Publish All 8 Hours'; }
+  }
+}
+
+async function resetAdminHourlyStudio() {
+  try {
+    await api('/api/tuto/admin/hourly-plan/reset', {
+      method: 'POST',
+      body: JSON.stringify({
+        track: _admStudioState.track,
+        board: _admStudioState.board,
+        dayNumber: _admStudioState.day,
+      }),
+    });
+    invalidateCache('/api/edu/');
+    invalidateCache('/api/360/education/');
+    (window.suproToast || window.alert)(`↺ Day ${_admStudioState.day} reset to baseline 365 syllabus.`);
+    await loadAdminHourlyStudio();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+
+function shiftAdminDay(delta) {
+  const inp = document.getElementById('admHourDay');
+  if (!inp) return;
+  const next = Math.max(1, Math.min(365, (Number(inp.value) || 1) + Number(delta || 0)));
+  inp.value = String(next);
+  loadAdminHourlyStudio();
+}
+
+window.openTutOHourViewer = openTutOHourViewer;
+window.loadAdminHourlyStudio = loadAdminHourlyStudio;
+window.saveAdminHourlyStudio = saveAdminHourlyStudio;
+window.aiGenerateSingleAdminHour = aiGenerateSingleAdminHour;
+window.aiGenerateMissingAdminHours = aiGenerateMissingAdminHours;
+window.resetAdminHourlyStudio = resetAdminHourlyStudio;
+window.shiftAdminDay = shiftAdminDay;

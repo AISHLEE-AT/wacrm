@@ -619,7 +619,7 @@ router.get('/test/history', async (req, res) => {
 
 // 9. Daily Planner Cockpit
 router.get('/planner/today', async (req, res) => {
-  const { phone = 'anonymous', courseId = 'school-std-5', ambitionId = 'jr-ias', dayNumber = 1 } = req.query;
+  const { phone = 'anonymous', courseId = 'school-std-5', ambitionId = 'jr-ias', dayNumber = 1, board = '' } = req.query;
   const day = parseInt(dayNumber, 10) || 1;
   try {
     const cleanPhone = phone.replace(/\D/g, '').slice(-10) || 'anonymous';
@@ -639,6 +639,10 @@ router.get('/planner/today', async (req, res) => {
       if (progRes.rows.length > 0) progress = progRes.rows[0];
     }
 
+    const { resolvePlanStorageKeys, ensureHourlyPlanSchema, buildMergedHourlySlots } = require('../services/tutoHourlyPlanService');
+    await ensureHourlyPlanSchema();
+    const { lookupKeys } = resolvePlanStorageKeys({ trackInput: courseId, courseId, board: board || profile.school_board || 'TNSB' });
+
     let classes = null;
     let yoga = null;
     let dailyTest = null;
@@ -647,12 +651,30 @@ router.get('/planner/today', async (req, res) => {
 
     try {
       const customPlanRes = await pool.query(
-        'SELECT * FROM tuto_course_day_plans WHERE course_id = $1 AND day_number = $2',
-        [courseId, day]
+        'SELECT * FROM tuto_course_day_plans WHERE day_number = $1 AND course_id = ANY($2::text[])',
+        [day, lookupKeys]
       );
-      if (customPlanRes.rows.length > 0 && Array.isArray(customPlanRes.rows[0].classes) && customPlanRes.rows[0].classes.length > 0) {
-        const row = customPlanRes.rows[0];
-        classes = row.classes;
+      let row = null;
+      for (const k of lookupKeys) {
+        row = (customPlanRes.rows || []).find((r) => r.course_id === k && ((Array.isArray(r.classes) && r.classes.length > 0) || (Array.isArray(r.hourly_slots) && r.hourly_slots.length > 0)));
+        if (row) break;
+      }
+      if (row) {
+        classes = Array.isArray(row.classes) && row.classes.length > 0
+          ? row.classes
+          : (row.hourly_slots || []).map((h, i) => ({
+              id: i + 1,
+              type: 'academic',
+              title: h.topic_title,
+              subject: h.subject,
+              duration: '60 Min',
+              xp: 20,
+              icon: '📘',
+              microTopic: h.micro_note,
+              videoUrl: h.youtube_url,
+              contentUrl: h.content_url,
+              aiContent: h.ai_content_markdown,
+            }));
         yoga = row.yoga_task || null;
         dailyTest = row.daily_test || null;
         topicTitle = row.topic_title || '';
@@ -668,6 +690,14 @@ router.get('/planner/today', async (req, res) => {
       topicTitle = generated.themeOfTheDay;
     }
 
+    const mergedHourly = await buildMergedHourlySlots({
+      trackInput: courseId,
+      courseId,
+      board: board || profile.school_board || 'TNSB',
+      dayNumber: day,
+      ambitionId,
+    }).catch(() => null);
+
     res.json({
       success: true,
       dayNumber: day,
@@ -678,6 +708,7 @@ router.get('/planner/today', async (req, res) => {
       isCustomAdminPlan,
       profile,
       classes,
+      hourlySlots: mergedHourly?.slots || [],
       yoga,
       dailyTest,
       progress: {
@@ -695,46 +726,39 @@ router.get('/planner/today', async (req, res) => {
   }
 });
 
-// 10. Admin Day Plan Save & Get
+// 10. Admin Day Plan Save & Get (Supports both 10-Class Studio & 8-Hour Blueprint)
 router.post('/admin/day-plan/save', async (req, res) => {
   try {
-    const { courseId, courseTitle = 'TutO Course', dayNumber, classes, yoga, dailyTest, topicTitle, chapterTitle } = req.body;
+    const {
+      courseId, track, board = 'ALL', dayNumber, classes, hourlySlots,
+      yoga, dailyTest, topicTitle, chapterTitle, updatedBy
+    } = req.body || {};
     const day = parseInt(dayNumber, 10);
-    if (!courseId || !day) return res.status(400).json({ success: false, error: 'courseId and dayNumber required' });
+    if ((!courseId && !track) || !day) return res.status(400).json({ success: false, error: 'courseId/track and dayNumber required' });
 
-    const week = Math.ceil(day / 7);
-    const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    const dayOfWeek = daysOfWeek[(day - 1) % 7];
-    const firstClass = (Array.isArray(classes) && classes[0]) || {};
-    const finalTopic = topicTitle || firstClass.title || `Day ${day} Mastery`;
-    const finalChapter = chapterTitle || firstClass.subject || 'Core Curriculum';
-    const subject = firstClass.subject || 'General';
-    const subjectCode = (subject.slice(0, 3) || 'GEN').toUpperCase();
-    const conceptCode = `${subjectCode}-D${day}`;
+    const { saveAdminHourlyPlan } = require('../services/tutoHourlyPlanService');
+    const saved = await saveAdminHourlyPlan({
+      trackInput: track || courseId,
+      courseId: courseId || track,
+      board,
+      dayNumber: day,
+      hourlySlots,
+      classes,
+      yoga,
+      dailyTest,
+      topicTitle,
+      chapterTitle,
+      updatedBy: updatedBy || 'admin',
+    });
+    tutoReadCache.map.clear();
 
-    const upsertQuery = `
-      INSERT INTO tuto_course_day_plans (
-        course_id, course_title, day_number, week_number, day_of_week,
-        subject, subject_code, chapter_title, topic_title, concept_code,
-        classes, yoga_task, daily_test, admin_released, release_date
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, true, CURRENT_DATE)
-      ON CONFLICT (course_id, day_number)
-      DO UPDATE SET
-        classes = EXCLUDED.classes,
-        yoga_task = EXCLUDED.yoga_task,
-        daily_test = EXCLUDED.daily_test,
-        topic_title = EXCLUDED.topic_title,
-        chapter_title = EXCLUDED.chapter_title,
-        admin_released = true,
-        release_date = CURRENT_DATE;
-    `;
-
-    await pool.query(upsertQuery, [
-      courseId, courseTitle, day, week, dayOfWeek, subject, subjectCode, finalChapter, finalTopic, conceptCode,
-      JSON.stringify(classes || []), JSON.stringify(yoga || {}), JSON.stringify(dailyTest || {})
-    ]);
-
-    res.json({ success: true, message: `Day ${day} plan successfully saved!`, dayNumber: day, courseId });
+    res.json({
+      success: true,
+      message: `Day ${day} hourly & lesson plan published to all learners!`,
+      dayNumber: day,
+      courseId: saved.course_id,
+      plan: saved,
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -742,31 +766,161 @@ router.post('/admin/day-plan/save', async (req, res) => {
 
 router.get('/admin/day-plan/get', async (req, res) => {
   try {
-    const { courseId = 'school-std-5', dayNumber = 1, ambitionId = 'jr-ias' } = req.query;
+    const { courseId = 'school-std-5', track = '', board = 'ALL', dayNumber = 1, ambitionId = 'jr-ias', phone = '' } = req.query;
     const day = parseInt(dayNumber, 10) || 1;
+    const { buildMergedHourlySlots, resolvePlanStorageKeys, resolveAdminGeminiKey } = require('../services/tutoHourlyPlanService');
+    const { lookupKeys } = resolvePlanStorageKeys({ trackInput: track || courseId, courseId, board });
+    const merged = await buildMergedHourlySlots({ trackInput: track || courseId, courseId, board, dayNumber: day, ambitionId });
+    const gemInfo = await resolveAdminGeminiKey({ phone });
 
     const customRes = await pool.query(
-      'SELECT * FROM tuto_course_day_plans WHERE course_id = $1 AND day_number = $2',
-      [courseId, day]
-    );
-
-    if (customRes.rows.length > 0 && Array.isArray(customRes.rows[0].classes) && customRes.rows[0].classes.length > 0) {
-      const row = customRes.rows[0];
-      return res.json({
-        success: true, isCustom: true, dayNumber: day, courseId, ambitionId,
-        classes: row.classes, yoga: row.yoga_task || null, dailyTest: row.daily_test || null,
-        topicTitle: row.topic_title || '', chapterTitle: row.chapter_title || ''
-      });
+      'SELECT * FROM tuto_course_day_plans WHERE day_number = $1 AND course_id = ANY($2::text[])',
+      [day, lookupKeys]
+    ).catch(() => ({ rows: [] }));
+    let row = null;
+    for (const k of lookupKeys) {
+      row = (customRes.rows || []).find((r) => r.course_id === k && ((Array.isArray(r.classes) && r.classes.length > 0) || (Array.isArray(r.hourly_slots) && r.hourly_slots.length > 0)));
+      if (row) break;
     }
 
-    const generated = generateUniqueTenClassesForDay(courseId, ambitionId, day);
-    res.json({
-      success: true, isCustom: false, dayNumber: day, courseId, ambitionId,
-      classes: generated.classes, yoga: generated.yoga, dailyTest: generated.dailyTest,
-      topicTitle: generated.themeOfTheDay, term: generated.term
+    const fallbackGen = merged.gen || generateUniqueTenClassesForDay(courseId, ambitionId, day);
+    const outClasses = (row && Array.isArray(row.classes) && row.classes.length > 0) ? row.classes : fallbackGen.classes;
+
+    return res.json({
+      success: true,
+      isCustom: Boolean(row || merged.is_custom),
+      isCustomAdminPlan: Boolean(row || merged.is_custom),
+      dayNumber: day,
+      courseId: merged.write_course_id,
+      trackKey: merged.track?.key,
+      board: merged.board,
+      ambitionId,
+      hasAdminGeminiKey: Boolean(gemInfo?.key),
+      geminiKeySource: gemInfo?.source || 'none',
+      classes: outClasses,
+      hourlySlots: merged.slots,
+      plan: {
+        classes: outClasses,
+        hourlySlots: merged.slots,
+        yoga: row?.yoga_task || fallbackGen.yoga || null,
+        dailyTest: row?.daily_test || fallbackGen.dailyTest || null,
+      },
+      yoga: row?.yoga_task || fallbackGen.yoga || null,
+      dailyTest: row?.daily_test || fallbackGen.dailyTest || null,
+      topicTitle: row?.topic_title || merged.topic_title || '',
+      chapterTitle: row?.chapter_title || merged.chapter_title || '',
+      term: fallbackGen.term,
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 10b. Admin 365×8 Complete Hourly Blueprint Studio (YouTube Link, Content Link & Gemini AI Content)
+router.get('/admin/hourly-plan', async (req, res) => {
+  try {
+    const track = req.query.track || req.query.courseId || 'class_10';
+    const board = req.query.board || 'ALL';
+    const day = parseInt(req.query.day || req.query.dayNumber || 1, 10) || 1;
+    const phone = req.query.phone || '';
+    const { buildMergedHourlySlots, resolveAdminGeminiKey } = require('../services/tutoHourlyPlanService');
+    const [merged, gemInfo] = await Promise.all([
+      buildMergedHourlySlots({ trackInput: track, courseId: req.query.courseId || '', board, dayNumber: day }),
+      resolveAdminGeminiKey({ phone }),
+    ]);
+
+    res.json({
+      success: true,
+      track_key: merged.track?.key,
+      track_label: merged.track?.label,
+      course_id: merged.write_course_id,
+      base_course_id: merged.base_course_id,
+      board: merged.board,
+      day_number: merged.day_number,
+      is_custom: merged.is_custom,
+      admin_updated_at: merged.admin_updated_at,
+      updated_by: merged.updated_by,
+      topic_title: merged.topic_title,
+      chapter_title: merged.chapter_title,
+      has_admin_gemini_key: Boolean(gemInfo?.key),
+      gemini_key_source: gemInfo?.source || 'none',
+      hourly_slots: merged.slots,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/admin/hourly-plan/save', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const { saveAdminHourlyPlan } = require('../services/tutoHourlyPlanService');
+    const saved = await saveAdminHourlyPlan({
+      trackInput: b.track || b.track_key || b.courseId || 'class_10',
+      courseId: b.courseId || b.course_id || '',
+      board: b.board || 'ALL',
+      dayNumber: b.dayNumber || b.day || 1,
+      hourlySlots: b.hourlySlots || b.hourly_slots || [],
+      classes: b.classes || null,
+      topicTitle: b.topicTitle || b.topic_title || '',
+      chapterTitle: b.chapterTitle || b.chapter_title || '',
+      updatedBy: b.updatedBy || b.phone || 'admin',
+    });
+    tutoReadCache.map.clear();
+    res.json({
+      success: true,
+      message: `Saved Day ${saved.day_number} hourly plan (${saved.course_id}) for all logged-in learners.`,
+      ...saved,
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/admin/hourly-plan/ai-generate', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const { generateAdminHourAiContent } = require('../services/tutoHourlyPlanService');
+    const result = await generateAdminHourAiContent({
+      trackInput: b.track || b.track_key || b.courseId || 'class_10',
+      courseId: b.courseId || b.course_id || '',
+      board: b.board || 'ALL',
+      dayNumber: b.dayNumber || b.day || 1,
+      hourNumber: b.hourNumber || b.hour || 1,
+      subject: b.subject || '',
+      mode: b.mode || '',
+      topicTitle: b.topicTitle || b.topic_title || '',
+      microNote: b.microNote || b.micro_note || '',
+      youtubeUrl: b.youtubeUrl || b.youtube_url || '',
+      contentUrl: b.contentUrl || b.content_url || '',
+      phone: b.phone || '',
+      explicitKey: b.userApiKey || b.geminiApiKey || '',
+      saveImmediately: Boolean(b.saveImmediately || b.save_immediately),
+    });
+    if (b.saveImmediately || b.save_immediately) {
+      tutoReadCache.map.clear();
+    }
+    res.json({ success: true, ...result });
+  } catch (err) {
+    const statusCode = /Gemini API key missing/i.test(err.message) ? 400 : 500;
+    res.status(statusCode).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/admin/hourly-plan/reset', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const { resetAdminHourlyPlan } = require('../services/tutoHourlyPlanService');
+    const out = await resetAdminHourlyPlan({
+      trackInput: b.track || b.track_key || b.courseId || 'class_10',
+      courseId: b.courseId || b.course_id || '',
+      board: b.board || 'ALL',
+      dayNumber: b.dayNumber || b.day || 1,
+    });
+    tutoReadCache.map.clear();
+    res.json({ success: true, ...out });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
   }
 });
 
@@ -864,20 +1018,22 @@ router.post('/profile/sync', async (req, res) => {
   }
 });
 
-// 13. Dynamic AI Topic Generator
+// 13. Dynamic AI Topic Generator (Uses mapped Admin/User Gemini key via aiRouter)
 router.post('/ai/generate-topic', async (req, res) => {
-  const { courseId = 'school-std-5', dayNumber = 1, topicTitle, subject = 'General', userApiKey } = req.body;
+  const { courseId = 'school-std-5', dayNumber = 1, topicTitle, subject = 'General', userApiKey = '', phone = '' } = req.body || {};
   if (!topicTitle) return res.status(400).json({ success: false, error: 'topicTitle is required' });
 
   const cacheKey = `${courseId}_day_${dayNumber}_${topicTitle}`.toLowerCase().replace(/[^a-z0-9]/g, '_');
 
   try {
-    const cached = await pool.query('SELECT content FROM tuto_ai_content_cache WHERE cache_key = $1', [cacheKey]);
+    const cached = await pool.query('SELECT content FROM tuto_ai_content_cache WHERE cache_key = $1', [cacheKey]).catch(() => ({ rows: [] }));
     if (cached.rows.length > 0) {
       return res.json({ success: true, source: 'oci_cache', content: cached.rows[0].content });
     }
 
-    const apiKey = (userApiKey || process.env.GEMINI_API_KEY || '').trim();
+    const { resolveAdminGeminiKey } = require('../services/tutoHourlyPlanService');
+    const { callGemini } = require('../services/aiRouter');
+    const { key: apiKey } = await resolveAdminGeminiKey({ phone, explicitKey: userApiKey });
     if (!apiKey) {
       return res.status(400).json({ success: false, error: 'Gemini API key is required' });
     }
@@ -914,45 +1070,24 @@ Respond ONLY with valid parseable JSON matching:
   "bedtimeRecap": "Bullet 1 \\nBullet 2 \\nBullet 3 (quick 1-minute revision for night before exam)"
 }`;
 
-    const postData = JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+    const gem = await callGemini({
+      apiKey,
+      userPrompt: prompt,
+      maxOutputTokens: 2048,
+      responseMimeType: 'application/json',
+      timeoutMs: 25000,
     });
+    if (!gem?.reply) throw new Error('Empty response from Gemini API');
+    const cleanJson = JSON.parse(String(gem.reply).replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim());
 
-    const options = {
-      hostname: 'generativelanguage.googleapis.com',
-      path: `/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(postData) },
-      timeout: 25000
-    };
+    await pool.query(
+      `INSERT INTO tuto_ai_content_cache (cache_key, course_id, topic_title, day_number, content)
+       VALUES ($1, $2, $3, $4, $5::jsonb)
+       ON CONFLICT (cache_key) DO UPDATE SET content = EXCLUDED.content`,
+      [cacheKey, courseId, topicTitle, dayNumber, JSON.stringify(cleanJson)]
+    ).catch(() => {});
 
-    const apiReq = https.request(options, (apiRes) => {
-      let body = '';
-      apiRes.on('data', chunk => body += chunk);
-      apiRes.on('end', async () => {
-        try {
-          const parsed = JSON.parse(body);
-          const rawText = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!rawText) throw new Error(parsed.error?.message || 'Empty response from Gemini API');
-          const cleanJson = JSON.parse(rawText.trim());
-
-          await pool.query(`
-            INSERT INTO tuto_ai_content_cache (cache_key, course_id, topic_title, day_number, content)
-            VALUES ($1, $2, $3, $4, $5::jsonb)
-            ON CONFLICT (cache_key) DO UPDATE SET content = EXCLUDED.content
-          `, [cacheKey, courseId, topicTitle, dayNumber, JSON.stringify(cleanJson)]);
-
-          return res.json({ success: true, source: 'gemini_api_generated', content: cleanJson });
-        } catch (e) {
-          return res.status(500).json({ success: false, error: e.message });
-        }
-      });
-    });
-
-    apiReq.on('error', (err) => res.status(500).json({ success: false, error: err.message }));
-    apiReq.write(postData);
-    apiReq.end();
+    return res.json({ success: true, source: 'gemini_api_generated', model: gem.model, content: cleanJson });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

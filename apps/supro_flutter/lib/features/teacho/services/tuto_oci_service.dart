@@ -606,4 +606,88 @@ class TutoOciService {
     } catch (_) {}
     return null;
   }
+
+  /// 16. Admin 365x8 Hourly Plan Studio APIs (YouTube Link, Content Link & Gemini AI Content)
+  static Future<Map<String, dynamic>?> getAdminHourlyPlan({
+    required String track,
+    String board = 'ALL',
+    int dayNumber = 1,
+    String phone = '',
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl/api/tuto/admin/hourly-plan').replace(queryParameters: {
+        'track': track,
+        'board': board,
+        'day': '$dayNumber',
+        if (phone.isNotEmpty) 'phone': phone.replaceAll(RegExp(r'\D'), ''),
+      });
+      final res = await http.get(uri).timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200) {
+        return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<Map<String, dynamic>> saveAdminHourlyPlan({
+    required String track,
+    String board = 'ALL',
+    required int dayNumber,
+    required List<Map<String, dynamic>> hourlySlots,
+    String updatedBy = 'admin_app',
+  }) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/tuto/admin/hourly-plan/save'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'track': track,
+          'board': board,
+          'dayNumber': dayNumber,
+          'hourlySlots': hourlySlots,
+          'updatedBy': updatedBy,
+        }),
+      ).timeout(const Duration(seconds: 12));
+      return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> generateAdminHourAiContent({
+    required String track,
+    String board = 'ALL',
+    required int dayNumber,
+    required int hourNumber,
+    String subject = '',
+    String mode = '',
+    String topicTitle = '',
+    String microNote = '',
+    String youtubeUrl = '',
+    String contentUrl = '',
+    String phone = '',
+  }) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/api/tuto/admin/hourly-plan/ai-generate'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'track': track,
+          'board': board,
+          'dayNumber': dayNumber,
+          'hourNumber': hourNumber,
+          'subject': subject,
+          'mode': mode,
+          'topicTitle': topicTitle,
+          'microNote': microNote,
+          'youtubeUrl': youtubeUrl,
+          'contentUrl': contentUrl,
+          'phone': phone.replaceAll(RegExp(r'\D'), ''),
+        }),
+      ).timeout(const Duration(seconds: 30));
+      return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
 }

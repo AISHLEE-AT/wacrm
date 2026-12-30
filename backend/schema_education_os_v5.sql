@@ -51,3 +51,9 @@ CREATE TABLE IF NOT EXISTS public.edu_family_learners (
 
 CREATE INDEX IF NOT EXISTS idx_edu_family_learners_phone
   ON public.edu_family_learners (family_phone, is_active DESC, updated_at DESC);
+
+ALTER TABLE IF EXISTS public.tuto_course_day_plans
+  ADD COLUMN IF NOT EXISTS hourly_slots JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS school_board VARCHAR(24) NOT NULL DEFAULT 'ALL',
+  ADD COLUMN IF NOT EXISTS updated_by VARCHAR(64),
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();

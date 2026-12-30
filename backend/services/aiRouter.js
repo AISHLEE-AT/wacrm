@@ -162,7 +162,7 @@ async function transcribeMetaAudio(audioData) {
   return null;
 }
 
-async function callGemini({ apiKey, systemPrompt, userPrompt, imageData, audioData, docData, timeoutMs = 18000 }) {
+async function callGemini({ apiKey, systemPrompt, userPrompt, imageData, audioData, docData, timeoutMs = 18000, maxOutputTokens = 1600, responseMimeType = '' }) {
   if (!apiKey) return null;
   const parts = [{ text: systemPrompt ? `${systemPrompt}\n\n${userPrompt}` : userPrompt }];
   if (imageData?.data) {
@@ -178,11 +178,13 @@ async function callGemini({ apiKey, systemPrompt, userPrompt, imageData, audioDa
   for (const model of GEMINI_CANDIDATE_MODELS) {
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const generationConfig = { temperature: 0.3, maxOutputTokens };
+      if (responseMimeType) generationConfig.responseMimeType = responseMimeType;
       const res = await axios.post(
         url,
         {
           contents: [{ parts }],
-          generationConfig: { temperature: 0.3, maxOutputTokens: 1600 },
+          generationConfig,
         },
         { headers: { 'Content-Type': 'application/json' }, timeout: timeoutMs }
       );
@@ -467,6 +469,8 @@ async function transcribeAudioMessage({
 module.exports = {
   GEMINI_KEY_ACCESS_URL,
   GEMINI_SETUP_GUIDE,
+  GEMINI_CANDIDATE_MODELS,
+  callGemini,
   getUserGeminiKey,
   transcribeAudioMessage,
   askAiCascade,

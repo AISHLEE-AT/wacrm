@@ -595,4 +595,29 @@ router.post('/telegram-alerts', async (req, res) => {
   }
 });
 
+router.get('/tuto/hour-content', async (req, res) => {
+  try {
+    const track = String(req.query.track || 'class_10');
+    const board = String(req.query.board || 'TNSB');
+    const day = Math.max(1, Math.min(365, Number(req.query.day || 1)));
+    const hour = Math.max(1, Math.min(8, Number(req.query.hour || 1)));
+    const { buildMergedHourlySlots } = require('../services/tutoHourlyPlanService');
+    const merged = await buildMergedHourlySlots({ trackInput: track, board, dayNumber: day });
+    const slot = merged.slots[hour - 1] || null;
+    if (!slot) return res.status(404).json({ status: 'error', error: 'Hour slot not found' });
+    res.json({
+      status: 'success',
+      track_key: merged.track?.key,
+      track_label: merged.track?.label,
+      board: merged.board,
+      day_number: merged.day_number,
+      hour_number: hour,
+      is_custom: merged.is_custom,
+      slot,
+    });
+  } catch (err) {
+    res.status(500).json({ status: 'error', error: err.message });
+  }
+});
+
 module.exports = router;

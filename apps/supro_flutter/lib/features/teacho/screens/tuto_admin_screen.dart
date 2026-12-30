@@ -15,21 +15,26 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
   String _activeTab = 'day_plan'; // 'day_plan' | 'submissions' | 'google_sheets'
 
   // ─── Tab 1: 365 Day Plans Studio State ───
-  String _selectedCourseId = 'school-std-10';
-  String _selectedCourseTitle = 'Class 10th (SSLC) Academic Deck';
+  String _selectedCourseId = 'class_10';
+  String _selectedCourseTitle = 'Class 10th (SSLC / CBSE)';
+  String _selectedBoard = 'ALL';
   String _selectedAmbitionId = 'jr-ias';
   int _dayNumber = 1;
+  String _adminPhone = '';
+  bool _hasAdminGeminiKey = false;
+  int? _generatingHour;
 
-  List<DayClassItem> _adminClasses = [];
-  DayYogaPlan? _adminYoga;
-  DayTestPlan? _adminDailyTest;
+  List<Map<String, dynamic>> _hourlySlots = [];
   bool _isCustomFromOci = false;
   bool _isLoadingDayPlan = false;
   bool _isSaving = false;
 
-  // Controllers for editing 10 classes
-  final List<TextEditingController> _classTitleControllers = [];
-  final List<TextEditingController> _classMicroControllers = [];
+  // Controllers for 8 hourly slots (Hours 1..8)
+  final List<TextEditingController> _hourTopicCtrls = [];
+  final List<TextEditingController> _hourNoteCtrls = [];
+  final List<TextEditingController> _hourYtCtrls = [];
+  final List<TextEditingController> _hourContentCtrls = [];
+  final List<TextEditingController> _hourAiCtrls = [];
   late TextEditingController _yogaNameController;
   late TextEditingController _yogaBreathingController;
 
@@ -47,16 +52,40 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
   bool _isSyncingSheet = false;
 
   final List<Map<String, String>> _coursesList = [
-    {'id': 'school-lkg', 'name': 'LKG'},
-    {'id': 'school-ukg', 'name': 'UKG'},
-    {'id': 'school-std-1', 'name': 'Class 1'},
-    {'id': 'school-std-5', 'name': 'Class 5'},
-    {'id': 'school-std-9', 'name': 'Class 9'},
-    {'id': 'school-std-10', 'name': 'Class 10'},
-    {'id': 'school-std-11', 'name': 'Class 11'},
-    {'id': 'school-std-12', 'name': 'Class 12'},
-    {'id': 'exam-neet', 'name': 'NEET'},
-    {'id': 'exam-tnpsc', 'name': 'TNPSC'},
+    {'id': 'lkg', 'name': 'LKG'},
+    {'id': 'ukg', 'name': 'UKG'},
+    {'id': 'class_1', 'name': 'Std 1'},
+    {'id': 'class_2', 'name': 'Std 2'},
+    {'id': 'class_3', 'name': 'Std 3'},
+    {'id': 'class_4', 'name': 'Std 4'},
+    {'id': 'class_5', 'name': 'Std 5'},
+    {'id': 'class_6', 'name': 'Std 6'},
+    {'id': 'class_7', 'name': 'Std 7'},
+    {'id': 'class_8', 'name': 'Std 8'},
+    {'id': 'class_9', 'name': 'Std 9'},
+    {'id': 'class_10', 'name': 'Class 10'},
+    {'id': 'class_11', 'name': 'Class 11'},
+    {'id': 'class_12', 'name': 'Class 12'},
+    {'id': 'international', 'name': 'ICSE/IB'},
+    {'id': 'college_ug', 'name': 'College UG'},
+    {'id': 'college_engg', 'name': 'College Engg'},
+    {'id': 'neet', 'name': 'NEET UG'},
+    {'id': 'jee', 'name': 'JEE'},
+    {'id': 'nda', 'name': 'NDA'},
+    {'id': 'gate', 'name': 'GATE'},
+    {'id': 'cuet', 'name': 'CUET'},
+    {'id': 'clat', 'name': 'CLAT'},
+    {'id': 'tnpsc_4', 'name': 'TNPSC G4'},
+    {'id': 'tnpsc_2', 'name': 'TNPSC G2'},
+    {'id': 'tnpsc_1', 'name': 'TNPSC G1'},
+    {'id': 'tnusrb', 'name': 'TNUSRB Police'},
+    {'id': 'trb_tet', 'name': 'TRB/TET'},
+    {'id': 'upsc', 'name': 'UPSC CSE'},
+    {'id': 'ifs', 'name': 'UPSC IFS'},
+    {'id': 'banking', 'name': 'Banking'},
+    {'id': 'ssc', 'name': 'SSC/RRB'},
+    {'id': 'mba', 'name': 'MBA CAT'},
+    {'id': 'sports_academy', 'name': 'Sports'},
   ];
 
   @override
@@ -64,17 +93,27 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
     super.initState();
     _yogaNameController = TextEditingController();
     _yogaBreathingController = TextEditingController();
-    _loadDayPlan();
+    _initAdminAndLoad();
+  }
+
+  Future<void> _initAdminAndLoad() async {
+    final prefs = await SharedPreferences.getInstance();
+    _adminPhone = prefs.getString('user-phone') ?? prefs.getString('user_phone') ?? '';
+    await _loadDayPlan();
+  }
+
+  void _disposeHourControllers() {
+    for (final list in [_hourTopicCtrls, _hourNoteCtrls, _hourYtCtrls, _hourContentCtrls, _hourAiCtrls]) {
+      for (final c in list) {
+        c.dispose();
+      }
+      list.clear();
+    }
   }
 
   @override
   void dispose() {
-    for (final c in _classTitleControllers) {
-      c.dispose();
-    }
-    for (final c in _classMicroControllers) {
-      c.dispose();
-    }
+    _disposeHourControllers();
     _yogaNameController.dispose();
     _yogaBreathingController.dispose();
     _sheetUrlController.dispose();
@@ -83,122 +122,152 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
   }
 
   void _syncControllers() {
-    // Re-initialize controllers
-    for (final c in _classTitleControllers) {
-      c.dispose();
-    }
-    for (final c in _classMicroControllers) {
-      c.dispose();
-    }
-    _classTitleControllers.clear();
-    _classMicroControllers.clear();
-
-    for (final cls in _adminClasses) {
-      _classTitleControllers.add(TextEditingController(text: cls.title));
-      _classMicroControllers.add(TextEditingController(text: cls.microTopic ?? ''));
-    }
-
-    if (_adminYoga != null) {
-      _yogaNameController.text = _adminYoga!.name;
-      _yogaBreathingController.text = _adminYoga!.breathing;
+    _disposeHourControllers();
+    for (final slot in _hourlySlots) {
+      _hourTopicCtrls.add(TextEditingController(text: (slot['topic_title'] ?? '').toString()));
+      _hourNoteCtrls.add(TextEditingController(text: (slot['micro_note'] ?? '').toString()));
+      _hourYtCtrls.add(TextEditingController(text: (slot['youtube_url'] ?? '').toString()));
+      _hourContentCtrls.add(TextEditingController(text: (slot['content_url'] ?? '').toString()));
+      _hourAiCtrls.add(TextEditingController(text: (slot['ai_content_markdown'] ?? '').toString()));
     }
   }
 
   Future<void> _loadDayPlan() async {
     setState(() => _isLoadingDayPlan = true);
     try {
-      final remote = await TutoOciService.getAdminDayPlan(
-        courseId: _selectedCourseId,
-        ambitionId: _selectedAmbitionId,
+      final remote = await TutoOciService.getAdminHourlyPlan(
+        track: _selectedCourseId,
+        board: _selectedBoard,
         dayNumber: _dayNumber,
+        phone: _adminPhone,
       );
 
-      if (remote != null && remote['success'] == true && remote['plan'] is Map) {
-        final plan = remote['plan'] as Map<String, dynamic>;
-        final rawClasses = plan['classes'] as List? ?? [];
-        setState(() {
-          _adminClasses = rawClasses.map((c) => DayClassItem.fromMap(c as Map<String, dynamic>)).toList();
-          if (plan['yoga'] is Map) {
-            _adminYoga = DayYogaPlan.fromMap(plan['yoga'] as Map<String, dynamic>);
-          }
-          if (plan['dailyTest'] is Map) {
-            _adminDailyTest = DayTestPlan.fromMap(plan['dailyTest'] as Map<String, dynamic>);
-          }
-          _isCustomFromOci = remote['isCustomAdminPlan'] == true;
-        });
-        _syncControllers();
-        return;
+      if (remote != null && remote['success'] == true && remote['hourly_slots'] is List) {
+        final rawSlots = (remote['hourly_slots'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        if (mounted) {
+          setState(() {
+            _hourlySlots = rawSlots;
+            _isCustomFromOci = remote['is_custom'] == true;
+            _hasAdminGeminiKey = remote['has_admin_gemini_key'] == true;
+            _isLoadingDayPlan = false;
+          });
+          _syncControllers();
+          return;
+        }
       }
     } catch (_) {}
 
-    // Fallback: Deterministic baseline
+    // Fallback: Deterministic 8 hours baseline
     final baseline = generateUniqueTenClassesForDay(_selectedCourseId, _selectedAmbitionId, _dayNumber);
-    setState(() {
-      _adminClasses = baseline.classes;
-      _adminYoga = baseline.yoga;
-      _adminDailyTest = baseline.dailyTest;
-      _isCustomFromOci = false;
+    final slots = List.generate(8, (i) {
+      final c = baseline.classes[i % baseline.classes.length];
+      return <String, dynamic>{
+        'hour_number': i + 1,
+        'time_window': 'Hour ${i + 1}',
+        'subject': c.subject,
+        'mode': c.type,
+        'topic_title': c.title,
+        'micro_note': c.microTopic ?? '',
+        'youtube_url': c.videoUrl ?? '',
+        'content_url': '',
+        'ai_content_markdown': '',
+      };
     });
-    _syncControllers();
-    if (mounted) setState(() => _isLoadingDayPlan = false);
+    if (mounted) {
+      setState(() {
+        _hourlySlots = slots;
+        _isCustomFromOci = false;
+        _isLoadingDayPlan = false;
+      });
+      _syncControllers();
+    }
+  }
+
+  List<Map<String, dynamic>> _collectEditedSlots() {
+    final out = <Map<String, dynamic>>[];
+    for (int i = 0; i < _hourlySlots.length; i++) {
+      final orig = _hourlySlots[i];
+      out.add({
+        ...orig,
+        'hour_number': i + 1,
+        'topic_title': _hourTopicCtrls.length > i ? _hourTopicCtrls[i].text.trim() : (orig['topic_title'] ?? ''),
+        'micro_note': _hourNoteCtrls.length > i ? _hourNoteCtrls[i].text.trim() : (orig['micro_note'] ?? ''),
+        'youtube_url': _hourYtCtrls.length > i ? _hourYtCtrls[i].text.trim() : (orig['youtube_url'] ?? ''),
+        'content_url': _hourContentCtrls.length > i ? _hourContentCtrls[i].text.trim() : (orig['content_url'] ?? ''),
+        'ai_content_markdown': _hourAiCtrls.length > i ? _hourAiCtrls[i].text.trim() : (orig['ai_content_markdown'] ?? ''),
+      });
+    }
+    return out;
+  }
+
+  Future<void> _handleAiGenerateHour(int idx) async {
+    if (_hourlySlots.length <= idx) return;
+    setState(() => _generatingHour = idx + 1);
+    try {
+      final cur = _collectEditedSlots()[idx];
+      final res = await TutoOciService.generateAdminHourAiContent(
+        track: _selectedCourseId,
+        board: _selectedBoard,
+        dayNumber: _dayNumber,
+        hourNumber: idx + 1,
+        subject: (cur['subject'] ?? '').toString(),
+        mode: (cur['mode'] ?? '').toString(),
+        topicTitle: (cur['topic_title'] ?? '').toString(),
+        microNote: (cur['micro_note'] ?? '').toString(),
+        youtubeUrl: (cur['youtube_url'] ?? '').toString(),
+        contentUrl: (cur['content_url'] ?? '').toString(),
+        phone: _adminPhone,
+      );
+      if (res['success'] == true && res['hour'] is Map) {
+        final gh = Map<String, dynamic>.from(res['hour'] as Map);
+        if (_hourTopicCtrls.length > idx && (gh['topic_title'] ?? '').toString().isNotEmpty) {
+          _hourTopicCtrls[idx].text = gh['topic_title'].toString();
+        }
+        if (_hourNoteCtrls.length > idx && (gh['micro_note'] ?? '').toString().isNotEmpty) {
+          _hourNoteCtrls[idx].text = gh['micro_note'].toString();
+        }
+        final md = (res['ai_content_markdown'] ?? gh['ai_content_markdown'] ?? '').toString();
+        if (_hourAiCtrls.length > idx && md.isNotEmpty) {
+          _hourAiCtrls[idx].text = md;
+        }
+        if (mounted) {
+          setState(() => _hasAdminGeminiKey = true);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(backgroundColor: const Color(0xFF00D084), content: Text('✨ Hour ${idx + 1} AI content ready! Tap Save & Publish.', style: const TextStyle(color: Color(0xFF070C18), fontWeight: FontWeight.w800))),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('AI Error: ${res['error'] ?? 'Failed'}')));
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _generatingHour = null);
+    }
   }
 
   Future<void> _handleSaveToOci() async {
     setState(() => _isSaving = true);
     try {
-      // Gather updated classes from controllers
-      final updatedClasses = <Map<String, dynamic>>[];
-      for (int i = 0; i < _adminClasses.length; i++) {
-        final orig = _adminClasses[i];
-        final title = _classTitleControllers.length > i ? _classTitleControllers[i].text.trim() : orig.title;
-        final micro = _classMicroControllers.length > i ? _classMicroControllers[i].text.trim() : orig.microTopic;
-        updatedClasses.add(
-          DayClassItem(
-            id: orig.id,
-            type: orig.type,
-            title: title,
-            subject: orig.subject,
-            duration: orig.duration,
-            xp: orig.xp,
-            icon: orig.icon,
-            microTopic: micro,
-            tamilTitle: orig.tamilTitle,
-            videoUrl: orig.videoUrl,
-          ).toMap(),
-        );
-      }
-
-      final updatedYoga = _adminYoga != null
-          ? DayYogaPlan(
-              name: _yogaNameController.text.trim(),
-              tamil: _adminYoga!.tamil,
-              sanskrit: _adminYoga!.sanskrit,
-              duration: _adminYoga!.duration,
-              benefits: _adminYoga!.benefits,
-              steps: _adminYoga!.steps,
-              breathing: _yogaBreathingController.text.trim(),
-              brainBooster: _adminYoga!.brainBooster,
-            ).toMap()
-          : null;
-
-      final res = await TutoOciService.saveAdminDayPlan(
-        courseId: _selectedCourseId,
-        courseTitle: _selectedCourseTitle,
+      final updatedSlots = _collectEditedSlots();
+      final res = await TutoOciService.saveAdminHourlyPlan(
+        track: _selectedCourseId,
+        board: _selectedBoard,
         dayNumber: _dayNumber,
-        classes: updatedClasses,
-        yoga: updatedYoga,
-        dailyTest: _adminDailyTest?.toMap(),
-        topicTitle: updatedClasses.isNotEmpty ? updatedClasses.first['title'] : 'Day $_dayNumber Curriculum Plan',
-        chapterTitle: 'Term Progression',
+        hourlySlots: updatedSlots,
+        updatedBy: _adminPhone.isNotEmpty ? _adminPhone : 'admin_flutter',
       );
 
       if (res['success'] == true) {
-        setState(() => _isCustomFromOci = true);
+        setState(() {
+          _hourlySlots = updatedSlots;
+          _isCustomFromOci = true;
+        });
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               backgroundColor: const Color(0xFF00D084),
-              content: Text('Published Day $_dayNumber to OCI Cloud! Stored in PostgreSQL supro_db 🚀', style: const TextStyle(color: Color(0xFF070C18), fontWeight: FontWeight.w800)),
+              content: Text('Published Day $_dayNumber hourly plan ($_selectedCourseTitle) to OCI! All learners synced.', style: const TextStyle(color: Color(0xFF070C18), fontWeight: FontWeight.w800)),
             ),
           );
         }
@@ -425,12 +494,42 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
                     }).toList(),
                   ),
                 ),
+                const SizedBox(height: 8),
+                const Text('BOARD SCOPE:', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF94A3B8))),
+                const SizedBox(height: 5),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: ['ALL', 'TNSB', 'CBSE', 'INTL'].map((b) {
+                      final isB = _selectedBoard == b;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: InkWell(
+                          onTap: () {
+                            setState(() => _selectedBoard = b);
+                            _loadDayPlan();
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: isB ? const Color(0xFF38BDF8) : Colors.white.withOpacity(0.06),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              b == 'ALL' ? 'ALL BOARDS' : b,
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: isB ? const Color(0xFF070C18) : const Color(0xFFCBD5E1)),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
               ],
             ),
           ),
           const SizedBox(height: 10),
-
-          // Career Track Selector Chips
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: const Color(0xFF0E172A), borderRadius: BorderRadius.circular(16)),
@@ -583,7 +682,11 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Text('$_selectedCourseTitle • Day $_dayNumber', style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
+                      Text('$_selectedCourseTitle • $_selectedBoard • Day $_dayNumber', style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
+                      Text(
+                        _hasAdminGeminiKey ? '🔑 Admin Gemini API Key Mapped' : '🔑 Gemini via Server/Admin Profile',
+                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: _hasAdminGeminiKey ? const Color(0xFF00D084) : const Color(0xFFFBBF24)),
+                      ),
                     ],
                   ),
                 ),
@@ -600,18 +703,22 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
           ),
           const SizedBox(height: 12),
 
-          // 10 Editable Classes
+          // 8 Editable Hourly Slots (YouTube, Content Link, Gemini AI Notes)
           if (_isLoadingDayPlan)
             const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: Color(0xFF00D084))))
           else ...[
-            const Text('📚 10 CLASSES SCHEDULE FOR DAY:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFCBD5E1))),
+            const Text('⏰ COMPLETE 8-HOUR PLAN (YOUTUBE + CONTENT + GEMINI AI):', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFCBD5E1))),
             const SizedBox(height: 8),
 
-            ..._adminClasses.asMap().entries.map((entry) {
+            ..._hourlySlots.asMap().entries.map((entry) {
               final idx = entry.key;
-              final cls = entry.value;
-              final titleCtrl = _classTitleControllers.length > idx ? _classTitleControllers[idx] : null;
-              final microCtrl = _classMicroControllers.length > idx ? _classMicroControllers[idx] : null;
+              final slot = entry.value;
+              final isGen = _generatingHour == (idx + 1);
+              final topicCtrl = _hourTopicCtrls.length > idx ? _hourTopicCtrls[idx] : null;
+              final noteCtrl = _hourNoteCtrls.length > idx ? _hourNoteCtrls[idx] : null;
+              final ytCtrl = _hourYtCtrls.length > idx ? _hourYtCtrls[idx] : null;
+              final cCtrl = _hourContentCtrls.length > idx ? _hourContentCtrls[idx] : null;
+              final aiCtrl = _hourAiCtrls.length > idx ? _hourAiCtrls[idx] : null;
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
@@ -626,21 +733,34 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
                   children: [
                     Row(
                       children: [
-                        Text('CLASS ${cls.id}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFFFBBF24))),
-                        const SizedBox(width: 8),
-                        Text(cls.subject.toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF94A3B8))),
-                        const SizedBox(width: 8),
-                        Text('⏱ ${cls.duration}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
-                        const Spacer(),
-                        Text('+${cls.xp} XP', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF00D084))),
+                        Text('HOUR ${idx + 1} (${slot['time_window'] ?? ''})', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFFFBBF24))),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            (slot['subject'] ?? '').toString().toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8)),
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: isGen ? null : () => _handleAiGenerateHour(idx),
+                          icon: const Icon(LucideIcons.sparkles, size: 12, color: Colors.white),
+                          label: Text(isGen ? 'AI...' : 'AI Create', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.white)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF4F46E5),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            minimumSize: Size.zero,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 6),
-                    const Text('Class Title:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF94A3B8))),
+                    const Text('Hour Topic:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF94A3B8))),
                     const SizedBox(height: 2),
-                    if (titleCtrl != null)
+                    if (topicCtrl != null)
                       TextField(
-                        controller: titleCtrl,
+                        controller: topicCtrl,
                         style: const TextStyle(color: Colors.white, fontSize: 12),
                         decoration: InputDecoration(
                           filled: true,
@@ -650,11 +770,11 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
                         ),
                       ),
                     const SizedBox(height: 6),
-                    const Text('Micro-Topic Breakdown:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF94A3B8))),
+                    const Text('Summary / Objective:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF94A3B8))),
                     const SizedBox(height: 2),
-                    if (microCtrl != null)
+                    if (noteCtrl != null)
                       TextField(
-                        controller: microCtrl,
+                        controller: noteCtrl,
                         maxLines: 2,
                         style: const TextStyle(color: Colors.white, fontSize: 12),
                         decoration: InputDecoration(
@@ -664,10 +784,59 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                         ),
                       ),
+                    const SizedBox(height: 6),
+                    const Text('YouTube Video URL:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFFFDA4AF))),
+                    const SizedBox(height: 2),
+                    if (ytCtrl != null)
+                      TextField(
+                        controller: ytCtrl,
+                        style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                        decoration: InputDecoration(
+                          hintText: 'https://www.youtube.com/watch?v=...',
+                          hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                          filled: true,
+                          fillColor: const Color(0xFF1E293B),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    const Text('Content / PDF / Notes URL:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF7DD3FC))),
+                    const SizedBox(height: 2),
+                    if (cCtrl != null)
+                      TextField(
+                        controller: cCtrl,
+                        style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                        decoration: InputDecoration(
+                          hintText: 'https://...',
+                          hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                          filled: true,
+                          fillColor: const Color(0xFF1E293B),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    const Text('AI Study Notes (EN + தமிழ்):', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF6EE7B7))),
+                    const SizedBox(height: 2),
+                    if (aiCtrl != null)
+                      TextField(
+                        controller: aiCtrl,
+                        maxLines: 3,
+                        style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                        decoration: InputDecoration(
+                          hintText: 'Tap AI Create above to generate with Gemini...',
+                          hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                          filled: true,
+                          fillColor: const Color(0xFF1E293B),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
                   ],
                 ),
               );
-            }).toList(),
+            }),
 
             // Big Save Button
             const SizedBox(height: 8),
@@ -676,7 +845,7 @@ class _TutOAdminScreenState extends State<TutOAdminScreen> {
               child: ElevatedButton.icon(
                 onPressed: _isSaving ? null : _handleSaveToOci,
                 icon: const Icon(LucideIcons.save, size: 16, color: Color(0xFF0B1120)),
-                label: Text('Save & Publish Day $_dayNumber Plan to OCI Cloud 🚀', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF0B1120))),
+                label: Text('Save & Publish Day $_dayNumber Hourly Plan 🚀', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF0B1120))),
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00D084), padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
               ),
             ),
