@@ -95,7 +95,7 @@ export async function POST(req: Request) {
                   to: profile.push_token,
                   sound: 'default',
                   title: 'New Ride Request! 🚕',
-                  body: `Pickup: ${pickup_address}\nTap to open SuprO and accept.`,
+                  body: `Pickup: ${pickup_address}\nTap to open AISOLOGY and accept.`,
                   data: { rideId: ride.id, type: 'new_ride' },
                 }),
               });

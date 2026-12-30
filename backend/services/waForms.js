@@ -38,7 +38,7 @@ const WHATSAPP_MENU_BLUEPRINT = {
   ],
   root_sections: [
     {
-      title: '4 SuprO Family Hubs',
+      title: '4 AISOLOGY Family Hubs',
       rows: [
         { id: 'hub_family', title: '🏠 Family & Civic Hub', description: 'Members, TNeGA, Collector/MLA, Vault & RideO' },
         { id: 'hub_student', title: '🎓 Student Arena (30k+)', description: 'Photo Tutor, Quiz, Scholarships & TestO' },
@@ -74,7 +74,7 @@ const WHATSAPP_MENU_BLUEPRINT = {
       { id: 'act_tnega_list', title: '📜 10 TNeGA Fee Shields', description: 'Patta ₹0/₹60, Ration, Income, Community, EC' },
       { id: 'form_vault', title: '🔐 Vault Locker Form', description: 'Save Patta Survey, Ration Card & Udyam ID' },
       { id: 'act_sos_help', title: '🚨 Emergency SOS & Ride', description: 'Police 100, Ambulance 108, EB 1912 & RideO Auto' },
-      { id: 'act_open_hubs', title: '🏠 Switch 4 Hubs', description: 'Back to SuprO 4-Hub Master Menu' },
+      { id: 'act_open_hubs', title: '🏠 Switch 4 Hubs', description: 'Back to AISOLOGY 4-Hub Master Menu' },
     ],
     student: [
       { id: 'act_exam_setup', title: '🎯 Class KG-12 & Exam', description: 'Pick LKG–12th, CBSE/TNSB, NEET, JEE, NDA, TNPSC, UPSC' },
@@ -86,7 +86,7 @@ const WHATSAPP_MENU_BLUEPRINT = {
       { id: 'act_stu_tutor', title: '📸 Photo Math Solver', description: 'Send photo/PDF sum for step-by-step tutor' },
       { id: 'act_stu_testo', title: '🌐 TestO 30k+ Exams', description: 'Open full TestO & Tuto online exam web portal' },
       { id: 'form_member', title: '➕ Add Student Profile', description: 'Link student Class/Board to Family ID' },
-      { id: 'act_open_hubs', title: '🏠 Switch 4 Hubs', description: 'Back to SuprO 4-Hub Master Menu' },
+      { id: 'act_open_hubs', title: '🏠 Switch 4 Hubs', description: 'Back to AISOLOGY 4-Hub Master Menu' },
     ],
     agriculture: [
       { id: 'act_agri_doc', title: '🌱 Photo Leaf Doctor', description: 'Send leaf/crop photo for TNAU spray cure' },
@@ -96,10 +96,10 @@ const WHATSAPP_MENU_BLUEPRINT = {
       { id: 'form_petition', title: '🌾 Crop Loss Petition', description: 'SDRF / PMFBY Collector relief petition' },
       { id: 'form_sell', title: '🛒 Sell Crop (0% Fee)', description: '2-step list harvest directly in DealO DB' },
       { id: 'act_pulse_checkin', title: '🔄 12h Farm Pulse', description: 'Keep 24h Agri advisory session active in 1 tap' },
-      { id: 'act_open_hubs', title: '🏠 Switch 4 Hubs', description: 'Back to SuprO 4-Hub Master Menu' },
+      { id: 'act_open_hubs', title: '🏠 Switch 4 Hubs', description: 'Back to AISOLOGY 4-Hub Master Menu' },
     ],
     entrepreneur: [
-      { id: 'act_biz_register', title: '🏢 Register My Business', description: 'Publish your Shop/Service to ALL SuprO Families' },
+      { id: 'act_biz_register', title: '🏢 Register My Business', description: 'Publish your Shop/Service to ALL AISOLOGY Families' },
       { id: 'act_browse_shops', title: '🏪 Local Family Shops', description: 'Browse & order from registered partner shops' },
       { id: 'act_360_digest', title: '📒 Shop Khata & Udhaar', description: 'View sales, expenses, profit & customer Udhaar' },
       { id: 'form_expense', title: '💰 + Biz Sale / Udhaar', description: '2-step record shop sale, stock spend or Udhaar' },
@@ -108,7 +108,7 @@ const WHATSAPP_MENU_BLUEPRINT = {
       { id: 'act_ent_deals', title: '🛍️ Local Pincode Deals', description: 'Browse & contact sellers in your pincode' },
       { id: 'act_ent_schemes', title: '🚀 Udyam ₹0 & MSME Loans', description: 'Udyam ₹0 Shield, UYEGP 25%, PMEGP 35%, MUDRA' },
       { id: 'act_ent_groupo', title: '👥 Women SHG GroupO', description: 'Local Mahalir Thittam SHG savings groups' },
-      { id: 'act_open_hubs', title: '🏠 Switch 4 Hubs', description: 'Back to SuprO 4-Hub Master Menu' },
+      { id: 'act_open_hubs', title: '🏠 Switch 4 Hubs', description: 'Back to AISOLOGY 4-Hub Master Menu' },
     ],
   },
   conversational_forms: [
@@ -255,7 +255,7 @@ async function handleWhatsAppFormFlow({ actionId, rawText, clean10, from_number,
       district: hubData?.geo?.district || '',
       tier_id: isRti ? 'collector' : tierChoice,
       subject: isRti ? `RTI Act 2005 Sec 6(1): ${rawText.slice(0, 90)}` : rawText.slice(0, 120),
-      details: `${rawText} (Filed via SuprO WhatsApp Form)`,
+      details: `${rawText} (Filed via AISOLOGY WhatsApp Form)`,
       petition_type: isRti ? 'rti' : 'general',
     });
     await setWaSession(clean10, 'ready', 'family', {});
@@ -517,7 +517,7 @@ async function handleWhatsAppFormFlow({ actionId, rawText, clean10, from_number,
       action: 'form_reminder_saved',
       reply:
         `✅ *Automated Reminder Active!*\n📌 *${out.reminder.title}*\n` +
-        `🤖 SuprO Auto-Bot will alert you on WhatsApp automatically when due.`,
+        `🤖 AISOLOGY Auto-Bot will alert you on WhatsApp automatically when due.`,
       buttons: [
         { id: 'act_360_digest', title: '🌅 360° Brief' },
         { id: 'act_open_hubs', title: '🏠 Master Menu' },

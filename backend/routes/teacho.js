@@ -1155,7 +1155,7 @@ Provide an educational, encouraging response in JSON format:
 router.post('/submissions/submit', async (req, res) => {
   try {
     const {
-      studentName = 'SuprO Scholar', studentPhone, academicClass = 'class_5', ambitionId = 'jr-ias',
+      studentName = 'AISOLOGY Scholar', studentPhone, academicClass = 'class_5', ambitionId = 'jr-ias',
       courseId = 'school-std-5', dayNumber = 1, classesCompleted = 0, totalClasses = 10,
       yogaCompleted = false, testScore = 0, xpEarned = 0, studentNotes = '', homeworkUrl = ''
     } = req.body;

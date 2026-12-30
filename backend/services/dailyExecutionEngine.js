@@ -214,7 +214,7 @@ async function markDailyExecutionReplied(rawPhone, actionTag = 'reply') {
 async function sendSafeWakeupTemplate(targetWa, userRow = {}) {
   const customTpl = process.env.META_DAILY_WAKEUP_TEMPLATE || '';
   const pin = userRow.pincode && /^\d{6}$/.test(userRow.pincode) ? userRow.pincode : '606703';
-  const topic = `${userRow.active_hub === 'student' ? 'Student TestO & Lesson' : userRow.active_hub === 'entrepreneur' ? 'Shop Khata & Orders' : userRow.active_hub === 'agriculture' ? 'Mandi & Farm Advisory' : 'Family Daily SuprO Update'}`;
+  const topic = `${userRow.active_hub === 'student' ? 'Student TestO & Lesson' : userRow.active_hub === 'entrepreneur' ? 'Shop Khata & Orders' : userRow.active_hub === 'agriculture' ? 'Mandi & Farm Advisory' : 'Family Daily AISOLOGY Update'}`;
 
   if (customTpl) {
     const lang = process.env.META_DAILY_WAKEUP_TEMPLATE_LANG || 'en';
@@ -440,7 +440,7 @@ async function dispatchAdminDailyDigests({
     const u = uStats.rows[0] || {};
     const e = eStats.rows[0] || {};
     const msg =
-      `🛡️ *SuprO Daily User-Base Digest (${String(istHour).padStart(2, '0')}:00 IST)*\n` +
+      `🛡️ *AISOLOGY Daily User-Base Digest (${String(istHour).padStart(2, '0')}:00 IST)*\n` +
       `👤 *${st.display_name || st.phone}* • Scope: *${st.scope_pin}*\n\n` +
       `👥 *User Base:* *${u.total_users || 0}* registered • *${u.active_24h || 0}* in 24h WA window • ${u.paused_users || 0} paused\n` +
       `⚡ *Today's Executions:* *${e.sent_ok || 0}* sent • *${e.replied_cnt || 0}* replied • *${e.dormant_cnt || 0}* outside 24h\n\n` +
@@ -659,7 +659,7 @@ async function executeDailyBatchForUserBase({
           toWa: item.user.raw_wa,
           category: String(item.user.active_hub || 'FAMILY').toUpperCase(),
           title: item.bp?.title || `Scheduled ${targetHour}:00 Check-In`,
-          body: item.bp?.prompt_hint || 'SuprO daily session checkpoint queued while paused. Reply WAKEUP to deliver in exact order.',
+          body: item.bp?.prompt_hint || 'AISOLOGY daily session checkpoint queued while paused. Reply WAKEUP to deliver in exact order.',
           forceQueue: true,
         }).catch(() => {});
         await upsertExecutionLog({
@@ -959,7 +959,7 @@ async function getDailyExecutionReport({ actorPhone, pincode = '', dateIst = '' 
 }
 
 function formatUserDailyPlanWhatsApp(plan) {
-  if (!plan) return 'Send *MENU* to activate your SuprO Daily Plan!';
+  if (!plan) return 'Send *MENU* to activate your AISOLOGY Daily Plan!';
   const loc = plan.pincode ? `${plan.village || plan.district || 'TN'} (${plan.pincode})` : '📍 Location Not Pinned';
   const winTxt = plan.window_24h?.is_active_24h
     ? `🟢 *24h Active* (${(plan.window_24h.seconds_remaining / 3600).toFixed(1)}h left)`
@@ -975,7 +975,7 @@ function formatUserDailyPlanWhatsApp(plan) {
     .join('\n');
 
   return (
-    `📅 *SuprO Daily Execution Plan (${plan.event_date_ist})*\n` +
+    `📅 *AISOLOGY Daily Execution Plan (${plan.event_date_ist})*\n` +
     `👤 *${plan.full_name}* • ${loc}\n` +
     `⚙️ Mode: *${plan.mode_meta?.label || plan.mode}* • ${winTxt}\n\n` +
     `*Today's Schedule (${plan.enabled_slots_count}/${plan.total_slots_count} Active):*\n` +
@@ -994,7 +994,7 @@ function formatAdminDailyExecReportWhatsApp(report) {
     .join('\n');
 
   return (
-    `⚡ *SuprO User-Base Daily Execution Monitor*\n` +
+    `⚡ *AISOLOGY User-Base Daily Execution Monitor*\n` +
     `📅 *${report.exec_date_ist}* • 🕒 ${report.current_ist_time} • Scope: *${report.selected_pincode}*\n\n` +
     `👥 *User Base Coverage:*\n` +
     `• Registered WA Users: *${c.total_registered_wa || 0}*\n` +

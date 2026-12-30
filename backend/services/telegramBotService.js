@@ -172,7 +172,7 @@ async function sendTelegramQuizPoll(chatId, q) {
   if (optionKeys.length < 2) return { ok: false, error: 'insufficient_options' };
   const options = optionKeys.map((k) => String(optsMap[k]).slice(0, 100));
   const correctIdx = Math.max(0, optionKeys.indexOf(String(q.correct_option || 'A').toUpperCase()));
-  const questionText = String(q.question_text_ta || q.question_text || 'SuprO Daily Quiz').slice(0, 295);
+  const questionText = String(q.question_text_ta || q.question_text || 'AISOLOGY Daily Quiz').slice(0, 295);
 
   return callTelegramApi('sendPoll', {
     chat_id: String(chatId),
@@ -839,9 +839,9 @@ async function handleTelegramUpdate(update) {
     await sendTelegramMessage(
       chatId,
       `✅ *Phone Linked Successfully (+91 ${linked.phone})!*\n\n` +
-        `🆓 All your SuprO Student 300×8 reminders, quiz alerts & family updates arrive here on Telegram at *₹0 fee*.` +
+        `🆓 All your AISOLOGY Student 365×8 reminders, quiz alerts & family updates arrive here on Telegram at *₹0 fee*.` +
         otpNote +
-        `\n\n👇 Open the full interactive SuprO Web App right inside Telegram:`,
+        `\n\n👇 Open the full interactive AISOLOGY Web App right inside Telegram:`,
       {
         reply_markup: {
           remove_keyboard: true,
@@ -871,10 +871,10 @@ async function handleTelegramUpdate(update) {
       if (activated?.otp) {
         await sendTelegramMessage(
           chatId,
-          `🔐 *SuprO First-Time Login OTP*\n\n` +
+          `🔐 *AISOLOGY First-Time Login OTP*\n\n` +
             `📱 Mobile: *+91 ${activated.phone}*\n` +
             `🔢 *6-Digit OTP:* *${activated.otp}*\n\n` +
-            `✅ _Your SuprO Web / Mobile App login screen will unlock automatically, OR enter *${activated.otp}* on screen._\n` +
+            `✅ _Your AISOLOGY Web / Mobile App login screen will unlock automatically, OR enter *${activated.otp}* on screen._\n` +
             `🔑 Next step: Set your *4-Digit PIN* so you can open both Web & Android App directly next time!`,
           { reply_markup: buildStudentMiniAppKeyboard(webAppUrl) }
         );
@@ -1013,7 +1013,7 @@ async function handleTelegramUpdate(update) {
     const lesson = await getDailyTutoLesson(existing?.phone || '6381029380').catch(() => null);
     await sendTelegramMessage(
       chatId,
-      lesson?.reply || `📚 Tap below to open today's *300×8 TutO Lesson* inside the SuprO Mini App:`,
+      lesson?.reply || `📚 Tap below to open today's *365×8 TutO Lesson* inside the AISOLOGY Mini App:`,
       { reply_markup: buildStudentMiniAppKeyboard(webAppUrl) }
     );
     return { action: 'tg_lesson' };
@@ -1034,7 +1034,7 @@ async function handleTelegramUpdate(update) {
   if (lower === '/app' || lower === '/web' || lower === '/menu' || lower === '/help') {
     await sendTelegramMessage(
       chatId,
-      `🌐 *SuprO Mini App & Study Tools*\nTap any button below to launch instantly inside Telegram (₹0 messaging cost):`,
+      `🌐 *AISOLOGY Mini App & Study Tools*\nTap any button below to launch instantly inside Telegram (₹0 messaging cost):`,
       { reply_markup: buildStudentMiniAppKeyboard(webAppUrl) }
     );
     return { action: 'tg_menu' };
@@ -1398,7 +1398,7 @@ async function tryDeliverFreeTelegramAlert(rawPhone, title, body) {
   const chatId = profRes.rows[0]?.telegram_chat_id;
   if (!chatId) return { sent: false, reason: 'telegram_not_linked' };
 
-  const msgText = `🔔 *${title || 'SuprO Update'}*\n\n${body || ''}`;
+  const msgText = `🔔 *${title || 'AISOLOGY Update'}*\n\n${body || ''}`;
   const out = await sendTelegramMessage(chatId, msgText, {
     reply_markup: {
       inline_keyboard: [[{ text: '🚀 Open AISOLOGY Fullscreen App', web_app: { url: `${webAppUrl}/?tg_mini=1` } }]],

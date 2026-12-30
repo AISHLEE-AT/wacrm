@@ -48,11 +48,11 @@ function createGuestAiQuota({
       const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
       res.setHeader('Retry-After', String(retryAfterSec));
       return res.status(429).json({
-        error: `Free guest AI preview limit reached (${max}/hr). Unlock your free SuprO OS via WhatsApp or 4-digit PIN for unlimited use.`,
+        error: `Free guest AI preview limit reached (${max}/hr). Unlock your free AISOLOGY OS via WhatsApp or 4-digit PIN for unlimited use.`,
         needs_unlock: true,
         guest_remaining: 0,
         retry_after_seconds: retryAfterSec,
-        wa_link: 'https://wa.me/916381029380?text=Hi%20SuprO%20Unlock',
+        wa_link: 'https://wa.me/916381029380?text=Hi%20AISOLOGY%20Unlock',
       });
     }
 

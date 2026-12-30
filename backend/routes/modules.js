@@ -145,7 +145,7 @@ async function ensureModuleTables() {
     const { rows: tvoCount } = await pool.query('SELECT COUNT(*)::int AS c FROM tvo_channels');
     if ((tvoCount[0]?.c || 0) === 0) {
       const seedChannels = [
-        ['tvo_aishlee_official', 'news', 'Aisology & SuprO Masterclasses', 'சுப்ரோ & ஐசாலஜி கல்வி நேரலை', 'Official Channel', 'Official SuprO TutO exam strategy, TNPSC PYQ breakdowns, and Tamil citizen technology guides.', 'https://www.youtube.com/@aishleetechnology/streams', true, 'Official Live', 'radio'],
+        ['tvo_aishlee_official', 'news', 'AISOLOGY Official Masterclasses', 'ஐசாலஜி கல்வி நேரலை', 'Official Channel', 'Official AISOLOGY TutO exam strategy, TNPSC PYQ breakdowns, and Tamil citizen technology guides.', 'https://www.youtube.com/@aishleetechnology/streams', true, 'Official Live', 'radio'],
         ['tvo_dd_podhigai', 'news', 'DD Tamil (Podhigai) News & Bulletins', 'டிடி தமிழ் செய்திகள் நேரலை', 'Public Broadcaster', 'Official Tamil Nadu weather, Mettur reservoir levels, and public welfare announcements.', 'https://www.youtube.com/@DoordarshanTamil/streams', true, 'Live TV', 'newspaper'],
         ['tvo_agri_uzhavan', 'agri', 'Uzhavan Natural Farming & Soil Health', 'இயற்கை வேளாண்மை & மண்வள பாதுகாப்பு', 'Farming Masterclass', 'Natural paddy cultivation, Panchagavya input prep, and PM-KISAN scheme guidance.', 'https://www.youtube.com/@aishleetechnology/videos', false, 'Featured', 'wheat'],
         ['tvo_agri_pib', 'agri', 'Agri Schemes, FPO & Dairy Broadcasts', 'மத்திய-மாநில விவசாய திட்டங்கள்', 'Govt Agri Briefs', 'Latest MSP procurement briefings, solar pump subsidies, and veterinary alerts.', 'https://www.youtube.com/@PIBIndia/videos', false, 'Verified', 'milk'],
@@ -180,7 +180,7 @@ router.get('/moneyo/summary', async (req, res) => {
     const variants = cleanPhone ? getPhoneVariants(cleanPhone) : [];
 
     let userUpi = '6381029380@hdfcbank';
-    let userName = 'SuprO Member';
+    let userName = 'AISOLOGY Member';
     let incomeTotal = 0;
     let expenseTotal = 0;
     const transactions = [];
@@ -367,9 +367,9 @@ router.post('/touro/bookings', async (req, res) => {
       [
         bookingRef,
         b.package_id || 'custom',
-        b.package_title || 'SuprO Yatra Package',
+        b.package_title || 'AISOLOGY Yatra Package',
         cleanPhone,
-        b.user_name || 'SuprO Customer',
+        b.user_name || 'AISOLOGY Customer',
         b.travel_date || '',
         Number(b.passengers || 1),
         b.amount_label || '',

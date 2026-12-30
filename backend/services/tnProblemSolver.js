@@ -201,7 +201,7 @@ const TN_REAL_WORLD_SCENARIOS = [
       whatsapp_cmd: 'QUIZ',
     },
     expected_output: {
-      summary_en: 'Instant 4-option MCQ from SuprO 30,145+ Question Bank with interactive A/B/C/D evaluation, bilingual explanation, streak score, and TestO portal link.',
+      summary_en: 'Instant 4-option MCQ from AISOLOGY 30,145+ Question Bank with interactive A/B/C/D evaluation, bilingual explanation, streak score, and TestO portal link.',
       summary_ta: '30,145+ வினா வங்கியிலிருந்து உடனடி A/B/C/D கேள்வி, தமிழ் விளக்கம் & TestO ஆன்லைன் தேர்வு இணைப்பு.',
       fee_lock: '₹0 Free 30,145+ QBank Mock Exams',
       docs_required: ['Student Class/Target Exam (MY CLASS 12th NEET or MY EXAM TNPSC G4)'],
@@ -474,7 +474,7 @@ function buildRichFallbackFromScenario(scenario, cleanMsg = '', context = {}) {
   return {
     source: 'supro_tn_engine',
     reply:
-      `வணக்கம்! நான் *SIA (மக்கள் AI)* — SuprO உதவியாளர்.\n${locLine}\n` +
+      `வணக்கம்! நான் *SIA (மக்கள் AI)* — AISOLOGY உதவியாளர்.\n${locLine}\n` +
       `👨‍👩‍👧 *குடும்பம்:* பட்டா (₹0/₹60), ரேஷன், EB 1912, மகளிர் ₹1,000, MLA/ஆட்சியர் மனு\n` +
       `🎓 *மாணவர்:* கணிதம்/NEET புகைப்பட தீர்வு, QUIZ, ₹1,000 உதவித்தொகை\n` +
       `🌾 *விவசாயம்:* இலை நோய் புகைப்படம், மண்டி விலை, டிராக்டர் (RentO)\n` +
@@ -543,7 +543,7 @@ async function solveRealWorldProblem({
   const scenario = explicitScenario || matchScenario(prompt, effHub);
 
   const rawQuestion = String(prompt || '').trim() ||
-    (scenario ? scenario.sample_inputs?.text_en || scenario.title_en : 'How can SuprO solve this Tamil Nadu family problem?');
+    (scenario ? scenario.sample_inputs?.text_en || scenario.title_en : 'How can AISOLOGY solve this Tamil Nadu family problem?');
 
   const authority = await resolveAuthorityAndReps({
     query: `${rawQuestion} ${geo?.taluk || ''} ${geo?.village || ''}`.trim(),
@@ -574,7 +574,7 @@ async function solveRealWorldProblem({
     : `Location: ${effDistrict}.`;
 
   const systemPrompt =
-    `You are SIA (மக்கள் AI) — SuprO Tamil Nadu Family Problem Solver.\n` +
+    `You are SIA (மக்கள் AI) — AISOLOGY Tamil Nadu Family Problem Solver.\n` +
     `${geoContext}\n${scenarioContext}\n` +
     `Input type: ${effectiveInputType}. Reply in clear bilingual Tamil + English bullets: ` +
     `1) Exact immediate fix/answer, 2) Verified Official Fee / Subsidy (anti-tout warning), 3) Mandatory documents, 4) Next action / Portal / Helpline. Max 8 lines.`;

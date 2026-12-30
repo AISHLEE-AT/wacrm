@@ -129,7 +129,7 @@ router.get('/whatsapp/config', (req, res) => {
     phone_info: {
       id: phoneId,
       display_phone_number: '+91 63810 29380',
-      verified_name: 'Aishlee Technology — SuprO மக்கள் AI',
+      verified_name: 'Aishlee Technology — AISOLOGY (aisology.win)',
       quality_rating: 'GREEN',
     },
     config: {
@@ -716,7 +716,7 @@ async function processInboundWebhookMessage(valueObj, msg) {
   } else if (lowerText === 'close' || lowerText === 'logout' || lowerText === 'lock' || lowerText === 'exit web') {
     try {
       await revokeMagicSessions(clean10);
-      const lockMsg = `🔒 *SuprO Web & Magic Sessions Closed Safely!*\n\nSend *LOGIN* anytime to unlock again.`;
+      const lockMsg = `🔒 *AISOLOGY Web & Magic Sessions Closed Safely!*\n\nSend *LOGIN* anytime to unlock again.`;
       await sendWhatsAppMessage(from_number, lockMsg);
       await pool.query(
         'INSERT INTO messages (id, conversation_id, customer_id, sender_type, sender, content_type, content_text, content, status, created_at) VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, NOW())',
@@ -727,7 +727,7 @@ async function processInboundWebhookMessage(valueObj, msg) {
     }
   } else if (lowerText.includes('keep-alive') || lowerText.includes('24h') || lowerText.includes('renew') || lowerText.includes('daily sync') || lowerText.includes('notification window')) {
     try {
-      const renewalMsg = `✅ SuprO 24-Hour Active Session is renewed! 🎉\n\nYou now have full real-time access to RideO, RentO, Agro, and DriveO updates for the next 24 hours.`;
+      const renewalMsg = `✅ AISOLOGY 24-Hour Active Session is renewed! 🎉\n\nYou now have full real-time access to RideO, RentO, Agro, and DriveO updates for the next 24 hours.`;
       await sendWhatsAppMessage(from_number, renewalMsg);
       await pool.query(
         'INSERT INTO messages (id, conversation_id, customer_id, sender_type, sender, content_type, content_text, content, status, created_at) VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, NOW())',
@@ -749,6 +749,7 @@ async function processInboundWebhookMessage(valueObj, msg) {
       lowerText === 'get app' ||
       lowerText === 'download app' ||
       lowerText === 'supro app' ||
+      lowerText === 'aisology app' ||
       lowerText === 'app link' ||
       lowerText === 'install' ||
       /\b(app|apps|apk|apks|flutter|react native|mobile app|download app)\b|ஆப்|செயலி/i.test(lowerText)

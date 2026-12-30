@@ -158,7 +158,7 @@ async function handleWaV2ParityQuery({ raw, lower, clean10, contactName, hubData
     return {
       action: 'wa_v2_wakeup_status',
       reply:
-        `⏰ *SuprO 12h Wakeup & Missed Queue (+91 ${clean10})*\n` +
+        `⏰ *AISOLOGY 12h Wakeup & Missed Queue (+91 ${clean10})*\n` +
         `• Pending Missed Alerts: *${q.pending.length}*\n` +
         `• Delivered Missed Alerts: *${q.delivered.length}*\n` +
         `• Call Wakeup Support: *${q.call_support_tel}*\n\n` +
@@ -209,7 +209,7 @@ async function handleWaV2ParityQuery({ raw, lower, clean10, contactName, hubData
     return {
       action: 'wa_v2_plans',
       reply:
-        `💎 *SuprO Fixed ₹99/mo Services (Promo: AISHLEE | UPI: ${OFFICIAL_UPI_MOBILE})*\n\n` +
+        `💎 *AISOLOGY Fixed ₹99/mo Services (Promo: AISHLEE | UPI: ${OFFICIAL_UPI_MOBILE})*\n\n` +
         `${catalogLines}\n\n` +
         `*Your Family Account Subscriptions:*\n${myLines || '  None active yet.'}\n\n` +
         `Subscribe: \`SUBSCRIBE TUITION AISHLEE\`\nPay QR: \`UPI QR\``,
@@ -284,9 +284,9 @@ async function handleWaV2ParityQuery({ raw, lower, clean10, contactName, hubData
     return {
       action: 'wa_v2_upi_qr',
       mediaImageUrl: upi.qr_url,
-      mediaCaption: `SuprO Official ${OFFICIAL_UPI_MOBILE} ₹99 UPI QR`,
+      mediaCaption: `AISOLOGY Official ${OFFICIAL_UPI_MOBILE} ₹99 UPI QR`,
       reply:
-        `📲 *Official SuprO ₹99 UPI QR & AutoPay (${OFFICIAL_UPI_MOBILE})*\n` +
+        `📲 *Official AISOLOGY ₹99 UPI QR & AutoPay (${OFFICIAL_UPI_MOBILE})*\n` +
         `Service: *${sub.service_code}* (\`${String(sub.id).slice(0, 8)}\`)\n` +
         `💳 *Pay Link:* ${upi.upi_pay_link}\n` +
         `🔁 *AutoPay Link:* ${upi.autopay_mandate_link}\n` +
@@ -435,7 +435,7 @@ async function handleWaV2ParityQuery({ raw, lower, clean10, contactName, hubData
   if (/^register\s+(customer|student|vendor|farmer|partner)\s*\|/i.test(lower)) {
     const parts = raw.replace(/^register\s+/i, '').split('|').map((s) => s.trim());
     const roleTok = (parts[0] || 'CUSTOMER').toUpperCase();
-    const name = parts[1] || contactName || 'SuprO User';
+    const name = parts[1] || contactName || 'Aisology User';
     const pin = parts.find((p) => /^6\d{5}$/.test(p)) || pincode;
     const hasPromo = parts.some((p) => p.toUpperCase() === 'AISHLEE');
 
@@ -543,7 +543,7 @@ async function handleWaV2ParityQuery({ raw, lower, clean10, contactName, hubData
     return {
       action: 'wa_v2_module_book',
       reply:
-        `📅 *SuprO Instant Booking (${pincode})*\n` +
+        `📅 *AISOLOGY Instant Booking (${pincode})*\n` +
         `Choose what to book right on WhatsApp:\n` +
         `• Auto/Cab Ride -> \`RIDE BOOK <from> to <to>\`\n` +
         `• Tractor / Harvester -> \`RENT BOOK tractor\`\n` +
@@ -561,7 +561,7 @@ async function handleWaV2ParityQuery({ raw, lower, clean10, contactName, hubData
     return {
       action: 'wa_v2_module_touro',
       reply:
-        `🧳 *SuprO TourO — Tamil Nadu Travel & Pilgrimage (${district})*\n` +
+        `🧳 *AISOLOGY TourO — Tamil Nadu Travel & Pilgrimage (${district})*\n` +
         `• Temple & Heritage Circuits (Madurai Meenakshi, Thanjavur, Rameswaram, Kanyakumari)\n` +
         `• Book verified Tour Cab directly: \`RIDE BOOK ${district} to Rameswaram\`\n` +
         `🌐 Plan Multi-Day Tour: https://crm.aisology.win/touro`,
@@ -580,7 +580,7 @@ async function handleWaV2ParityQuery({ raw, lower, clean10, contactName, hubData
     return {
       action: 'wa_v2_module_tvo_video',
       reply:
-        `📺 *SuprO TVO & Video Learning Studio*\n` +
+        `📺 *AISOLOGY TVO & Video Learning Studio*\n` +
         `• Daily 300×8 Samacheer / CBSE / Intl / NEET / TNPSC Video Lectures: send \`DAY 1\` or \`TUTO\`\n` +
         `• Watch Tamil Agri, MSME & Student explainer reels:\n` +
         `🌐 TVO: https://crm.aisology.win/tvo\n🎬 Studio: https://crm.aisology.win/video-studio`,
@@ -612,7 +612,7 @@ function normalizeNfmFlowPayloadToCommand(responseJson) {
 
   if (flowType === 'supro_register' || obj.flow_type === 'register') {
     const role = String(obj.role || 'CUSTOMER').trim().toUpperCase();
-    const name = String(obj.full_name || obj.shop_name || obj.name || 'SuprO User').trim();
+    const name = String(obj.full_name || obj.shop_name || obj.name || 'Aisology User').trim();
     return {
       buttonId: '',
       text: `REGISTER ${role} | ${name} | ${cleanPin}${promo ? ` | ${promo}` : ''}`,

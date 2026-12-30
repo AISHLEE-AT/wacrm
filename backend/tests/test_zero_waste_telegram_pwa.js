@@ -125,7 +125,7 @@ async function runTests() {
     phone: '9876501234',
     category: 'TUITION',
     title: 'Day 12 Lesson Ready',
-    body: 'Complete your 300x8 module in SuprO Mini App!',
+    body: 'Complete your 365x8 module in AISOLOGY Mini App!',
   });
   assert.strictEqual(alertRes.action, 'SENT_FREE_TELEGRAM');
   assert.strictEqual(alertRes.channel, 'telegram');

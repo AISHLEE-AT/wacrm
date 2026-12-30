@@ -90,12 +90,12 @@ router.post('/:orderNo/confirm', async (req, res) => {
     if (updated.payment_status === 'submitted' && updated.seller_whatsapp) {
       sendWhatsAppMessage(
         updated.seller_whatsapp,
-        `💳 *Buyer Payment Alert (${updated.order_no})*\n📦 ${updated.item_title} — *₹${Number(updated.total_amount).toFixed(2)}*\n👤 Buyer: +91 ${updated.buyer_phone}\n🧾 UTR/Ref: *${updated.utr_ref || 'Marked Paid'}*\n\nSend \`PAID ${updated.order_no}\` or check SuprO Web OS to verify & settle Khata.`
+        `💳 *Buyer Payment Alert (${updated.order_no})*\n📦 ${updated.item_title} — *₹${Number(updated.total_amount).toFixed(2)}*\n👤 Buyer: +91 ${updated.buyer_phone}\n🧾 UTR/Ref: *${updated.utr_ref || 'Marked Paid'}*\n\nSend \`PAID ${updated.order_no}\` or check AISOLOGY Web OS to verify & settle Khata.`
       ).catch(() => {});
     } else if (updated.payment_status === 'paid' && updated.buyer_phone) {
       sendWhatsAppMessage(
         `91${updated.buyer_phone}`,
-        `✅ *Payment Confirmed by ${updated.seller_name}!*\n🧾 Order: *${updated.order_no}* — ₹${Number(updated.total_amount).toFixed(2)}\n💰 Synced to your SuprO 360° Family Ledger.`
+        `✅ *Payment Confirmed by ${updated.seller_name}!*\n🧾 Order: *${updated.order_no}* — ₹${Number(updated.total_amount).toFixed(2)}\n💰 Synced to your AISOLOGY 360° Family Ledger.`
       ).catch(() => {});
     }
 
@@ -241,7 +241,7 @@ router.get('/:orderNo', async (req, res) => {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Pay ${escHtml(o.seller_name)} • ₹${amt} | SuprO Direct</title>
+  <title>Pay ${escHtml(o.seller_name)} • ₹${amt} | AISOLOGY Direct</title>
   <style>
     body{margin:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;padding:18px;}
     .card{max-width:440px;margin:0 auto;background:#fff;border-radius:20px;padding:22px;box-shadow:0 12px 30px rgba(15,23,42,.08);border:1px solid #e2e8f0;}
@@ -259,7 +259,7 @@ router.get('/:orderNo', async (req, res) => {
 </head>
 <body>
   <div class="card">
-    <span class="pill">⚡ SuprO Direct Shop Pay • 0% Fee</span>
+    <span class="pill">⚡ AISOLOGY Direct Shop Pay • 0% Fee</span>
     <div class="amt">₹${amt}</div>
     <div class="meta">
       <strong>Order:</strong> ${escHtml(o.order_no)}<br/>

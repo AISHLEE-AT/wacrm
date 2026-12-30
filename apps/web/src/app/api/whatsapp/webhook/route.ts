@@ -638,7 +638,7 @@ async function processMessage(
     contentText.includes('24h') ||
     contentText.includes('Check-in')
   )) {
-    const confirmationText = `✅ SuprO 24-Hour Active Session is renewed! 🎉\n\nYou now have full real-time access to RideO, RentO, Agro, and DriveO updates for the next 24 hours.`;
+    const confirmationText = `✅ AISOLOGY 24-Hour Active Session is renewed! 🎉\n\nYou now have full real-time access to RideO, RentO, Agro, and DriveO updates for the next 24 hours.`;
     
     let sentMsgId: string | null = null;
     try {
@@ -694,7 +694,7 @@ async function processMessage(
     await supabaseAdmin()
       .from('conversations')
       .update({
-        last_message_text: '⚡ SuprO 24-Hour Active Session Renewed',
+        last_message_text: '⚡ AISOLOGY 24-Hour Active Session Renewed',
         last_message_at: nowIso,
         updated_at: nowIso,
       })
@@ -719,7 +719,7 @@ async function processMessage(
   if (contentText && (contentText.trim() === 'Requesting OTP for Login' || contentText.includes('Request OTP') || contentText.includes('Login Verification'))) {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-    const otpMsgText = `Your SuprO login OTP is ${otp}. Valid for 5 minutes.`;
+    const otpMsgText = `Your AISOLOGY login OTP is ${otp}. Valid for 5 minutes.`;
     
     // ── Extract the login phone number from the message text ──
     // The login page sends: "Mobile: 9123596988" in the message body.
@@ -976,7 +976,7 @@ async function processMessage(
     
     // Fire and forget to not block webhook response
     ;(async () => {
-      const welcomeMsg = `Welcome to SuprO by Aisology (aisology.win)! 🚀\n\n🌐 *Web App Link:*\n${reactUrl}\n\n*Guide to use the Web App:*\n1. Tap the link above to open SuprO on any browser.\n2. Log in using your phone number.\n3. Explore services directly from the menu.\n\n📱 *Android App Download:*\n${apkUrl}\n\n*Installation Guide:*\n1. Tap the Android app link above to download the APK file.\n2. Once downloaded, tap to open the file.\n3. If prompted, select "Allow from this source" in your settings to install the app.\n4. Open the app and enjoy SuprO by Aisology!`
+      const welcomeMsg = `Welcome to AISOLOGY (aisology.win) by Aishlee Technology! 🚀\n\n🌐 *Web App Link:*\n${reactUrl}\n\n*Guide to use the Web App:*\n1. Tap the link above to open AISOLOGY on any browser.\n2. Log in using your phone number.\n3. Explore services directly from the menu.\n\n📱 *Android App Download:*\n${apkUrl}\n\n*Installation Guide:*\n1. Tap the Android app link above to download the APK file.\n2. Once downloaded, tap to open the file.\n3. If prompted, select "Allow from this source" in your settings to install the app.\n4. Open the app and enjoy AISOLOGY!`
       
       sendTextMessage({
         phoneNumberId,
@@ -1010,6 +1010,7 @@ async function processMessage(
     trimmedLower === 'get app' ||
     trimmedLower === 'download app' ||
     trimmedLower === 'supro app' ||
+    trimmedLower === 'aisology app' ||
     trimmedLower === 'app link' ||
     trimmedLower === 'install' ||
     /\b(app|apk)\b/i.test(trimmedLower)
@@ -1020,7 +1021,7 @@ async function processMessage(
     
     // Fire and forget to not block webhook response
     ;(async () => {
-      const appMsg = `🚀 *SuprO by Aisology (aisology.win) — Download Link* 📱\nவணக்கம்! Welcome to SuprO!\n\nHere is your direct download link for the SuprO Android App:\n\n📥 *Android App Direct Download (APK):*\n👉 ${apkUrl}\n\n🌐 *Web Portal & Online Dashboard:*\n👉 ${reactUrl}\n\n📲 *Simple 3-Step Installation:*\n1️⃣ Tap the direct APK link above to download.\n2️⃣ Tap the downloaded file in your browser to install.\n3️⃣ If prompted, enable "Allow from this source" in Settings.\n4️⃣ Open SuprO and log in with your mobile number!\n\n✨ *Explore in SuprO:*\n🚗 *RideO:* Instant taxi & auto booking\n📚 *TutO:* Free online school & competitive exam courses (SSLC, TNPSC, UPSC)\n🛒 *DealO:* Buy & sell directly in your local area\n🚜 *RentO:* Vehicle & equipment rentals\n👥 *GroupO:* Village self-help group ledgers\n\nNeed help? Call/WhatsApp our helpline at +91 6381029380!`
+      const appMsg = `🚀 *AISOLOGY (aisology.win) — Download Link* 📱\nவணக்கம்! Welcome to AISOLOGY (by Aishlee Technology)!\n\nHere is your direct download link for the AISOLOGY Android App:\n\n📥 *Android App Direct Download (APK):*\n👉 ${apkUrl}\n\n🌐 *Web Portal & Online Dashboard:*\n👉 ${reactUrl}\n\n📲 *Simple 3-Step Installation:*\n1️⃣ Tap the direct APK link above to download.\n2️⃣ Tap the downloaded file in your browser to install.\n3️⃣ If prompted, enable "Allow from this source" in Settings.\n4️⃣ Open AISOLOGY and log in with your mobile number!\n\n✨ *Explore in AISOLOGY:*\n📚 *TutO:* 365×8 Smart Courses (LKG–12, College, CA, Law, Exams)\n📝 *TestO:* Exam Lab & Timed Mocks (NEET, JEE, TNPSC, Boards)\n🎓 *AdmitO:* Complete Admissions & Colleges Guide\n🤖 *SIA:* Instant Doubts, News, Letters & Daily Tools\n\nNeed help? Call/WhatsApp our helpline at +91 6381029380!`
       
       sendTextMessage({
         phoneNumberId,
@@ -1088,7 +1089,7 @@ async function processMessage(
 
   // -- WELCOME MESSAGE HOOK --
   if (isFirstInboundMessage && contentText && /\bhi\b/i.test(contentText)) {
-    const welcomeText = `Hi there! 👋 A sweet and hearty welcome to SuprO by Aisology! 💖 \n\nWe're thrilled to connect with you. You can explore our services and stay up to date by visiting our web app:\n🔗 https://crm.aisology.win (aisology.win)\n\nHow can we help you today? ✨`;
+    const welcomeText = `Hi there! 👋 A sweet and hearty welcome to AISOLOGY (aisology.win) by Aishlee Technology! 💖 \n\nWe're thrilled to connect with you. You can explore our courses and services by visiting our web app:\n🔗 https://aisology.win\n\nHow can we help you today? ✨`;
     
     fetch(`https://graph.facebook.com/v19.0/${phoneNumberId}/messages`, {
       method: 'POST',

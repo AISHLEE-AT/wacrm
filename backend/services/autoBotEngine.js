@@ -255,7 +255,7 @@ async function completeReminder(id) {
 
 async function generateGstInvoiceAndUpi({
   phone = '',
-  seller_name = 'SuprO Merchant',
+  seller_name = 'AISOLOGY Merchant',
   item_title = 'Goods / Service',
   qty = 1,
   unit_price = 0,
@@ -275,13 +275,13 @@ async function generateGstInvoiceAndUpi({
 
   let effUpi = upi_id;
   let effSeller = seller_name;
-  if ((!effUpi || effSeller === 'SuprO Merchant') && clean10) {
+  if ((!effUpi || effSeller === 'AISOLOGY Merchant') && clean10) {
     const pRes = await pool.query(
       `SELECT full_name, upi_id FROM profiles WHERE phone = $1 OR whatsapp = $1 LIMIT 1`,
       [clean10]
     ).catch(() => ({ rows: [] }));
     if (pRes.rows[0]?.upi_id && !effUpi) effUpi = pRes.rows[0].upi_id;
-    if (pRes.rows[0]?.full_name && effSeller === 'SuprO Merchant') effSeller = pRes.rows[0].full_name;
+    if (pRes.rows[0]?.full_name && effSeller === 'AISOLOGY Merchant') effSeller = pRes.rows[0].full_name;
   }
   if (!effUpi && clean10) effUpi = `${clean10}@upi`;
   const invoiceNo = `INV-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(100 + Math.random() * 899)}`;
@@ -431,7 +431,7 @@ function evaluateMarksCutoff({ score = 0, stream = 'tnea', community = 'BC' } = 
     const band = val >= 165
       ? 'Strong Zone for Typist / VAO / Junior Assistant (TNPSC Group IV)'
       : val >= 145
-        ? 'Borderline — Focus on General Tamil (Part A 100 Qs) + Unit 8/9 in SuprO TestO!'
+        ? 'Borderline — Focus on General Tamil (Part A 100 Qs) + Unit 8/9 in AISOLOGY TestO!'
         : 'Foundation Stage — Target Daily 25 TestO MCQs + Samacheer 6th–10th Revision.';
     return {
       exam: 'TNPSC Group II / IV (out of 200 Qs)',
@@ -560,7 +560,7 @@ function build12HourCheckInCard(overview, nowDate = new Date()) {
     message =
       `${slotTitle} *Student Boost Check-In (${loc})*\n` +
       `🏆 Total XP: *${sp.total_xp || 100} pts* • Doubts Solved: *${sp.ai_doubts_solved || 0}*\n\n` +
-      `⚡ Quick 10-second task: Answer 1 NEET/TNPSC/Samacheer Q (*+15 XP*), upload a homework photo, or tap *+5 Streak XP* to keep your SuprO 24h tutor session active!\n\n` +
+      `⚡ Quick 10-second task: Answer 1 NEET/TNPSC/Samacheer Q (*+15 XP*), upload a homework photo, or tap *+5 Streak XP* to keep your AISOLOGY 24h tutor session active!\n\n` +
       `_💡 Reply PAUSE PULSE anytime to mute 12h check-ins._`;
     buttons = [
       { id: 'act_stu_quiz', title: '🧠 Quiz (+15 XP)' },
@@ -595,7 +595,7 @@ function build12HourCheckInCard(overview, nowDate = new Date()) {
       `${slotTitle} *Family 360° Check-In (${loc})*\n` +
       `💰 Month In *₹${l.family_month_income || 0}* • Out *₹${l.family_month_expense || 0}*` +
       (pendingRems ? ` • ⏰ *${pendingRems}* pending reminder(s)` : '') +
-      `\n\nTap *Log ₹ Spend* for any quick family/grocery spend, tap *Daily Pulse* for today's TNeGA & civic brief, or open your full *360° Brief* (keeps SuprO instant alerts active 24h!):\n` +
+      `\n\nTap *Log ₹ Spend* for any quick family/grocery spend, tap *Daily Pulse* for today's TNeGA & civic brief, or open your full *360° Brief* (keeps AISOLOGY instant alerts active 24h!):\n` +
       `_Shortcut: SPENT Groceries 250_\n\n` +
       `_💡 Reply PAUSE PULSE anytime to mute 12h check-ins._`;
     buttons = [
@@ -741,7 +741,7 @@ async function build360Overview(rawPhone) {
 }
 
 function format360DigestWhatsApp(overview) {
-  if (!overview) return 'Send your 6-digit pincode to activate your 360° SuprO Family Dashboard!';
+  if (!overview) return 'Send your 6-digit pincode to activate your 360° AISOLOGY Family Dashboard!';
   const loc = overview.geo?.pincode ? `${overview.geo.village || overview.geo.district} (${overview.geo.pincode})` : 'Tamil Nadu';
   const l = overview.ledger || {};
   const sp = overview.student_progress || {};
@@ -756,7 +756,7 @@ function format360DigestWhatsApp(overview) {
     : '';
 
   return (
-    `🌅 *SuprO 360° Live Family & Biz Brief*\n` +
+    `🌅 *AISOLOGY 360° Live Family & Biz Brief*\n` +
     `👤 *${overview.profile?.full_name || overview.phone}* • 📍 ${loc}\n\n` +
     `👨‍👩‍👧 *Family CRM:* ${overview.members.length || 1} Profiles • 🔐 Vault: ${overview.vault_count} • 📜 Petitions: ${overview.petitions_count}\n` +
     `💰 *Family Month:* In ₹${l.family_month_income || 0} | Out ₹${l.family_month_expense || 0}\n` +
@@ -834,7 +834,7 @@ async function processScheduledRemindersTick() {
       // Zero-Waste Priority 1: Deliver free via Telegram if user has linked Telegram
       if (rem.telegram_chat_id) {
         const tgOut = await require('./telegramBotService')
-          .tryDeliverFreeTelegramAlert(rem.phone, `SuprO Reminder`, `📌 *${rem.title}*\n🔁 Repeat: ${rem.repeat_rule || 'once'}`)
+          .tryDeliverFreeTelegramAlert(rem.phone, `AISOLOGY Reminder`, `📌 *${rem.title}*\n🔁 Repeat: ${rem.repeat_rule || 'once'}`)
           .catch(() => ({ sent: false }));
         if (tgOut?.sent) {
           waOut = { success: true };
@@ -843,7 +843,7 @@ async function processScheduledRemindersTick() {
 
       if (!waOut.success && windowOpen) {
         const msg =
-          `⏰ *SuprO Automated Reminder Alert*\n\n` +
+          `⏰ *AISOLOGY Automated Reminder Alert*\n\n` +
           `📌 *${rem.title}*\n` +
           `🔁 Repeat: ${rem.repeat_rule || 'once'}\n\n` +
           `_Tap below to mark complete or open your 360° Brief._`;
@@ -858,7 +858,7 @@ async function processScheduledRemindersTick() {
             phone: rem.phone,
             category: 'REMINDER',
             title: rem.title,
-            body: `Scheduled SuprO reminder triggered while session paused. Send WAKEUP to deliver all updates in sequence order.`,
+            body: `Scheduled AISOLOGY reminder triggered while session paused. Send WAKEUP to deliver all updates in sequence order.`,
             forceQueue: true,
           })
           .catch(() => null);
@@ -916,7 +916,7 @@ function startAutoBotScheduler(intervalMs = parseInt(process.env.WA_SCHEDULER_IN
   if (typeof _schedulerHandle.unref === 'function') {
     _schedulerHandle.unref();
   }
-  console.log(`🤖 SuprO 360° Auto-Bot Reminder, 12h Pulse & User-Base Daily Execution Engine active (every ${Math.round(intervalMs / 1000)}s).`);
+  console.log(`🤖 AISOLOGY 360° Auto-Bot Reminder, 12h Pulse & User-Base Daily Execution Engine active (every ${Math.round(intervalMs / 1000)}s).`);
   return _schedulerHandle;
 }
 

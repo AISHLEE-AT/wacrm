@@ -90,7 +90,7 @@ async function enqueueOrSendWhatsApp({
       waTarget,
       nextSeq,
       String(category || 'GENERAL').slice(0, 40),
-      String(title || 'SuprO Alert').slice(0, 160),
+      String(title || 'AISOLOGY Alert').slice(0, 160),
       String(body || ''),
       Boolean(state.call_fallback_enabled),
     ]

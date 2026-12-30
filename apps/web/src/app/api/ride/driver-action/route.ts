@@ -92,13 +92,13 @@ export async function POST(request: Request) {
     // 2. Send optional WhatsApp notifications
     let text = '';
     if (action === 'accepted') {
-      text = '✅ You have accepted this ride on the SuprO App. Please navigate to the pickup location using the app.';
+      text = '✅ You have accepted this ride on the AISOLOGY App. Please navigate to the pickup location using the app.';
     } else if (action === 'arrived') {
       text = '📍 You have marked arrival at the pickup point. Please ask rider for their 4-digit PIN.';
     } else if (action === 'start_trip') {
       text = '🚗 Trip started! Safe journey.';
     } else if (action === 'cancelled') {
-      text = '❌ You have cancelled this ride via the SuprO App.';
+      text = '❌ You have cancelled this ride via the AISOLOGY App.';
     }
 
     if (accessToken && text) {

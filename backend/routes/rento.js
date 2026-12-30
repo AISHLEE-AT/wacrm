@@ -99,7 +99,7 @@ router.post('/bookings', async (req, res) => {
        VALUES ($1, $2, $3, $4, $5, 'searching', $6, $7, $8, $9, $10) RETURNING *`,
       [
         machine?.id || null,
-        customer_name || 'SuprO Customer',
+        customer_name || 'AISOLOGY Customer',
         cleanPhone || customer_phone || '',
         booking_location || 'Tamil Nadu',
         dateVal,
@@ -121,9 +121,9 @@ router.post('/bookings', async (req, res) => {
         qty: 1,
         unit_price: resolvedRate,
         buyer_phone: cleanPhone || machine?.whatsapp_number || '6381029380',
-        buyer_name: customer_name || 'SuprO Customer',
+        buyer_name: customer_name || 'AISOLOGY Customer',
         seller_phone: machine?.whatsapp_number || machine?.phone || '6381029380',
-        seller_name: machine?.operator_name || 'SuprO RentO Dispatch',
+        seller_name: machine?.operator_name || 'AISOLOGY RentO Dispatch',
         seller_upi: machine?.upi_id || undefined,
         notes: `${booking_location || ''} • ${dateVal}`,
       }).catch(() => null);

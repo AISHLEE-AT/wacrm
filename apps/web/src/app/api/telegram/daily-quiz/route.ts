@@ -79,7 +79,7 @@ async function handleTelegramQuizTrigger(req: NextRequest) {
     if (successCount > 0) {
       const outroMsg =
         `🏆 *Daily Quiz Complete!* 🎉\n\n` +
-        `📊 Check your detailed ranking, bookmarks & solutions in the *SuprO App*.\n` +
+        `📊 Check your detailed ranking, bookmarks & solutions in the *AISOLOGY App*.\n` +
         `📲 Practice 2,00,000+ topic-wise MCQs with daily streak rewards!\n` +
         `👉 Great work everyone! See you tomorrow at 08:00 AM. 🚀`;
 

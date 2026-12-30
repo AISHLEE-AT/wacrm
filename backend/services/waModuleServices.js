@@ -27,8 +27,8 @@ const MOD_TAP_TO_CMD = {
 function getAllModulesCatalogResponse(pincode = '625001') {
   return {
     action: 'wa_all_modules_catalog',
-    headerText: 'SuprO Complete Super App',
-    footerText: 'All 22 Web & Mobile Modules on WhatsApp',
+    headerText: 'AISOLOGY Complete App',
+    footerText: 'Courses, Exams, AI Helper & Family Services',
     listButtonLabel: 'Browse Modules',
     listSections: [
       {
@@ -52,13 +52,13 @@ function getAllModulesCatalogResponse(pincode = '625001') {
       {
         title: 'Study, Games & Utility',
         rows: [
-          { id: 'mod_gameo', title: '🎮 GameO & Rewards Hub', description: 'Agri Scholar, Vocab & redeem SUPRO coupons' },
+          { id: 'mod_gameo', title: '🎮 GameO & Rewards Hub', description: 'Agri Scholar, Vocab & redeem AISOLOGY coupons' },
           { id: 'mod_career', title: '🎯 Career Hub & ToolO', description: 'TNEA/NEET/Govt roadmaps, EMI, GST, TVO' },
         ],
       },
     ],
     reply:
-      `🌟 *SuprO Complete WhatsApp Service Directory (${pincode})*\n\n` +
+      `🌟 *AISOLOGY Complete WhatsApp Service Directory (${pincode})*\n\n` +
       `Tap any module in *Browse Modules* below or send these direct WhatsApp commands:\n` +
       `• *Mobility & Bookings:* \`RIDE BOOK <from> to <to>\`, \`DRIVO\`, \`RENT BOOK <machine>\`, \`BOOK\`, \`TOURO\`\n` +
       `• *Farm & Commerce:* \`<Produce> <Rate>rs\`, \`FARMER LIST\`, \`SHOPS\`, \`REGISTER VENDOR\`, \`TRADEO\`, \`ORDER <Item>\`\n` +
@@ -167,7 +167,7 @@ async function handleDrivoPartnerCommand({ raw, lower, clean10, contactName }) {
     if (!d) {
       return {
         action: 'wa_drivo_unregistered',
-        reply: `🚕 *DriveO Partner Status*\nNo driver profile mapped to +91 ${clean10}. Register via \`REGISTER PARTNER | ${contactName || 'Driver'} | 625001\` or in SuprO App DriveO tab.`,
+        reply: `🚕 *DriveO Partner Status*\nNo driver profile mapped to +91 ${clean10}. Register via \`REGISTER PARTNER | ${contactName || 'Driver'} | 625001\` or in AISOLOGY App DriveO tab.`,
         buttons: [{ id: 'act_open_hubs', title: '🏠 Master Menu' }],
       };
     }
@@ -403,7 +403,7 @@ async function handleGameoAndRewardsCommand({ raw, lower, clean10 }) {
     action: 'wa_gameo_hub',
     balance: bal,
     reply:
-      `🎮 *SuprO GameO & Rewards (+91 ${clean10})*\n` +
+      `🎮 *AISOLOGY GameO & Rewards (+91 ${clean10})*\n` +
       `🎓 TestO Points: *${bal.testo_points || 100}* • 🌾 Farm Points: *${bal.farm_points || 100}* • ⚡ Nitro: *${bal.nitro_balance || 0}*\n` +
       (cpLines.length ? `\n*Recent Coupons:*\n${cpLines.join('\n')}\n` : '\n') +
       `Play mini-challenge: \`PLAY AGRI\` or \`PLAY VOCAB\`\nRedeem 100 pts: \`REDEEM TESTO\` / \`REDEEM FARM\``,
@@ -439,7 +439,7 @@ async function handleMoneyoAndWalletCommand({ clean10, hubData }) {
   return {
     action: 'wa_moneyo_wallet',
     reply:
-      `👛 *SuprO MoneyO & Wallet (+91 ${clean10})*\n` +
+      `👛 *AISOLOGY MoneyO & Wallet (+91 ${clean10})*\n` +
       `📌 Area Pin: *${hubData?.geo?.pincode || 'TN'}*\n\n` +
       `💳 *₹99 Separate Subscriptions:* *${activeSubs.length}/${subs.length}* active (Promo: \`AISHLEE\` | UPI \`9486335870\`)\n` +
       `💰 *Household Ledger:* In ₹${l.fam_in || 0} • Out ₹${l.fam_out || 0}\n` +
@@ -507,7 +507,7 @@ async function handleTaskoCommand({ raw, lower, clean10, hubData }) {
   return {
     action: 'wa_tasko_list',
     reply:
-      `✅ *SuprO TaskO Planner (+91 ${clean10})*\n` +
+      `✅ *AISOLOGY TaskO Planner (+91 ${clean10})*\n` +
       `📚 300×8 Tuition Sessions Done: *${sessRes.rows[0]?.cnt || 0}/2,400*\n\n` +
       `*Pending Household & Work Tasks:*\n${lines.length ? lines.join('\n') : '  All caught up! Zero pending tasks.'}\n\n` +
       `Add task: \`TASKO ADD Buy seeds tomorrow\`\nComplete: \`TASKO DONE <ID>\``,
@@ -567,7 +567,7 @@ function handleCareerHubCommand({ raw, hubData }) {
   return {
     action: 'wa_career_hub',
     reply:
-      `🎯 *SuprO Career Hub (${hubData?.geo?.district || 'Tamil Nadu'})*\n` +
+      `🎯 *AISOLOGY Career & AdmitO Hub (${hubData?.geo?.district || 'Tamil Nadu'})*\n` +
       `Focus Track: *${track}*\n\n` +
       `• *Daily 300×8 Study Track:* Send \`DAY 1\` for structured 8-hour preparation\n` +
       `• *Mock Exams (30k+ Qs):* Send \`MOCK NEET\` / \`MOCK TNPSC\` / \`MOCK UPSC\`\n` +
@@ -620,7 +620,7 @@ function handleTooloCalculatorCommand({ raw, lower, district }) {
   return {
     action: 'wa_v2_module_toolo',
     reply:
-      `🧰 *SuprO ToolO Quick Calculators (${district || 'Tamil Nadu'})*\n` +
+      `🧰 *AISOLOGY ToolO Quick Calculators (${district || 'Tamil Nadu'})*\n` +
       `• *GST (+18%) on ₹${amt}:* ₹${gst18} (GST ₹${Math.round((gst18 - amt) * 100) / 100})\n` +
       `• *EMI:* \`TOOLO EMI 500000 9.5 60\`\n` +
       `• *TNEA Cutoff:* \`TOOLO CUTOFF 190 185 180\`\n` +

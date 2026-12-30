@@ -79,7 +79,7 @@ router.all('/daily-quiz', async (req, res) => {
 
   let sent = 0;
   try {
-    await sendTelegramMessage(chatId, `☀️ *SuprO Daily ${category} Quiz Challenge!*`);
+    await sendTelegramMessage(chatId, `☀️ *AISOLOGY Daily ${category} Quiz Challenge!*`);
     for (let i = 0; i < count; i++) {
       const q = await fetchTargetedQuizQuestion(category);
       if (q) {

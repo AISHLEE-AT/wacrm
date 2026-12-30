@@ -447,7 +447,7 @@ async function ingestDirectFbLead({
     const waTarget = hubData?.profile?.whatsapp || `91${clean10}`;
     if (win.is_active_24h) {
       const msg =
-        `👋 *Welcome ${full_name || 'to SuprO'}!*\n` +
+        `👋 *Welcome ${full_name || 'to AISOLOGY'}!*\n` +
         `Got your Facebook registration request${cleanPin ? ` for Pincode *${cleanPin}*` : ''}.\n\n` +
         `Tap your role below to activate all services + instant Web App login:`;
       const out = await sendInteractiveButtons(waTarget, msg, [

@@ -75,7 +75,7 @@ export async function POST(request: Request) {
       touro: '🛕 TourO Package Booking',
       dealo: '🛍️ DealO Purchase',
     }
-    const label = serviceLabel[payment.service] || '✅ SuprO Payment'
+    const label = serviceLabel[payment.service] || '✅ AISOLOGY Payment'
 
     const whatsappMessage = `✅ *Payment Verified!*
 
@@ -87,7 +87,7 @@ ${label}
 உங்கள் பணம் வெற்றிகரமாக பெறப்பட்டது!
 Your payment has been received successfully.
 
-🙏 Thank you for using SuprO by Aisology — for Local Needs!
+🙏 Thank you for using AISOLOGY — Powered by Aishlee Technology!
 aisology.win`
 
     // Send via our WhatsApp CRM API

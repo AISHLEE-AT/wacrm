@@ -66,12 +66,12 @@ export async function POST(request: Request) {
 
 UTR: \`${utr.trim()}\`
 Amount: ₹${amount}
-Service: ${service || 'SuprO'}
+Service: ${service || 'AISOLOGY'}
 
 உங்கள் UTR பெறப்பட்டது! 5 நிமிடங்களுக்குள் தானாக சரிபார்க்கப்படும்.
 Your UTR has been received and will be auto-verified within 5 minutes.
 
-📞 SuprO by Aisology — for Local Needs
+📞 AISOLOGY — Powered by Aishlee Technology
 aisology.win`
 
       await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'https://crm.aisology.win'}/api/whatsapp/send`, {

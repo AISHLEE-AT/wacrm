@@ -1702,7 +1702,7 @@
             <a class="btn btn-soft" style="flex:1;" href="${safeMirror}" target="_blank" rel="noopener">Try telegram.me Mirror</a>
             <a class="btn btn-soft" style="flex:1;" href="${safeTme}" target="_blank" rel="noopener">Try t.me Link</a>
           </div>
-          <a class="chip-btn" style="text-align:center;" href="https://wa.me/916381029380?text=Hi%20SuprO" target="_blank" rel="noopener">Or Use WhatsApp AI (+91 63810 29380) ↗</a>
+          <a class="chip-btn" style="text-align:center;" href="https://wa.me/916381029380?text=Hi%20AISOLOGY" target="_blank" rel="noopener">Or Use WhatsApp AI (+91 63810 29380) ↗</a>
         </div>
       </div>`;
     document.body.appendChild(modal);

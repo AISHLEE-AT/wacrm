@@ -381,7 +381,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           ) : null}
           {/* 1-Tap Viral WhatsApp Invite Button */}
           <a
-            href="https://wa.me/?text=Hey!%20Book%20local%20rides,%20rentals%20%26%20services%20with%200%25%20commission%20on%20SuprO%20by%20Aisology:%20https://aisology.win"
+            href="https://wa.me/?text=Hey!%20Explore%20AISOLOGY%20by%20Aishlee%20Technology%20(365x8%20Study,%20Exams%20%26%20Admissions):%20https://aisology.win"
             target="_blank"
             rel="noopener noreferrer"
             className="mb-2 flex items-center justify-center gap-2 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 px-3 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 transition-all border border-emerald-400/30"

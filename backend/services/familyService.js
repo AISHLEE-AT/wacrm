@@ -187,7 +187,7 @@ async function ensureUnifiedUserProfileColumns() {
  */
 function isGenericDisplayName(name) {
   const s = String(name || '').trim();
-  return !s || /^(?:User\s+\d+|WhatsApp User(?:\s+\d+)?|SuprO User|Partner|Guest|New WhatsApp Lead)$/i.test(s);
+  return !s || /^(?:User\s+\d+|WhatsApp User(?:\s+\d+)?|Aisology User|SuprO User|Partner|Guest|New WhatsApp Lead)$/i.test(s);
 }
 
 /**

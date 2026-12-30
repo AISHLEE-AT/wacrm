@@ -77,7 +77,7 @@ export async function handleRideHailingBooking(
         .maybeSingle();
 
       const userName = userProfile?.full_name || 'Valued Member';
-      const userLocation = userProfile?.location || userProfile?.city || 'Auto-synced via SuprO App (Tamil Nadu)';
+      const userLocation = userProfile?.location || userProfile?.city || 'Auto-synced via AISOLOGY App (Tamil Nadu)';
 
       let phoneId = config.phone_number_id;
       if (!phoneId) {
@@ -89,12 +89,12 @@ export async function handleRideHailingBooking(
         accessToken,
         phoneNumberId: phoneId,
         to: senderPhone,
-        text: `⚡ SUPRO 24-HOUR WINDOW ACTIVE! ⚡\n\n` +
+        text: `⚡ AISOLOGY 24-HOUR WINDOW ACTIVE! ⚡\n\n` +
           `வணக்கம் ${userName}! 🙏\n\n` +
           `✅ Your 24-Hour WhatsApp Notification & CRM window is now ACTIVE.\n\n` +
           `📍 Auto-Location: ${userLocation}\n` +
-          `🔔 Live Alerts: RideO, RentO Agri Machinery, Mandi Rates & AI Hub are active.\n\n` +
-          `🚀 Open your SuprO App to continue using all modules!`
+          `🔔 Live Alerts: TutO, TestO, AdmitO & SIA Hub are active.\n\n` +
+          `🚀 Open your AISOLOGY App to continue using all modules!`
       });
       return true;
     }

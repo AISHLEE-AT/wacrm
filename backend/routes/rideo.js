@@ -213,7 +213,7 @@ router.patch('/rides/:id/status', async (req, res) => {
       const passPhone = (updatedRide.passenger_phone || updatedRide.customer_phone || '').replace(/\D/g, '');
       const formattedPassPhone = passPhone.length === 10 ? ('91' + passPhone) : passPhone;
       if (formattedPassPhone) {
-        const msg = `🚖 *SuprO Ride Confirmed!*\n\n` +
+        const msg = `🚖 *AISOLOGY Ride Confirmed!*\n\n` +
           `👤 *Driver:* ${updatedRide.driver_name || 'Driver Partner'}\n` +
           `📞 *Contact:* ${updatedRide.driver_phone || 'Available in App'}\n` +
           `🚗 *Vehicle:* ${updatedRide.vehicle_number || ''} (${updatedRide.vehicle_model || updatedRide.service_type})\n\n` +
@@ -365,15 +365,15 @@ router.post('/ride/driver-action', async (req, res) => {
 
     if (action === 'arrived') {
       newStatus = 'driver_arrived';
-      alertText = '🚖 *SuprO Ride Update:* Your driver has arrived at the pickup location!\n\n🔑 OTP PIN: *' + (ride.otp_pin || ride.otp || '1234') + '*\nPlease share this PIN with your driver to start the trip.';
+      alertText = '🚖 *AISOLOGY Ride Update:* Your driver has arrived at the pickup location!\n\n🔑 OTP PIN: *' + (ride.otp_pin || ride.otp || '1234') + '*\nPlease share this PIN with your driver to start the trip.';
       await pool.query('UPDATE rides SET status = $1, updated_at = NOW() WHERE id = $2', [newStatus, ride_id]);
     } else if (action === 'started') {
       newStatus = 'in_progress';
-      alertText = '🚗 *SuprO Ride Update:* Your trip has started! Have a safe and pleasant journey.';
+      alertText = '🚗 *AISOLOGY Ride Update:* Your trip has started! Have a safe and pleasant journey.';
       await pool.query('UPDATE rides SET status = $1, started_at = NOW(), updated_at = NOW() WHERE id = $2', [newStatus, ride_id]);
     } else if (action === 'cancel' || action === 'cancelled') {
       newStatus = 'cancelled';
-      alertText = '⚠️ *SuprO Ride Update:* Your ride has been cancelled by the driver.';
+      alertText = '⚠️ *AISOLOGY Ride Update:* Your ride has been cancelled by the driver.';
       await pool.query('UPDATE rides SET status = $1, cancellation_reason = $2, updated_at = NOW() WHERE id = $3', [newStatus, 'Driver Cancelled', ride_id]);
     }
 
@@ -411,7 +411,7 @@ router.post('/rides/complete', async (req, res) => {
     const passPhone = (ride.passenger_phone || ride.customer_phone || '').replace(/\D/g, '');
     const formattedPassPhone = passPhone.length === 10 ? ('91' + passPhone) : passPhone;
     if (formattedPassPhone) {
-      const receipt = '🏁 *SuprO Ride Completed!* 🎉\n\n💰 Total Fare: *₹' + fare + '*\n📍 From: ' + (ride.pickup_address || 'Pickup') + '\n🎯 To: ' + (ride.dropoff_address || 'Dropoff') + '\n\nThank you for choosing SuprO! Please rate your ride in the app. ⭐';
+      const receipt = '🏁 *AISOLOGY Ride Completed!* 🎉\n\n💰 Total Fare: *₹' + fare + '*\n📍 From: ' + (ride.pickup_address || 'Pickup') + '\n🎯 To: ' + (ride.dropoff_address || 'Dropoff') + '\n\nThank you for choosing AISOLOGY! Please rate your ride in the app. ⭐';
       sendWhatsAppMessage(formattedPassPhone, receipt).catch(() => {});
     }
 
@@ -467,13 +467,13 @@ router.post('/ride/request-driver', async (req, res) => {
     const formattedDrv = cleanDrv.length === 10 ? ('91' + cleanDrv) : cleanDrv;
 
     const dispatchText =
-      '🚨 *NEW SUPRO RIDE DISPATCH!* 🚖\n\n' +
+      '🚨 *NEW AISOLOGY RIDE DISPATCH!* 🚖\n\n' +
       '👤 *Passenger:* ' + (passenger_name || 'Customer') + ' (+91 ' + (passenger_phone || '') + ')\n' +
       '📍 *Pickup:* ' + (pickup_address || 'Current Location') + '\n' +
       '🎯 *Dropoff:* ' + (dropoff_address || 'Destination') + '\n' +
       '📏 *Distance:* ' + (distance_km || '1') + ' km\n' +
       '💰 *Estimated Fare:* ₹' + (estimated_fare || '50') + '\n\n' +
-      '📲 Open your SuprO DriveO app to view and accept this ride!';
+      '📲 Open your AISOLOGY DriveO app to view and accept this ride!';
 
     await sendWhatsAppMessage(formattedDrv, dispatchText);
     res.json({ success: true, message: 'Dispatch alert sent via WhatsApp' });

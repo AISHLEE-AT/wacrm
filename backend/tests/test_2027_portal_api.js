@@ -3691,8 +3691,49 @@ async function testAdmitoCenterAndSwot() {
   }
 }
 
+function testAisologyBrandInWaAndTgReplies() {
+  const fs = require('fs');
+  const path = require('path');
+  const filesToCheck = [
+    '../services/suproAiHub.js',
+    '../services/telegramBotService.js',
+    '../services/waAuthService.js',
+    '../services/waDbProcessor.js',
+    '../services/waForms.js',
+    '../services/waModuleServices.js',
+    '../services/waV2ParityHandlers.js',
+    '../services/waUpiPayService.js',
+    '../services/waMissedQueueService.js',
+    '../services/autoBotEngine.js',
+    '../services/dailyExecutionEngine.js',
+    '../services/hourlyEventEngine.js',
+    '../services/fbLeadCampaignEngine.js',
+    '../services/pincodeAdminService.js',
+    '../services/makkalSiaEngines.js',
+    '../services/tnProblemSolver.js',
+    '../routes/wacrm.js',
+    '../routes/auth.js',
+    '../routes/telegram.js',
+    '../routes/rideo.js',
+    '../routes/pay.js',
+  ];
+  // User-facing strings must brand as AISOLOGY (not SuprO / சுப்ரோ)
+  const forbiddenBrandLine = /SuprO\s+(?:App|Web|OS|Login|First-Time|Instant|Daily|Automated|Student|Tamil|Complete|Ride|Direct|Order|Partner|Merchant|Pincode|User|Family|Mandi|Rental|GroupO|TestO|Tuto|Mini\s+App|Update|Reminder|Alert|Account|Hub|மக்கள்|உதவியாளர்|TNeGA|DealO)|Welcome\s+to\s+SuprO|Hi%20SuprO|New\s+SuprO|Your\s+SuprO|Thank\s+you\s+for\s+choosing\s+SuprO|NEW\s+SUPRO|SUPRO\s+24-HOUR|சுப்ரோ/;
+  for (const rel of filesToCheck) {
+    const content = fs.readFileSync(path.resolve(__dirname, rel), 'utf8');
+    const lines = content.split(/\r?\n/);
+    lines.forEach((line, idx) => {
+      if (forbiddenBrandLine.test(line)) {
+        assert.fail(`Residual SuprO branding in ${rel}:${idx + 1}: ${line.trim()}`);
+      }
+    });
+  }
+  console.log('✅ AISOLOGY Brand Consistency across all WhatsApp & Telegram replies passed!');
+}
+
 (async () => {
   testGuestAiQuota();
+  testAisologyBrandInWaAndTgReplies();
   testOnboardingAndTelegramRules();
   testCanonicalRoleResolutionAndWorkflowSync();
   await testTelegramFirstTimeOnlyGuard();

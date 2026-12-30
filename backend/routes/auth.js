@@ -288,7 +288,7 @@ router.post(['/otp/request', '/request-otp'], async (req, res) => {
     // Send via Meta WhatsApp if configured
     await sendWhatsAppMessage(
       `91${cleanPhone}`,
-      `🔐 *Your SuprO Login OTP is:* *${otp}*\n\nValid for 5 minutes. Enter this 6-digit code in your SuprO app to complete login.`
+      `🔐 *Your AISOLOGY Login OTP is:* *${otp}*\n\nValid for 5 minutes. Enter this 6-digit code in your AISOLOGY app to complete login.`
     );
 
     return res.json({
@@ -403,7 +403,7 @@ router.post(['/otp/verify', '/verify-otp'], async (req, res) => {
     const hasExplicitCat = profile?.main_category && !['traveller', 'user'].includes(String(profile.main_category).toLowerCase());
     const resolvedRole = isAdmin ? 'admin' : (hasExplicitRole ? profile.role : (driver ? 'driver' : (profile?.role || 'user')));
     const resolvedCat = isAdmin ? 'Admin' : (hasExplicitCat ? profile.main_category : (driver ? 'Driver' : (category || profile?.main_category || 'Traveller')));
-    const resolvedName = fullName || full_name || profile?.full_name || driver?.name || (isAdmin ? 'Admin-RAJA' : 'SuprO User');
+    const resolvedName = fullName || full_name || profile?.full_name || driver?.name || (isAdmin ? 'Admin-RAJA' : 'Aisology User');
     const nowIso = new Date().toISOString();
     const expiresAtIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 

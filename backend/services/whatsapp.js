@@ -242,7 +242,7 @@ const sendOrderDetailsPayment = async (to, { referenceId, itemTitle, qty = 1, am
             status: 'pending',
             items: [
               {
-                name: safeWaStr(itemTitle || 'SuprO Shop Item', 60),
+                name: safeWaStr(itemTitle || 'AISOLOGY Shop Item', 60),
                 amount: { value: Math.round(amtPaise / Math.max(1, Number(qty) || 1)), offset: 100 },
                 quantity: Math.max(1, Number(qty) || 1),
               },

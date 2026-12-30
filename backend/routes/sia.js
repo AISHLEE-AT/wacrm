@@ -233,7 +233,7 @@ router.post('/commerce/order', (req, res) => {
   const otp = Math.floor(1000 + Math.random() * 9000);
   const orderId = `SIA_ORD_${Date.now()}`;
   const upiId = '9486335870@ybl';
-  const upiLink = `upi://pay?pa=${upiId}&pn=SIA%20SuprO&am=${amount || 100}&cu=INR&tn=Order%20${orderId}`;
+  const upiLink = `upi://pay?pa=${upiId}&pn=SIA%20AISOLOGY&am=${amount || 100}&cu=INR&tn=Order%20${orderId}`;
 
   const newOrder = {
     order_id: orderId,
@@ -388,7 +388,7 @@ router.post('/chat', async (req, res) => {
     return res.json({
       status: 'success',
       source: 'sia_engine',
-      reply: 'வணக்கம்! நான் SIA (Super Intelligent Agent) — SuprO மக்கள் AI உதவியாளர்.',
+      reply: 'வணக்கம்! நான் SIA (Super Intelligent Agent) — AISOLOGY மக்கள் AI உதவியாளர்.',
     });
   }
 });

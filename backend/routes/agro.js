@@ -43,7 +43,7 @@ router.post('/news/bulk', async (req, res) => {
           item.title || 'Untitled',
           item.description || '',
           item.image_url || null,
-          item.source_name || 'SuprO News',
+          item.source_name || 'AISOLOGY News',
           item.link || '',
           item.published_date || new Date().toISOString().slice(0, 10),
           item.loaded_date || new Date().toISOString().slice(0, 10),

@@ -121,7 +121,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
       pincode: hubData?.geo?.pincode || '',
       district: hubData?.geo?.district || '',
       subject,
-      details: `${subject} (Filed via SuprO WhatsApp +91 63810 29380)`,
+      details: `${subject} (Filed via AISOLOGY WhatsApp +91 63810 29380)`,
       tier_id: 'collector',
     });
     const mlaLine = pet.authority?.mla
@@ -136,7 +136,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
         mlaLine +
         `\n📌 *Subject:* ${pet.subject}\n\n` +
         `${String(pet.body || '').slice(0, 520)}\n\n` +
-        `🌐 Print / Share full PDF in SuprO Web: https://cdn.aisology.win/app/`,
+        `🌐 Print / Share full PDF in AISOLOGY Web: https://aisology.win/`,
       buttons: [
         { id: 'act_my_mla', title: '🗣️ MLA & Collector' },
         { id: 'act_open_hubs', title: '🏠 4 Hubs Menu' },
@@ -233,7 +233,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
     return {
       action: 'db_news_read',
       reply:
-        `📰 *SuprO Tamil Nadu Daily Briefing (${district})*\n\n` +
+        `📰 *AISOLOGY Tamil Nadu Daily Briefing (${district})*\n\n` +
         (dbLines.length ? dbLines.join('\n') + '\n\n' : '') +
         staticBulletins.join('\n'),
       buttons: [
@@ -274,7 +274,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
       action: 'db_drivers_read',
       reply:
         `🚗 *Verified Drivers Near ${pincode} (0% Surge)*\n\n` +
-        (lines.length ? lines.join('\n') : 'No drivers listed for this pincode yet — check SuprO App.') +
+        (lines.length ? lines.join('\n') : 'No drivers listed for this pincode yet — check AISOLOGY App.') +
         `\n\n🌐 Track Live: https://cdn.aisology.win/app/`,
       buttons: [
         { id: 'hub_family', title: '⬅️ Family Hub' },
@@ -291,7 +291,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
       action: 'db_rento_read',
       reply:
         `🚜 *Agri Machinery Near ${district} (${pincode})*\n\n` +
-        (lines.length ? lines.join('\n') : 'No machinery matched nearby yet — check RentO on the SuprO App.') +
+        (lines.length ? lines.join('\n') : 'No machinery matched nearby yet — check RentO on the AISOLOGY App.') +
         `\n\n🌐 Book RentO: https://cdn.aisology.win/app/`,
       buttons: [
         { id: 'act_agri_mandi', title: '📊 Mandi Prices' },
@@ -325,7 +325,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
       action: 'db_groupo_read',
       reply:
         `👥 *SHG & GroupO Ledgers (${district})*\n\n` +
-        (lines.length ? lines.join('\n') : 'Start a village SHG savings ledger inside SuprO GroupO!'),
+        (lines.length ? lines.join('\n') : 'Start a village SHG savings ledger inside AISOLOGY GroupO!'),
       buttons: [
         { id: 'hub_entrepreneur', title: '⬅️ Biz Hub' },
         { id: 'act_open_hubs', title: '🏠 All 4 Hubs' },
@@ -498,7 +498,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
   if (billMatch) {
     const inv = await generateGstInvoiceAndUpi({
       phone: clean10,
-      seller_name: hubData?.profile?.full_name || contactName || 'SuprO Shop',
+      seller_name: hubData?.profile?.full_name || contactName || 'AISOLOGY Shop',
       item_title: billMatch[1].trim(),
       qty: Number(billMatch[2]),
       unit_price: Number(billMatch[3]),
@@ -528,7 +528,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
     const pct = Number(gstCalcMatch[2] || 18);
     const inv = await generateGstInvoiceAndUpi({
       phone: clean10,
-      seller_name: hubData?.profile?.full_name || 'SuprO Shop',
+      seller_name: hubData?.profile?.full_name || 'AISOLOGY Shop',
       item_title: 'Taxable Supply',
       qty: 1,
       unit_price: baseAmt,
@@ -588,7 +588,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
     return {
       action: 'db_student_progress',
       reply:
-        `📊 *SuprO Student 360° Progress (${pincode})*\n\n` +
+        `📊 *AISOLOGY Student 360° Progress (${pincode})*\n\n` +
         `🏆 *Total Learning XP:* *${prog?.total_xp || 100} pts*\n` +
         `📝 *TestO Points:* ${prog?.testo_points || 100} | *LMS Days:* ${prog?.lms_days_completed || 0}\n` +
         `🧠 *AI Homework Doubts Solved:* ${prog?.ai_doubts_solved || 0}\n\n` +
@@ -689,7 +689,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
       action: 'wa_pulse_active',
       reply:
         `✅ *12-Hour WhatsApp Pulse Active (Every ${status?.interval_hours || 12}h)*\n` +
-        `Every ~${status?.interval_hours || 12} hours, SuprO sends a smart 1-tap question (Budget log, +15 XP Quiz, Mandi rate, or GST Bill) so tapping 1 button keeps your 24h free session continuously alive!\n\n` +
+        `Every ~${status?.interval_hours || 12} hours, AISOLOGY sends a smart 1-tap question (Budget log, +15 XP Quiz, Mandi rate, or GST Bill) so tapping 1 button keeps your 24h free session continuously alive!\n\n` +
         card.message,
       buttons: card.buttons,
     };
@@ -709,7 +709,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
       reply:
         `🗓️ *Custom Hourly Family Event Saved!*\n` +
         `⏰ Every day at *${String(customEv.ist_hour).padStart(2, '0')}:00 IST*: *${customEv.title}*\n\n` +
-        `SuprO will engage your family via WhatsApp automatically at this hour whenever your 24h window is active.`,
+        `AISOLOGY will engage your family via WhatsApp automatically at this hour whenever your 24h window is active.`,
       buttons: [
         { id: 'act_hourly_plan', title: '🗓️ Hourly Plan' },
         { id: 'act_360_digest', title: '🌅 360° Brief' },
@@ -768,7 +768,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
       action: 'wa_daily_2x',
       reply:
         `🌅 *Light 2X Daily Plan Activated!*\n` +
-        `SuprO will engage your family at *08:00 AM* & *08:00 PM IST* (+ custom reminders) without extra hourly pings.\n\n` +
+        `AISOLOGY will engage your family at *08:00 AM* & *08:00 PM IST* (+ custom reminders) without extra hourly pings.\n\n` +
         formatUserDailyPlanWhatsApp(plan),
       buttons: [
         { id: 'act_daily_plan', title: '🗓️ Daily Plan' },
@@ -1052,7 +1052,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
     return {
       action: 'wa_biz_registered',
       reply:
-        `🏢 *Business Published to SuprO Family Network!*\n` +
+        `🏢 *Business Published to AISOLOGY Family Network!*\n` +
         `🏪 *Shop:* *${biz.shop_name}* (${getCategoryMeta(biz.category).label})\n` +
         `📍 *Location:* ${biz.village || biz.district} (${biz.pincode || 'TN'})\n` +
         `💳 *Direct Cell / UPI:* +91 ${biz.owner_phone} • \`${biz.upi_id}\`\n\n` +
@@ -1395,7 +1395,7 @@ async function processWhatsAppDbQuery({ text, clean10, contactName, hubData }) {
     return {
       action: 'wa_admin_ops_summary',
       reply:
-        `🛡️ *SuprO Pincode Ops Desk (${auth.highest_role.toUpperCase()})*\n` +
+        `🛡️ *AISOLOGY Pincode Ops Desk (${auth.highest_role.toUpperCase()})*\n` +
         `👤 *+91 ${auth.phone}* • Scope: *${snap.selected_pincode}*\n\n` +
         `📊 *Classified Counts:*\n` +
         `• Users/Families: *${(c.users_and_families || []).length}*\n` +
@@ -1447,7 +1447,7 @@ function buildRoleAwareVisionPrompt({ rawText = '', hubData = null, inputType = 
 
   if (isMathOrStudent) {
     return (
-      `You are SuprO Student AI Tutor for Tamil Nadu (${loc}). Input type: ${inputType}.\n` +
+      `You are AISOLOGY Student AI Tutor for Tamil Nadu (${loc}). Input type: ${inputType}.\n` +
       `${userQuestion}\n` +
       `Read the question/equation/diagram carefully from this ${inputType}:\n` +
       `1) Restate the exact question clearly.\n` +
@@ -1471,7 +1471,7 @@ function buildRoleAwareVisionPrompt({ rawText = '', hubData = null, inputType = 
 
   if (isStartupOrBiz) {
     return (
-      `You are SuprO TN MSME & Startup Advisor AI in ${loc}. Input type: ${inputType}.\n` +
+      `You are AISOLOGY TN MSME & Startup Advisor AI in ${loc}. Input type: ${inputType}.\n` +
       `${userQuestion}\n` +
       `Inspect this business bill, GST/Udyam/bank form, loan sheet, or product image:\n` +
       `1) Extract key numbers, amounts, GST/Udyam/tax items or product details.\n` +

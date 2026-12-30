@@ -233,10 +233,10 @@ async function initTelegramFirstTimeOtp({ phone, source = 'web' }) {
       const { sendTelegramMessage } = require('./telegramBotService');
       const sent = await sendTelegramMessage(
         profile.telegram_chat_id,
-        `🔐 *SuprO First-Time Setup OTP*\n\n` +
+        `🔐 *AISOLOGY First-Time Setup OTP*\n\n` +
           `📱 Mobile: *+91 ${clean10}*\n` +
           `🔢 *6-Digit OTP:* *${otp}*\n\n` +
-          `Enter this code in your SuprO Web / Mobile App, then create your permanent 4-digit PIN.`
+          `Enter this code in your AISOLOGY Web / Mobile App, then create your permanent 4-digit PIN.`
       );
       deliveredDirect = Boolean(sent?.ok);
     } catch (_) {}

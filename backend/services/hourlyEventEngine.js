@@ -459,7 +459,7 @@ function buildHourlyInteractiveCard(overview, eventRow = null, targetHour = null
 
   const memberNames = (overview?.members || []).map((m) => m.member_name).filter(Boolean).slice(0, 3).join(', ');
   const msg =
-    `🕐 *SuprO Family Hour • ${timeTag} (${loc})*\n` +
+    `🕐 *AISOLOGY Family Hour • ${timeTag} (${loc})*\n` +
     `📌 *${title}*` +
     (titleTa ? `\n_${titleTa}_` : '') +
     `\n\n${hint}\n\n` +

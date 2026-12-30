@@ -13,9 +13,9 @@ const PUBLIC_API_BASE = (process.env.PUBLIC_API_BASE || 'https://api.aisology.wi
 
 function buildUpiUri({ upiId, shopName, amount, orderNo, note } = {}) {
   const cleanUpi = String(upiId || '').trim();
-  const cleanName = String(shopName || 'SuprO Shop').trim().slice(0, 60);
+  const cleanName = String(shopName || 'AISOLOGY Shop').trim().slice(0, 60);
   const amt = Math.max(0, Number(amount) || 0).toFixed(2);
-  const tn = String(note || orderNo || 'SuprO Order').trim().slice(0, 60);
+  const tn = String(note || orderNo || 'AISOLOGY Order').trim().slice(0, 60);
   return `upi://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(cleanName)}&am=${amt}&cu=INR&tn=${encodeURIComponent(tn)}`;
 }
 
@@ -58,7 +58,7 @@ async function resolveShopPaymentDetails({ sellerPhone, sellerName, explicitUpi 
   return {
     seller_phone: clean10 || '6381029380',
     seller_whatsapp: waNumber || `91${clean10 || '6381029380'}`,
-    seller_name: name || 'SuprO Partner Shop',
+    seller_name: name || 'AISOLOGY Partner Shop',
     seller_upi: resolvedUpi,
     has_verified_upi: hasVerifiedUpi,
   };
@@ -125,7 +125,7 @@ async function createShopOrderAndPayLinks({
       shop.seller_upi,
       shop.has_verified_upi,
       item_id ? String(item_id) : null,
-      String(item_title || 'SuprO Item').slice(0, 120),
+      String(item_title || 'AISOLOGY Item').slice(0, 120),
       cleanQty,
       cleanUnit,
       cleanGst,
@@ -184,7 +184,7 @@ async function dispatchWhatsAppOrderPaymentOptions({ buyerTo, order, notifySelle
     `🏪 *Shop / Provider:* ${order.seller_name}\n` +
     `📱 *Shop Cell (GPay / PhonePe / Call):* +91 ${order.seller_phone}\n` +
     `${upiModeNote}\n\n` +
-    `📷 *Scan this QR Code directly with GPay, PhonePe, Paytm or BHIM (0% SuprO fee)!*`;
+    `📷 *Scan this QR Code directly with GPay, PhonePe, Paytm or BHIM (0% AISOLOGY fee)!*`;
 
   // 1. Send live Shop UPI QR Image inside WhatsApp chat
   const qrRes = await sendWhatsAppMessage(buyerTo, qrCaption, {
@@ -230,7 +230,7 @@ async function dispatchWhatsAppOrderPaymentOptions({ buyerTo, order, notifySelle
     const cleanBuyer10 = normalizePhone(buyerTo).clean10;
     if (order.seller_phone !== cleanBuyer10 || process.env.ALLOW_SELF_SELLER_PING === 'true') {
       const sellerMsg =
-        `🔔 *New SuprO Order Received!*\n\n` +
+        `🔔 *New AISOLOGY Order Received!*\n\n` +
         `🧾 *Order:* ${order.order_no}\n` +
         `📦 *Item:* ${order.item_title} × ${order.qty}\n` +
         `💰 *Amount:* *₹${Number(order.total_amount).toFixed(2)}*\n` +

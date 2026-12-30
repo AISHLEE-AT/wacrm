@@ -538,7 +538,7 @@ async function askAiCascade({
     needs_gemini_key: !hasPersonalGeminiKey,
     gemini_key_url: GEMINI_KEY_ACCESS_URL,
     gemini_setup_guide: !hasPersonalGeminiKey ? GEMINI_SETUP_GUIDE : undefined,
-    reply: fb?.reply || 'வணக்கம்! நான் *SIA (மக்கள் AI)* — SuprO உதவியாளர். உங்கள் கேள்விக்கு தமிழிலோ ஆங்கிலத்திலோ உதவ தயார்.',
+    reply: fb?.reply || 'வணக்கம்! நான் *SIA (மக்கள் AI)* — AISOLOGY உதவியாளர். உங்கள் கேள்விக்கு தமிழிலோ ஆங்கிலத்திலோ உதவ தயார்.',
     attempts,
   };
 }

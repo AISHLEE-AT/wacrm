@@ -121,7 +121,7 @@ async function generateCitizenPetition({
 }) {
   const { clean10 } = normalizePhone(phone);
   const resolved = await resolveAuthorityAndReps({ query: details || district, district, pincode, tierId: tier_id });
-  const applicantName = full_name || `Citizen (${clean10 || 'SuprO'})`;
+  const applicantName = full_name || `Citizen (${clean10 || 'AISOLOGY'})`;
   const locLine = [resolved.village, resolved.taluk, resolved.district, resolved.pincode].filter(Boolean).join(', ');
   const today = new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' });
 
@@ -272,7 +272,7 @@ async function auditCitizenDocument({ text = '', imageBase64 = '', docType = 'de
       fallbackBuilder: () => ({
         source: 'supro_tnega_validator',
         reply:
-          `📜 ஆவணச் சரிபார்ப்பு (SuprO TNeGA Validator):\n` +
+          `📜 ஆவணச் சரிபார்ப்பு (AISOLOGY TNeGA Validator):\n` +
           `• பட்டா பெயர் மாற்றம் (உட்பிரிவு இல்லை): அரசு கட்டணம் ₹0 (இலவசம்) / உட்பிரிவு: ₹60.\n` +
           `• சரிபார்க்க வேண்டியவை: 13–30 ஆண்டு வில்லங்கச் சான்றிதழ் (EC - tnreginet.gov.in), பதிவு செய்யப்பட்ட கிரையப் பத்திர எண், மற்றும் ஆதார் பெயர் பொருத்தம்.`,
       }),
@@ -291,7 +291,7 @@ async function auditCitizenDocument({ text = '', imageBase64 = '', docType = 'de
     verified: true,
     doc_type: docType,
     summary:
-      `📜 ஆவணச் சரிபார்ப்பு (SuprO TNeGA Validator):\n` +
+      `📜 ஆவணச் சரிபார்ப்பு (AISOLOGY TNeGA Validator):\n` +
       `• பட்டா பெயர் மாற்றம் (உட்பிரிவு இல்லை): அரசு கட்டணம் ₹0 (இலவசம்) / உட்பிரிவு: ₹60.\n` +
       `• சரிபார்க்க வேண்டியவை: 13–30 ஆண்டு வில்லங்கச் சான்றிதழ் (EC - tnreginet.gov.in), பதிவு செய்யப்பட்ட கிரையப் பத்திர எண், மற்றும் ஆதார் பெயர் பொருத்தம்.`,
   };
@@ -392,7 +392,7 @@ async function generateStartupPitchPlan({ idea = '', business_type = 'Local Star
         `• *Idea:* ${cleanIdea} (Est. Capital: ${budget})\n` +
         `• *Step 1 (₹0):* Register Udyam MSME Aadhaar free at udyamregistration.gov.in.\n` +
         `• *Step 2 (Subsidy):* Apply via DIC UYEGP (25% subsidy) or PMEGP (35% rural subsidy) / PM MUDRA (collateral-free up to ₹20L).\n` +
-        `• *Step 3 (Customers):* List your catalog in SuprO DealO Pincode Store + collect 0% fee UPI directly.`,
+        `• *Step 3 (Customers):* List your catalog in AISOLOGY DealO Pincode Store + collect 0% fee UPI directly.`,
     }),
   });
   return { source: ai.source, provider: ai.provider, plan: ai.reply };

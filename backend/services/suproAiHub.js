@@ -88,7 +88,7 @@ async function askSiaAi(message, context = {}) {
     : 'User Location: Tamil Nadu.';
   const hubCtx = `Active Hub: ${context.active_hub || 'family'}.`;
   const systemPrompt =
-    `You are SIA (Super Intelligent Agent / மக்கள் AI) inside SuprO Super App for Tamil Nadu.\n` +
+    `You are SIA (Super Intelligent Agent / மக்கள் AI) inside AISOLOGY App for Tamil Nadu.\n` +
     `${geoCtx} ${hubCtx}\n` +
     `Be Apple-simple: short, crisp, actionable (max 5-7 lines). Reply in simple Tamil + English terms if user writes Tamil, or clear English if user writes English. ` +
     `Cover Family (Patta RSO 31 ₹0 non-subdivision / ₹60 subdivision, Ration, MLA/Collector petitions), Student (10th/12th/NEET/TNPSC/Math step-by-step/TestO), Agriculture (TNAU crop advice, Mandi rates, RentO tractors), and Startup/Business (Udyam Free ₹0, TANSEED, UYEGP, PMEGP, MUDRA, DealO store, GroupO SHG).`;
@@ -169,8 +169,8 @@ async function sendHubPicker(to, hubData, bannerText) {
     'Open Menu',
     WHATSAPP_MENU_BLUEPRINT.root_sections,
     {
-      headerText: 'SuprO • மக்கள் AI',
-      footerText: '4 Hubs • 5 Forms • 10 TNeGA • 14 Solvers',
+      headerText: 'AISOLOGY • மக்கள் AI',
+      footerText: 'Study, Mock Tests, AI Helper & Admissions',
     }
   );
   return body;
@@ -218,7 +218,7 @@ async function sendHubHome(to, hubId, hubData) {
     btnLabel,
     [{ title: `${HUB_CONFIG[hubId]?.title_en || 'Hub'} Actions`, rows: menuRows }],
     {
-      headerText: HUB_CONFIG[hubId]?.title_ta || 'SuprO Hub',
+      headerText: HUB_CONFIG[hubId]?.title_ta || 'AISOLOGY Hub',
       footerText: 'Apple-Simple • Same DB Across App & Web',
     }
   );
@@ -276,7 +276,7 @@ async function sendOnboardingRoleSelector({ to, clean10, hubData, bannerPrefix =
   await setWaSession(clean10, 'awaiting_ad_role', 'family', {});
   const msg =
     `${bannerPrefix ? bannerPrefix + '\n\n' : ''}${pinTxt}${mlaTxt}\n\n` +
-    `👤 *Select Your Category to Personalize Your SuprO App:*\n` +
+    `👤 *Select Your Category to Personalize Your AISOLOGY App:*\n` +
     `Tap Business, Farmer or Student below (or reply *FAMILY* for Family/TNeGA Hub):`;
   await sendInteractiveButtons(to, msg, [
     { id: 'onb_role_business', title: '🏪 Business / Shop' },
@@ -361,7 +361,7 @@ async function handleWhatsAppAssistant({
       : `📍 Now send your *6-digit Pincode* (or 📎 *Location Pin*) to unlock local village & pincode services!`;
     const reply =
       `🔑 *Gemini API Key Saved Successfully!*\n\n` +
-      `Your WhatsApp & SuprO App now use *Meta AI + Gemini AI Fallback* automatically.\n${nextHint}`;
+      `Your WhatsApp & AISOLOGY App now use *Meta AI + Gemini AI Fallback* automatically.\n${nextHint}`;
     await sendInteractiveButtons(from_number, reply, [
       { id: 'act_open_hubs', title: '🏠 Open 4 Hubs' },
       { id: 'act_send_app', title: '🌐 Open Web App' },
@@ -376,8 +376,8 @@ async function handleWhatsAppAssistant({
       `🔑 *Set Your Free Gemini API Key (Set It Now)*\n\n` +
       `1️⃣ Tap *Set It Now ↗* below (Google AI Studio)\n` +
       `2️⃣ Tap *"Create API Key"* and copy (\`AIza...\`)\n` +
-      `3️⃣ Paste the \`AIza...\` key right here on WhatsApp or in SuprO App!\n\n` +
-      `⚡ SuprO cascades *Meta AI + Gemini AI + Tamil Playbooks* automatically.`;
+      `3️⃣ Paste the \`AIza...\` key right here on WhatsApp or in AISOLOGY App!\n\n` +
+      `⚡ AISOLOGY cascades *Meta AI + Gemini AI + Tamil Playbooks* automatically.`;
     await sendCtaUrlButton(from_number, msg, {
       displayText: '🔑 Set It Now ↗',
       url: GEMINI_KEY_ACCESS_URL,
@@ -389,7 +389,7 @@ async function handleWhatsAppAssistant({
   }
 
   // 0c. Facebook / Instagram Ad Click-to-WhatsApp Referral OR explicit Register Campaign Trigger
-  if ((adAttr.is_ad_arrival || /^(?:register|signup|onboard|join\s+supro)$/i.test(lower)) && !actionId) {
+  if ((adAttr.is_ad_arrival || /^(?:register|signup|onboard|join\s+supro|join\s+aisology)$/i.test(lower)) && !actionId) {
     hubData = await quickSetupUserAndFamily({
       phone: clean10,
       full_name: contactName,
@@ -424,7 +424,7 @@ async function handleWhatsAppAssistant({
         to: from_number,
         clean10,
         hubData,
-        bannerPrefix: `👋 *Welcome${contactName && !contactName.startsWith('WhatsApp User') ? ' ' + contactName : ''} to SuprO மக்கள் AI!*`,
+        bannerPrefix: `👋 *Welcome${contactName && !contactName.startsWith('WhatsApp User') ? ' ' + contactName : ''} to AISOLOGY மக்கள் AI!*`,
       });
       await logOutboundAgentMessage(conversationId, customerId, msg);
       return;
@@ -612,7 +612,7 @@ async function handleWhatsAppAssistant({
     await setWaSession(clean10, 'awaiting_location', 'family');
     const greetName = contactName && !contactName.startsWith('WhatsApp User') ? ` ${contactName}` : '';
     const promptMsg =
-      `👋 *வணக்கம்${greetName}!* Welcome to *SuprO மக்கள் AI*\n\n` +
+      `👋 *வணக்கம்${greetName}!* Welcome to *AISOLOGY மக்கள் AI*\n\n` +
       `📱 Cell & WhatsApp: *${clean10}* _(Synced with Web & Mobile App)_\n\n` +
       `📍 *Step 1 — Pin Location:* Reply with your *6-digit Pincode* (e.g. *606703*) or send 📎 *Location*.\n` +
       `👤 *Optional Name:* Send *NAME Your Name* to personalize your Family Card.\n` +
@@ -663,7 +663,7 @@ async function handleWhatsAppAssistant({
       contactName,
     });
     const otpReply =
-      `🔐 *SuprO Instant Login OTP & Auto-Unlock*\n\n` +
+      `🔐 *AISOLOGY Instant Login OTP & Auto-Unlock*\n\n` +
       `🔢 *6-Digit OTP:* *${authSess.otp}*\n` +
       `🌐 *1-Tap Open Web App:*\n👉 ${authSess.magic_url}\n\n` +
       `✅ _Any waiting Web Browser or Android App screen for ${authSess.phone} has been unlocked automatically. After first login, use your 4-digit PIN anytime!_`;
@@ -679,7 +679,7 @@ async function handleWhatsAppAssistant({
     if (!hubData?.geo?.pincode) {
       await setWaSession(clean10, 'awaiting_ad_pincode', 'family', {});
       const askMsg =
-        `👋 *Let's Personalize Your SuprO Account!*\n\n` +
+        `👋 *Let's Personalize Your AISOLOGY Account!*\n\n` +
         `📍 *Step 1 — Select Your Role Below or Reply With Your 6-Digit TN Pincode* (e.g., \`606703\`):`;
       await sendInteractiveButtons(from_number, askMsg, [
         { id: 'onb_role_business', title: '🏪 Business / Shop' },
@@ -693,7 +693,7 @@ async function handleWhatsAppAssistant({
       to: from_number,
       clean10,
       hubData,
-      bannerPrefix: `👋 *Personalize SuprO • ${contactName || clean10}*`,
+      bannerPrefix: `👋 *Personalize AISOLOGY • ${contactName || clean10}*`,
     });
     await logOutboundAgentMessage(conversationId, customerId, roleMsg);
     return;
@@ -721,7 +721,7 @@ async function handleWhatsAppAssistant({
 
   if (actionId === 'act_open_hubs' || ['menu', 'hi', 'hello', 'vanakkam', 'வணக்கம்', 'hub', 'hubs', 'start'].includes(lower)) {
     await setWaSession(clean10, 'ready', hubData?.active_hub || 'family');
-    const sent = await sendHubPicker(from_number, hubData, '✨ *SuprO Apple-Simple Menu*');
+    const sent = await sendHubPicker(from_number, hubData, '✨ *AISOLOGY Simple Menu*');
     await logOutboundAgentMessage(conversationId, customerId, sent);
     return;
   }
@@ -809,7 +809,7 @@ async function handleWhatsAppAssistant({
     const lines = drivers.slice(0, 3).map((d, i) => `${i + 1}. *${d.name || 'Driver'}* (${d.vehicle_type || 'Auto'}) • 📞 ${d.phone || 'Available'}`);
     const reply =
       `🚗 *RideO Near ${hubData?.geo?.pincode || 'You'}* (Zero Surge)\n` +
-      (lines.length > 0 ? lines.join('\n') : 'Drivers are active on the SuprO App.') +
+      (lines.length > 0 ? lines.join('\n') : 'Drivers are active on the AISOLOGY App.') +
       `\n\n🌐 Book Live: https://cdn.aisology.win/app/`;
     await sendInteractiveButtons(from_number, reply, [
       { id: 'hub_family', title: '⬅️ Family Hub' },
@@ -988,7 +988,7 @@ async function handleWhatsAppAssistant({
 
   if (actionId === 'act_exam_setup' || /^(?:exam\s+setup|switch\s+board|boards|coaches)$/i.test(lower)) {
     const setupMsg =
-      `🎯 *SuprO TestO & Tuto Online Exam Coaching*\n` +
+      `🎯 *AISOLOGY TestO & TutO Online Exam Coaching*\n` +
       `Pick your Class, Board (*CBSE / TNSB*) or Competitive Exam below (or text e.g. \`COACH 12th CBSE\`, \`COACH NEET\`, \`COACH NDA\`, \`COACH UPSC\`):`;
     await sendInteractiveList(from_number, setupMsg, 'Choose Track', [{
       title: 'KG-12th & Competitive',
@@ -1150,7 +1150,7 @@ async function handleWhatsAppAssistant({
       description: `Register under ${c.short} for local TN families`,
     }));
     const body =
-      `🏢 *Register Your Shop / Service on SuprO*\n` +
+      `🏢 *Register Your Shop / Service on AISOLOGY*\n` +
       `All registered families in *${hubData?.geo?.district || 'Tamil Nadu'} (${hubData?.geo?.pincode || ''})* will see your business & pay you 0%-fee via Cell/UPI QR!\n\n1️⃣ *Step 1/3:* Pick your business category:`;
     await sendInteractiveList(from_number, body, 'Pick Category', [{ title: 'Business Categories', rows }], {
       headerText: 'Entrepreneur Storefront Setup',
@@ -1318,7 +1318,7 @@ async function handleWhatsAppAssistant({
       reviewerPhone: clean10,
       reviewerName: contactName,
       rating: 5,
-      reviewText: 'Verified 5-Star SuprO Family Recommendation!',
+      reviewText: 'Verified 5-Star AISOLOGY Family Recommendation!',
     }).catch(() => null);
     const msg = rv
       ? `⭐ *Thank you! 5-Star rating saved.*\nUpdated rating: *${rv.rating_avg}★* (${rv.rating_count} reviews).`
@@ -1426,7 +1426,7 @@ async function handleWhatsAppAssistant({
     const isNight = actionId === 'act_goodnight';
     const msg = isNight
       ? `🌙 *Goodnight & Tomorrow Prepped!*\n✅ Today's events acknowledged: *${sched?.acknowledged_today || 1}* • Tomorrow starts cleanly at 06:00 AM IST!`
-      : `💧 *Morning Health Check-In Saved!*\n🌟 Have a prosperous day! Your SuprO Family alerts stay active for 24h.`;
+      : `💧 *Morning Health Check-In Saved!*\n🌟 Have a prosperous day! Your AISOLOGY alerts stay active for 24h.`;
     await sendInteractiveButtons(from_number, msg, [
       { id: 'act_360_digest', title: '🌅 360° Brief' },
       { id: 'act_hourly_plan', title: '🗓️ Hourly Plan' },
@@ -1438,7 +1438,7 @@ async function handleWhatsAppAssistant({
 
   if (actionId === 'act_pulse_resume') {
     const pulse = await updatePulseConfig({ phone: clean10, enabled: true });
-    const msg = `🔔 *12-Hour Check-In Pulse Resumed (Every ${pulse?.interval_hours || 12}h)!*\n\nYour 24h session is active right now. SuprO will check in with a 1-tap card every ~${pulse?.interval_hours || 12} hours.`;
+    const msg = `🔔 *12-Hour Check-In Pulse Resumed (Every ${pulse?.interval_hours || 12}h)!*\n\nYour 24h session is active right now. AISOLOGY will check in with a 1-tap card every ~${pulse?.interval_hours || 12} hours.`;
     await sendInteractiveButtons(from_number, msg, [
       { id: 'act_pulse_checkin', title: '✅ Daily Pulse' },
       { id: 'act_360_digest', title: '🌅 360° Brief' },
@@ -1557,7 +1557,7 @@ async function handleWhatsAppAssistant({
   }
 
   if (actionId === 'act_stu_testo') {
-    const msg = `🎓 *SuprO TestO Online Exam Portal*\n30,145+ NEET, TNPSC Group 2/4 & Samacheer Kalvi MCQs with instant explanations!`;
+    const msg = `🎓 *AISOLOGY TestO Online Exam Portal*\n30,145+ NEET, TNPSC Group 2/4 & Samacheer Kalvi MCQs with instant explanations!`;
     await sendCtaUrlButton(from_number, msg, {
       displayText: '🌐 Open TestO ↗',
       url: 'https://cdn.aisology.win/testo/',
@@ -1656,7 +1656,7 @@ async function handleWhatsAppAssistant({
     const lines = mach.slice(0, 3).map((m, i) => `${i + 1}. *${m.tamil_name || m.name}* — ₹${m.rate}/${m.unit || 'hr'}\n   👤 ${m.operator_name} • 📞 ${m.whatsapp_number || m.phone}`);
     const msg =
       `🚜 *RentO Farm Machinery (${hubData?.geo?.district || 'Tamil Nadu'})*\n\n` +
-      (lines.length > 0 ? lines.join('\n') : 'Tractors & harvesters ready on SuprO RentO.') +
+      (lines.length > 0 ? lines.join('\n') : 'Tractors & harvesters ready on AISOLOGY RentO.') +
       `\n\n🌐 Book: https://cdn.aisology.win/app/`;
     await sendInteractiveButtons(from_number, msg, [
       { id: 'act_order_list', title: '🛒 Order + Pay QR' },
@@ -1704,7 +1704,7 @@ async function handleWhatsAppAssistant({
     const lines = groups.slice(0, 3).map((g, i) => `${i + 1}. *${g.name}* (${g.village}, ${g.district}) • Leader: ${g.leader_phone}`);
     const msg =
       `👥 *SHG & GroupO Ledgers (${hubData?.geo?.district || 'TN'})*\n\n` +
-      (lines.length > 0 ? lines.join('\n') : 'Create or join a village SHG ledger on SuprO GroupO.');
+      (lines.length > 0 ? lines.join('\n') : 'Create or join a village SHG ledger on AISOLOGY GroupO.');
     await sendInteractiveButtons(from_number, msg, [
       { id: 'hub_entrepreneur', title: '⬅️ Biz Hub' },
       { id: 'act_open_hubs', title: '🏠 All Hubs' },
@@ -1737,7 +1737,7 @@ async function handleWhatsAppAssistant({
   if (actionId === 'act_tn_problems' || (!mediaId && /^(?:help|problems|scenarios|solve|commands|guide|உதவி|பிரச்சனைகள்)$/i.test(lower))) {
     const cat = getScenarioCatalog({ hub: 'all', lang: 'ta' });
     const msg =
-      `⚡ *SuprO மக்கள் AI — 14 TN Problem Solvers*\n` +
+      `⚡ *AISOLOGY மக்கள் AI — 14 TN Problem Solvers*\n` +
       `📥 *நீங்கள் அனுப்பக்கூடிய Input வகைகள்:*\n` +
       `• 💬 தமிழ் / English உரை (எ.கா: *patta*, *ration*, *eb*, *quiz*, *udyam*)\n` +
       `• 📸 புகைப்படம் (கணக்கு கேள்வி, பயிர் இலை, EB பில், பத்திரம்)\n` +
@@ -1806,7 +1806,7 @@ async function handleWhatsAppAssistant({
   if (actionId === 'act_stu_schol' || (!mediaId && /\b(scholarship|stipend|pudhumai|pudhalvan|graduate)\b/i.test(lower))) {
     const { getStudentScholarships } = require('./makkalSiaEngines');
     const items = getStudentScholarships().map((s, i) => `${i + 1}. *${s.name_ta}* (${s.name_en})`).join('\n');
-    const msg = `🎓 *Tamil Nadu Student Scholarships*\n\n${items}\n\n🌐 Apply / Check in SuprO Web (aisology.win): https://cdn.aisology.win/app/`;
+    const msg = `🎓 *Tamil Nadu Student Scholarships*\n\n${items}\n\n🌐 Apply / Check in AISOLOGY Web (aisology.win): https://aisology.win/`;
     await sendInteractiveButtons(from_number, msg, [
       { id: 'act_stu_quiz', title: '📝 Daily Quiz' },
       { id: 'act_open_hubs', title: '🏠 All Hubs' },
@@ -1830,7 +1830,7 @@ async function handleWhatsAppAssistant({
     if (modHit) {
       if (modHit.listSections) {
         await sendInteractiveList(from_number, modHit.reply, modHit.listButtonLabel || 'Open Module', modHit.listSections, {
-          headerText: modHit.headerText || 'SuprO Modules',
+          headerText: modHit.headerText || 'AISOLOGY Modules',
           footerText: modHit.footerText || 'Tap any service',
         });
       } else {
@@ -1847,7 +1847,7 @@ async function handleWhatsAppAssistant({
     if (dbHit) {
       if (dbHit.listSections) {
         await sendInteractiveList(from_number, dbHit.reply, dbHit.listButtonLabel || 'Browse Modules', dbHit.listSections, {
-          headerText: dbHit.headerText || 'SuprO Complete Super App',
+          headerText: dbHit.headerText || 'AISOLOGY Portal',
           footerText: dbHit.footerText || 'All Modules on WhatsApp',
         });
       } else {
@@ -1888,7 +1888,7 @@ async function handleWhatsAppAssistant({
       `SELECT ai_reply FROM sia_query_logs WHERE phone = $1 AND ai_reply IS NOT NULL ORDER BY created_at DESC LIMIT 1`,
       [clean10]
     ).catch(() => ({ rows: [] }));
-    const speakText = lastRes.rows[0]?.ai_reply || 'வணக்கம்! நான் சுப்ரோ மக்கள் AI உதவியாளர். உங்கள் கேள்வியை அனுப்புங்கள்.';
+    const speakText = lastRes.rows[0]?.ai_reply || 'வணக்கம்! நான் ஐசாலஜி (AISOLOGY) மக்கள் AI உதவியாளர். உங்கள் கேள்வியை அனுப்புங்கள்.';
     const tts = await synthesizeVoiceover(speakText, hubData?.profile?.preferred_lang || 'ta');
     if (tts?.voiceUrl) {
       await sendWhatsAppMessage(from_number, '', { mediaKind: 'audio', mediaUrl: tts.voiceUrl });
@@ -1933,7 +1933,7 @@ async function handleWhatsAppAssistant({
     .replace(/^(?:voice|audio|voiceover)\s*[:\-]?\s*/i, '')
     .trim();
 
-  let aiPrompt = cleanedPromptText || 'How can SuprO help my family?';
+  let aiPrompt = cleanedPromptText || 'How can AISOLOGY help my family?';
   if (audioBase64 && !cleanedPromptText) {
     const audioTranscript = await transcribeAudioMessage({
       audioBase64,
@@ -1980,7 +1980,7 @@ async function handleWhatsAppAssistant({
     aiPrompt = buildRoleAwareVisionPrompt({ rawText: cleanedPromptText, hubData, inputType: 'PDF document/form' });
   } else if (imageBase64) {
     aiPrompt = buildRoleAwareVisionPrompt({ rawText: cleanedPromptText, hubData, inputType: 'photo' });
-  } else if (audioBase64 && aiPrompt === (cleanedPromptText || 'How can SuprO help my family?')) {
+  } else if (audioBase64 && aiPrompt === (cleanedPromptText || 'How can AISOLOGY help my family?')) {
     aiPrompt = '';
   }
 

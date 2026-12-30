@@ -5,7 +5,7 @@ const { normalizePhone } = require('./geo');
 
 const OFFICIAL_UPI_MOBILE = process.env.OFFICIAL_UPI_MOBILE || '9486335870';
 const OFFICIAL_UPI_VPA = process.env.OFFICIAL_UPI_VPA || `${OFFICIAL_UPI_MOBILE}@upi`;
-const OFFICIAL_UPI_MERCHANT = process.env.OFFICIAL_UPI_MERCHANT || 'SuprO Services Tamil Nadu';
+const OFFICIAL_UPI_MERCHANT = process.env.OFFICIAL_UPI_MERCHANT || 'Aishlee Technology AISOLOGY';
 const MONTHLY_PRICE_INR = 99;
 const TRIAL_PROMO_CODE = 'AISHLEE';
 const TRIAL_DAYS = 30;
@@ -80,7 +80,7 @@ function formatDateDdMmYyyy(d) {
 function buildOfficialUpiBundle(sub, { enableAutopay = true, payerUpiId = '' } = {}) {
   const amount = Number(sub.monthly_price_inr || MONTHLY_PRICE_INR).toFixed(2);
   const shortId = String(sub.id).slice(0, 8).toUpperCase();
-  const note = `SuprO ${sub.service_code} Sub ${shortId}`;
+  const note = `AISOLOGY ${sub.service_code} Sub ${shortId}`;
   const trRef = `SUPRO${shortId}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 
   const upiPayLink =

@@ -91,8 +91,8 @@ export async function POST(request: Request) {
 
     // Construct the interactive message body
     const headerTitle = isRento 
-      ? `🚜 *NEW SUPRO RENTO (AGRI / CARGO) REQUEST* 🚜` 
-      : `🚨 *NEW SUPRO RIDEO BOOKING REQUEST* 🚨`;
+      ? `🚜 *NEW AISOLOGY RENTO (AGRI / CARGO) REQUEST* 🚜` 
+      : `🚨 *NEW AISOLOGY RIDEO BOOKING REQUEST* 🚨`;
 
     const serviceLabel = isRento ? `🌾 *Service / Equipment:*` : `🚗 *Vehicle:*`;
     const locLabel = isRento ? `📍 *Farm / Field Location:*` : `📍 *Pickup Location:*`;
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
       (distance_km && parseFloat(distance_km) > 0 ? `📏 *Distance:* ${distance_km} km\n` : '') +
       `💰 *Estimated Fare:* ₹${estimated_fare}\n\n` +
       `⚡ *Action Required:*\n` +
-      `👉 *Open your SuprO App -> DriveO page to Accept & Confirm or Contact the Customer immediately.*\n` +
+      `👉 *Open your AISOLOGY App -> DriveO page to Accept & Confirm or Contact the Customer immediately.*\n` +
       `🔢 *Trip PIN (OTP):* (Customer will share the 4-digit PIN upon arrival to start work)\n\n` +
       pickupMap +
       dropMap +

@@ -41,7 +41,7 @@ export class TeachOWhatsAppService {
       .join('\n');
 
     return (
-      `🔔 *SuprO TeachO • Daily Study Alert* 🔔\n\n` +
+      `🔔 *AISOLOGY TutO • Daily Study Alert* 🔔\n\n` +
       `வணக்கம் / Hello *${studentName}*! 👋\n` +
       `Your active learning session for *${courseTitle}* is ready!\n\n` +
       `📅 *Today's Milestone:* Day ${currentDay} of ${totalDays}\n` +
@@ -50,7 +50,7 @@ export class TeachOWhatsAppService {
       `${taskLines}\n\n` +
       `🤖 *AI Doubt Solver:* Ask any doubt 24/7 in English & Tamil.\n` +
       `📝 *TestO Assessment:* Take your 15-minute concept test to lock in XP.\n\n` +
-      `🚀 *Continue Learning:* https://supro.poovisri.com/teacho\n` +
+      `🚀 *Continue Learning:* https://aisology.win/tuto\n` +
       `_Keep up the momentum and achieve Centum!_ ✨`
     );
   }
@@ -91,11 +91,11 @@ export class TeachOWhatsAppService {
     const text =
       `🎉 *Course Registration Confirmed!* 🎓\n\n` +
       `Hello *${studentName}*,\n` +
-      `Welcome to *${courseTitle}* on SuprO TeachO!\n\n` +
+      `Welcome to *${courseTitle}* on AISOLOGY TutO!\n\n` +
       `📅 *Program Duration:* ${totalDays} Structured Daily Steps\n` +
       `⏰ *Daily Study Routine:* 4 micro-lessons (~80 mins/day)\n` +
       `🤖 *AI Tutor & TestO Exam Engine:* Activated for your number.\n\n` +
-      `Open your daily routine: https://supro.poovisri.com/teacho\n` +
+      `Open your daily routine: https://aisology.win/tuto\n` +
       `Happy Learning! 🌟`;
 
     const waUrl = `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(text)}`;

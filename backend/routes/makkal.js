@@ -41,7 +41,7 @@ router.post(['/ai', '/ai/generate'], async (req, res) => {
     const docBase64 = body.docBase64 || body.pdfBase64 || (isDoc ? firstAtt?.base64 : '') || '';
 
     const defaultSysPrompt =
-      `You are SIA (மக்கள் AI) in SuprO Super App for Tamil Nadu` +
+      `You are SIA (மக்கள் AI) in AISOLOGY App for Tamil Nadu` +
       (body.pincode ? ` (${body.district || 'TN'} - ${body.pincode})` : '') +
       `. Active hub: ${body.active_hub || body.hub || 'family'}. ` +
       `Verified TN rules: RSO 31 Patta non-subdivision fee ₹0 / subdivision ₹60; Smart Ration ₹0; Udyam MSME ₹0; RTI ₹10. Be concise and accurate.`;
@@ -155,13 +155,13 @@ router.get('/news/live', async (req, res) => {
         module: 'student',
         title_ta: 'புதுமைப் பெண் & தமிழ்ப் புதல்வன் (₹1,000/மாதம்) + TestO 30,145+ வினாக்கள் தயார்',
         title_en: 'TN Student Stipends (₹1,000/mo) & 30,145+ NEET/TNPSC Practice Qs Active',
-        source_name: 'SuprO Student Arena',
+        source_name: 'AISOLOGY Student Arena',
       },
       {
         module: 'agriculture',
         title_ta: 'உழவர் சந்தை: பொன்னி நெல் ₹2,850/100kg | மஞ்சள் ₹14,200 | தேங்காய் ₹18,500',
         title_en: 'TN Mandi Snapshot: Paddy Ponni ₹2,850/qtl • Turmeric ₹14,200 • Coconut ₹18,500',
-        source_name: 'TNAU & SuprO Mandi',
+        source_name: 'TNAU & AISOLOGY Mandi',
       },
       {
         module: 'startup',

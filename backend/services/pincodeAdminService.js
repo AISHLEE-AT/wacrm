@@ -168,7 +168,7 @@ async function appointPincodeStaff({
 
   if (notifyWhatsApp) {
     const welcome =
-      `🛡️ *SuprO Pincode Authority Appointed!*\n\n` +
+      `🛡️ *AISOLOGY Pincode Authority Appointed!*\n\n` +
       `👤 *Staff:* +91 ${target10}\n` +
       `🏅 *Role:* *${cleanRole.replace('_', ' ').toUpperCase()}*\n` +
       `📍 *Assigned Pincode:* *${cleanPin}*\n` +
@@ -404,7 +404,7 @@ async function moderateBusinessByStaff({ actorPhone, businessPhone, verify, acti
   if (verify === true) {
     sendWhatsAppMessage(
       `91${clean10}`,
-      `✅ *Verified Badge Approved!*\nYour shop *${biz.shop_name}* (${biz.pincode || 'TN'}) is now Verified by SuprO Pincode Operations (+91 ${authority.phone}).`
+      `✅ *Verified Badge Approved!*\nYour shop *${biz.shop_name}* (${biz.pincode || 'TN'}) is now Verified by AISOLOGY Pincode Operations (+91 ${authority.phone}).`
     ).catch(() => {});
   }
 
@@ -467,7 +467,7 @@ async function sendPincodeBroadcast({ actorPhone, pincode, message } = {}) {
   );
 
   let sentCount = 0;
-  const formatted = `📢 *SuprO Pincode Desk (${cleanPin}) Notice*\n\n${cleanMsg}\n\n_Issued by Pincode Authority (+91 ${authority.phone})_`;
+  const formatted = `📢 *AISOLOGY Pincode Desk (${cleanPin}) Notice*\n\n${cleanMsg}\n\n_Issued by Pincode Authority (+91 ${authority.phone})_`;
   for (const r of recRes.rows) {
     const out = await sendWhatsAppMessage(r.wa_phone, formatted).catch(() => ({ success: false }));
     if (out?.success) sentCount += 1;
