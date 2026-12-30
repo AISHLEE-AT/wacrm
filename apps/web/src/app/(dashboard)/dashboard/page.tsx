@@ -219,7 +219,7 @@ export default function EducationDashboardPage() {
         icon: Compass,
         color: 'amber',
         title: isTa ? 'AdmitO சேர்க்கை வழிகாட்டி' : 'AdmitO Admission Guide',
-        desc: isTa ? 'பள்ளி (CBSE/IB), கல்லூரி, SWOT & வெளிநாடு' : 'School (CBSE/IB), College UG/PG, SWOT & Abroad',
+        desc: isTa ? 'படிப்புகள் (CA, Law, ITI, பேஷன்), பள்ளி & PG' : 'Courses (CA, Law, Film, Fashion, ITI, Diploma), Schools & PG',
       },
     ];
   })();

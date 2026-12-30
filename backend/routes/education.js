@@ -781,7 +781,7 @@ router.post('/admin/users/course', async (req, res) => {
 router.get('/admito/hub', async (req, res) => {
   try {
     const { getAdmitoHub } = require('../services/admitoService');
-    const data = await getAdmitoHub(req.query.phone || '', req.query.stage || '');
+    const data = await getAdmitoHub(req.query.phone || '', req.query.stage || '', req.query.category || '');
     return res.json({ status: 'success', ...data });
   } catch (err) {
     return res.status(500).json({ status: 'error', error: err.message });

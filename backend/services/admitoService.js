@@ -1,6 +1,12 @@
 const { pool } = require('../db');
 const { normalizePhone } = require('./geo');
 const { evaluateMarksCutoff } = require('./autoBotEngine');
+const {
+  ADMITO_CATEGORY_LIST,
+  ADMITO_INSTITUTION_CATALOG,
+  ADMITO_COURSE_SWOT_LIBRARY,
+  CURATED_COUNSELING_VIDEOS,
+} = require('./admitoCatalogData');
 
 let admitoSchemaPromise = null;
 
@@ -67,331 +73,25 @@ function extractYoutubeId(rawUrl = '') {
   return m ? m[1] : '';
 }
 
-const ADMITO_INSTITUTION_CATALOG = [
-  // ── SCHOOL ADMISSIONS (Samacheer, CBSE, ICSE, IB/Cambridge) ──────────────────
-  {
-    id: 'sch_jnv_kvs_govt',
-    stage: 'school',
-    category: 'school_board',
-    region: 'india',
-    board: 'CBSE (Govt Merit Free)',
-    name: 'Jawahar Navodaya Vidyalaya (JNV) & Kendriya Vidyalaya',
-    tamil_name: 'நவோதயா & கேந்திரிய வித்யாலயா (CBSE இலவசப் பள்ளி)',
-    city: 'All Districts, Tamil Nadu & India',
-    fees_band: 'Free / ₹0 Tuition + Hostel (JNV Class 6–12)',
-    cutoff_or_eligibility: 'JNVST Selection Test (Class 6 / 9 / 11)',
-    portal_url: 'https://navodaya.gov.in',
-    swot: {
-      s: ['Zero/minimal fees with CBSE English-medium quality & free hostel (JNV)', 'Strong peer group & NDA/NEET/JEE base'],
-      w: ['Entry test competition is high; Class 6 application closes early each year'],
-      o: ['75% rural reservation benefit; smooth shift to IIT/AIIMS coaching'],
-      t: ['Missing the JNVST annual application window loses a free merit seat'],
-    },
-  },
-  {
-    id: 'sch_tn_cbse_top',
-    stage: 'school',
-    category: 'school_board',
-    region: 'tn',
-    board: 'CBSE / NCERT',
-    name: 'Top CBSE Schools (PSBB, Chettinad, DAV, Adhyapana)',
-    tamil_name: 'சிறந்த CBSE பள்ளிகள் (PSBB, செட்டிநாடு, DAV)',
-    city: 'Chennai, Coimbatore, Madurai, Trichy, District HQ',
-    fees_band: '₹45,000 – ₹1,40,000 / yr (25% RTE Free Quota Available)',
-    cutoff_or_eligibility: 'LKG–9 Admission Test / RTE 25% Quota for Low-Income',
-    portal_url: 'https://rte.tnschools.gov.in',
-    swot: {
-      s: ['NCERT syllabus matches 100% with NEET, JEE, CUET & UPSC', 'Balanced English fluency + conceptual learning'],
-      w: ['Private fees can be costly unless applied under TN RTE 25% free quota'],
-      o: ['Smooth nationwide transfer & national entrance alignment from Class 6'],
-      t: ['Confirm real CBSE affiliation number before paying admission advance'],
-    },
-  },
-  {
-    id: 'sch_intl_ib_igcse',
-    stage: 'school',
-    category: 'school_board',
-    region: 'india',
-    board: 'IB / Cambridge IGCSE (International)',
-    name: 'IB & Cambridge International Schools (KIS, American Intl, Oakridge)',
-    tamil_name: 'சர்வதேச IB & கேம்பிரிட்ஜ் பள்ளிகள் (வெளிநாட்டு உயர்கல்விக்கு)',
-    city: 'Kodaikanal, Chennai, Bengaluru, Coimbatore',
-    fees_band: '₹1,80,000 – ₹7,50,000 / yr (Merit Scholarships Exist)',
-    cutoff_or_eligibility: 'LKG–12 Portfolio, English Interaction & Assessment',
-    portal_url: 'https://www.ibo.org',
-    swot: {
-      s: ['Globally accepted for US/UK/Germany/Singapore universities', 'Inquiry-based projects, labs & fluent English presentation'],
-      w: ['Expensive tuition; NOT tailored for Tamil Nadu TNEA or NEET state pattern'],
-      o: ['Direct scholarship pathways to global universities without extra bridge year'],
-      t: ['Do NOT switch to IB in Class 11 if the student targets NEET/TNEA state exams'],
-    },
-  },
-
-  // ── UG MEDICAL & ALLIED HEALTH (NEET + NURSING + AYUSH) ─────────────────────
-  {
-    id: 'ug_mmc_aiims_neet',
-    stage: 'ug',
-    category: 'medical',
-    region: 'tn',
-    board: 'NEET UG',
-    name: 'Madras Medical College (MMC), Stanley, CMC Vellore & AIIMS Madurai',
-    tamil_name: 'மெட்ராஸ் மருத்துவக் கல்லூரி, ஸ்டான்லி, CMC & எய்ம்ஸ்',
-    city: 'Chennai, Vellore, Madurai, New Delhi (AIIMS)',
-    fees_band: '₹18,000 – ₹55,000 / yr (Govt MBBS Quota)',
-    cutoff_or_eligibility: 'NEET 610+ (AIQ/OC) · 545+ (BC) · 450+ (Govt School 7.5% Quota)',
-    portal_url: 'https://tnmedicalselection.net',
-    swot: {
-      s: ['Very low Govt fee, massive patient exposure & top PG NEET clinical training', '7.5% TN Govt School quota helps village students win free MBBS seats'],
-      w: ['Ultra-high cutoff; wrong Physics numericals cost 20–40 marks easily'],
-      o: ['Guaranteed career respect; clear PG/Govt doctor/research path'],
-      t: ['Private deemed MBBS fees (₹20–25L/yr) trap families in heavy loans if score <500'],
-    },
-  },
-  {
-    id: 'ug_nursing_allied_health',
-    stage: 'ug',
-    category: 'medical',
-    region: 'tn',
-    board: '12th PCB Merit / Paramedical',
-    name: 'Govt Nursing, B.Sc Allied Health, BPT & Pharm.D (TN Medical Directorate)',
-    tamil_name: 'அரசு செவிலியர் (B.Sc Nursing), பிசியோதெரபி & துணை மருத்துவம்',
-    city: 'Chennai, Coimbatore, Madurai, Salem, Thanjavur',
-    fees_band: '₹5,000 – ₹35,000 / yr (High Global Job Demand)',
-    cutoff_or_eligibility: '12th Biology + Physics + Chemistry Marks (No NEET Donation)',
-    portal_url: 'https://tnmedicalselection.net',
-    swot: {
-      s: ['Immediate jobs in TN hospitals & high salary abroad (UK, Germany, Singapore, Gulf)', 'Low fee in Govt Medical College paramedical wings'],
-      w: ['Requires strong English / OET certification for high-pay foreign nursing'],
-      o: ['Pair with AISOLOGY English & OET prep for ₹1.5L–₹3L/mo abroad hospital placement'],
-      t: ['Avoid unapproved private colleges without INC / State Nursing Council recognition'],
-    },
-  },
-
-  // ── UG ENGINEERING & TECH (TNEA + JEE) ──────────────────────────────────────
-  {
-    id: 'ug_iitm_nitt_ceg',
-    stage: 'ug',
-    category: 'engineering',
-    region: 'india',
-    board: 'JEE Main / Adv & TNEA Maths-Physics-Chem',
-    name: 'IIT Madras, NIT Trichy, Anna University (CEG / MIT), PSG Tech, SSN',
-    tamil_name: 'IIT மெட்ராஸ், NIT திருச்சி, அண்ணா பல்கலை (CEG/MIT), PSG',
-    city: 'Chennai, Trichy, Coimbatore, Madurai',
-    fees_band: '₹40,000 – ₹2,10,000 / yr (Tamil Pudhalvan & SC/ST/FG Waivers)',
-    cutoff_or_eligibility: 'TNEA 192+ / JEE 96+%ile (Top CSE/AI/ECE)',
-    portal_url: 'https://www.tneaonline.org',
-    swot: {
-      s: ['Top campus placements, core R&D labs & global alumni network', 'First Graduate + Puthumai Penn / Tamil Pudhalvan cut fees to near ₹0'],
-      w: ['CSE cutoff is tight (196+); students pick brand over ECE/Mech blindly'],
-      o: ['Coding + AI skills turn Tier-1/Govt college into ₹12–35 LPA outcomes'],
-      t: ['Avoid tier-3 private colleges charging ₹2L/yr donation with poor labs'],
-    },
-  },
-
-  // ── UG ARTS, SCIENCE, COMMERCE, LAW & AGRI ──────────────────────────────────
-  {
-    id: 'ug_arts_law_agri',
-    stage: 'ug',
-    category: 'arts_law_agri',
-    region: 'tn',
-    board: '12th Any Stream / CLAT / CUET / TNGASA',
-    name: 'Loyola, MCC, PSG Arts, TNAU Coimbatore Agri, TNDALU / NLU Law, DU',
-    tamil_name: 'லயோலா, MCC, PSG, தமிழ்நாடு வேளாண்மை (TNAU) & சட்டக் கல்லூரி',
-    city: 'Chennai, Coimbatore, Trichy, New Delhi',
-    fees_band: '₹8,000 – ₹65,000 / yr (Govt & Aided Seats)',
-    cutoff_or_eligibility: '12th Marks (TNGASA/CUET) · CLAT for NLU Law · TNAU Rank',
-    portal_url: 'https://www.tngasa.in',
-    swot: {
-      s: ['Low fees, extra time for UPSC/TNPSC/CA/Bank prep & strong communication culture', 'B.Sc Agri (TNAU) & Law open Govt officer + corporate jobs'],
-      w: ['Plain degree without skills/internships leads to low starting pay'],
-      o: ['Pair B.Com with CA/ACCA or B.Sc with Data Analytics & TNPSC prep in AISOLOGY'],
-      t: ['Skipping internship & English fluency in 3 UG years delays placement'],
-    },
-  },
-
-  // ── PG ADMISSIONS (AFTER UG -> MBA, MCA, M.TECH, M.SC, MD) ──────────────────
-  {
-    id: 'pg_india_top',
-    stage: 'pg',
-    category: 'pg_mastery',
-    region: 'india',
-    board: 'CAT / GATE / TANCET / CUET-PG / NEET-PG',
-    name: 'IIM Trichy, IISc Bengaluru, Anna Univ CEG, NIT Trichy, MSE, TISS',
-    tamil_name: 'IIM திருச்சி, IISc பெங்களூர், அண்ணா பல்கலை PG, NIT PG',
-    city: 'Trichy, Chennai, Bengaluru, Mumbai',
-    fees_band: 'GATE Stipend +₹12,400/mo OR Education Loan / Scholarships',
-    cutoff_or_eligibility: 'UG Degree 60%+ with TANCET / GATE / CAT / CUET-PG Score',
-    portal_url: 'https://tancet.annauniv.edu',
-    swot: {
-      s: ['2× salary jump; GATE M.Tech pays monthly AICTE ₹12,400 stipend', 'TANCET gives top TN Govt/Aided MBA/MCA seats at low fee'],
-      w: ['Doing PG from an unranked local college adds zero extra placement value'],
-      o: ['Ideal 2-year reset for graduates switching into Data, AI, Finance, or Management'],
-      t: ['Wait-and-waste gap years without writing GATE/CAT/TANCET reduce momentum'],
-    },
-  },
-
-  // ── ENGLISH BRIDGE & COMMUNICATION COURSES ──────────────────────────────────
-  {
-    id: 'eng_bridge_ielts',
-    stage: 'english',
-    category: 'english_bridge',
-    region: 'india',
-    board: 'Spoken English / Business Comm / IELTS / OET',
-    name: 'English Fluency, Campus Interview & IELTS / OET Bridge Track',
-    tamil_name: 'ஆங்கிலம் பேசும் பயிற்சி, நேர்காணல் & IELTS / OET பயிற்சி',
-    city: 'Online + District Guidance Hubs (Bilingual Tamil -> English)',
-    fees_band: 'Free inside AISOLOGY + Exam Fee Only for IELTS/OET',
-    cutoff_or_eligibility: 'Class 10 / +2 / UG / PG Tamil or Regional Medium Learners',
-    portal_url: 'https://learnenglish.britishcouncil.org',
-    swot: {
-      s: ['Turns Tamil-medium toppers into confident college presenters & visa-ready graduates', 'Eliminates stage fear & interview rejections despite high marks'],
-      w: ['Needs daily 20-minute speaking practice with SIA Voice Tutor — passive watching fails'],
-      o: ['Unlocks MNC IT jobs, Teaching careers, Healthcare Abroad & Foreign Scholarships'],
-      t: ['Fraudulent spoken-English centres charging ₹40,000 guarantee false placements'],
-    },
-  },
-
-  // ── ABROAD STUDY OPTIONS (GERMANY €0 TUITION, SINGAPORE, UK, CANADA) ──────────
-  {
-    id: 'abroad_germany_sg_uk',
-    stage: 'abroad',
-    category: 'study_abroad',
-    region: 'abroad',
-    board: 'UG / PG / MBBS · DAAD, NUS, UK Chevening, NMC Abroad',
-    name: 'Germany (€0 Tuition Public Univ), Singapore (NUS/NTU), UK 1-Yr PG & Canada',
-    tamil_name: 'ஜெர்மனி (இலவசக் கல்வி), சிங்கப்பூர், UK & கனடா வெளிநாட்டுப் படிப்பு',
-    city: 'Germany (TU Munich/RWTH), Singapore, UK, Canada',
-    fees_band: 'Germany Govt Univ: ₹0 Tuition (Living Cost Covered via Part-Time/DAAD)',
-    cutoff_or_eligibility: '70%+ Academic Marks · IELTS 6.5 / APS Certificate (Germany)',
-    portal_url: 'https://www.daad.in',
-    swot: {
-      s: ['Germany public universities charge ₹0 tuition even for international students', 'Global work visa (18–24 months) & world-class research labs'],
-      w: ['Needs blocked living account / IELTS / German A2 prep 8–10 months ahead'],
-      o: ['Best ROI for Mechanical, Automotive, AI, Biotech & Allied Healthcare graduates'],
-      t: ['BEWARE: Fake abroad consultants selling unapproved private colleges or fake MBBS seats — ALWAYS verify NMC/DAAD directly!'],
-    },
-  },
-];
-
-const ADMITO_COURSE_SWOT_LIBRARY = [
-  {
-    id: 'crs_11_12_pcmb',
-    stage: 'plus1_plus2',
-    title: '11th & 12th Maths + Biology / CS Stream Selection',
-    tamil_title: '11 & 12-ம் வகுப்பு பாடப்பிரிவு தேர்வு (Bio-Maths / Comp Science)',
-    fees_or_duration: '2 Years Higher Secondary',
-    exams: 'Board Exam, NEET, JEE, TNEA, CUET, NDA',
-    swot: {
-      s: ['Maths-Bio keeps ALL doors open: Medicine, Engineering, Agri, Research, IAS'],
-      w: ['Heavy syllabus load; weak Class 10 Algebra/Organic Basics slow down Class 11'],
-      o: ['Score 90%+ in NCERT basics + AISOLOGY 365×8 daily plan for top Govt seats'],
-      t: ['Choosing Maths-Bio due to peer pressure without time management causes stress'],
-    },
-  },
-  {
-    id: 'crs_ug_mbbs_health',
-    stage: 'ug',
-    title: 'UG Medical, Dental, AYUSH & B.Sc Nursing / Allied Health',
-    tamil_title: 'மருத்துவம் (MBBS/BDS), ஆயுஷ் & செவிலியர் (B.Sc Nursing)',
-    fees_or_duration: '4–5.5 Years + Internship',
-    exams: 'NEET UG / TN Medical Counseling',
-    swot: {
-      s: ['Stable lifelong respected profession; strong Govt hospital & global demand'],
-      w: ['Long study duration; fierce competition for under-30k Govt MBBS seats'],
-      o: ['7.5% TN Govt School Quota + Nursing/BPT global visa routes (UK/Germany/Gulf)'],
-      t: ['Taking multiple drop years without structured mock error analysis burns time'],
-    },
-  },
-  {
-    id: 'crs_ug_engg_ai',
-    stage: 'ug',
-    title: 'UG Engineering (B.E/B.Tech: CSE, AI/Data, ECE, EEE, Mech, Civil)',
-    tamil_title: 'பொறியியல் (B.E/B.Tech — AI, கணினி, மின்னணு, மெக்கானிக்கல்)',
-    fees_or_duration: '4 Years · Govt/Tier-1 ROI',
-    exams: 'TNEA Marks Cutoff, JEE Main, BITSAT',
-    swot: {
-      s: ['Fastest entry into high-paying tech, semiconductor, EV, & PSU jobs at age 21'],
-      w: ['Relying only on college notes without coding/projects limits salary to ₹3 LPA'],
-      o: ['Govt/Aided colleges (CEG/MIT/NIT/PSG) give ₹10–30 LPA ROI at low tuition'],
-      t: ['Joining an unplaced local college for heavy fees instead of building projects'],
-    },
-  },
-  {
-    id: 'crs_ug_arts_law',
-    stage: 'ug',
-    title: 'UG Arts, Science, B.Com (CA/ACCA), B.Sc Agri & LLB Law',
-    tamil_title: 'கலை, அறிவியல், B.Com, வேளாண்மை (Agri) & சட்டம் (Law)',
-    fees_or_duration: '3–5 Years · Govt Exam Friendly',
-    exams: 'TNGASA Merit, CUET, CLAT, TNDALU, ICAR/TNAU',
-    swot: {
-      s: ['Very affordable fees + spare hours to crack TNPSC, UPSC, Bank IBPS, or CA'],
-      w: ['Pure theory graduates without Excel/Communication/Law skills face slower start'],
-      o: ['TNAU Agriculture & 5-Yr Govt Law give direct Govt cadre & legal autonomy'],
-      t: ['Underestimating skill certificates & spoken English until final semester'],
-    },
-  },
-  {
-    id: 'crs_pg_mba_mca_mtech',
-    stage: 'pg',
-    title: 'PG Admissions (MBA, MCA, M.E/M.Tech, M.Sc, PG Medical)',
-    tamil_title: 'முதுகலை சேர்க்கை (MBA, MCA, M.E/M.Tech, M.Sc)',
-    fees_or_duration: '2 Years · Career Accelerator',
-    exams: 'CAT, GATE, TANCET, CUET-PG, NIMCET',
-    swot: {
-      s: ['Resets your college brand from Tier-3 UG to IIM / IIT / NIT / Anna Univ'],
-      w: ['Needs focused Quant, Verbal & Core Subject prep alongside final-year UG'],
-      o: ['GATE M.Tech pays ₹12,400/mo stipend; TANCET unlocks top TN PG seats cheaply'],
-      t: ['Joining distance/unrecognized PG purely for a degree certificate wastes 2 yrs'],
-    },
-  },
-  {
-    id: 'crs_abroad_english',
-    stage: 'abroad',
-    title: 'English Fluency Bridge & Study Abroad (Germany, UK, Singapore, Canada)',
-    tamil_title: 'ஆங்கிலத் திறன் & வெளிநாட்டு உயர்கல்வி (ஜெர்மனி, சிங்கப்பூர், UK)',
-    fees_or_duration: '3 Months Prep + 1–4 Yr Global Degree',
-    exams: 'IELTS / OET / TestAS / GRE / APS (Germany)',
-    swot: {
-      s: ['Germany offers ₹0 tuition Govt tech degrees; Singapore/UK offer scholarships'],
-      w: ['Visa paperwork, language tests (IELTS/German) & living funds need early start'],
-      o: ['Global R&D internships, post-study work permits & tax-free/high savings'],
-      t: ['Verify every foreign medical/UG degree with NMC/DAAD/Ministry to avoid scams'],
-    },
-  },
-];
-
-const CURATED_COUNSELING_VIDEOS = [
-  {
-    id: 'vid_school_cbse_ib',
-    target_phone: 'ALL',
-    stage: 'school',
-    title: 'Samacheer vs CBSE vs IB International School — Parent & Student SWOT Guide',
-    tamil_title: 'சமச்சீர் vs CBSE vs IB சர்வதேசப் பள்ளி — எது சிறந்தது?',
-    youtube_url: 'https://www.youtube.com/watch?v=9Q634rbsypE',
-    youtube_id: '9Q634rbsypE',
-    summary: 'Simple breakdown for parents choosing LKG–12 school boards based on cost & career goal.',
-  },
-  {
-    id: 'vid_11_12_swot',
-    target_phone: 'ALL',
-    stage: 'plus1_plus2',
-    title: 'After 10th / +1 / +2 Complete Stream SWOT & Entrance Roadmap',
-    tamil_title: '10, +1, +2 மாணவர்களுக்கான SWOT பகுப்பாய்வு & கல்லூரி வழிகாட்டி',
-    youtube_url: 'https://www.youtube.com/watch?v=2ePf9rue1Ao',
-    youtube_id: '2ePf9rue1Ao',
-    summary: 'How to match your strengths & marks with NEET, TNEA Engineering, Agri & Arts.',
-  },
-  {
-    id: 'vid_ug_pg_abroad',
-    target_phone: 'ALL',
-    stage: 'pg',
-    title: 'UG, PG, English Bridge & Zero-Tuition Abroad Study Guide',
-    tamil_title: 'UG / PG, ஆங்கிலப் பயிற்சி & ஜெர்மனி/வெளிநாட்டு உயர்கல்வி வழிகாட்டி',
-    youtube_url: 'https://www.youtube.com/watch?v=aircAruvnKk',
-    youtube_id: 'aircAruvnKk',
-    summary: 'TANCET, GATE ₹12,400 stipend, IELTS & Germany public university admission checklist.',
-  },
-];
+function getEnrichedCourses(courses = ADMITO_COURSE_SWOT_LIBRARY) {
+  const instMap = new Map(ADMITO_INSTITUTION_CATALOG.map((c) => [c.id, c]));
+  return courses.map((course) => {
+    const related = (course.related_college_ids || [])
+      .map((id) => instMap.get(id))
+      .filter(Boolean)
+      .map((col) => ({
+        id: col.id,
+        name: col.name,
+        tamil_name: col.tamil_name || '',
+        city: col.city,
+        board: col.board,
+        region: col.region,
+        fees_band: col.fees_band,
+        portal_url: col.portal_url,
+      }));
+    return { ...course, related_colleges: related };
+  });
+}
 
 function computeDeterministicStudentSwot(profile = {}, targetCourse = null, targetCollege = null) {
   const stage = String(profile.stage || 'plus1_plus2').toLowerCase();
@@ -432,6 +132,8 @@ function computeDeterministicStudentSwot(profile = {}, targetCourse = null, targ
 
   if (stage === 'school' || stage === 'school_lkg_10') {
     opportunities.push('Apply early for JNV / KVS Free Merit CBSE or TN RTE 25% Quota seats & Foundation olympiads.');
+  } else if (stage === 'iti' || stage === 'diploma') {
+    opportunities.push('Apply cleanly for TN Govt ITI (₹0 Tuition + ₹750/mo Stipend) or DoTE Polytechnic -> Direct 2nd-Year B.E Lateral Entry.');
   } else if (stage === 'pg' || stage === 'pg_aspirant') {
     opportunities.push('Target GATE (₹12,400/mo stipend), TANCET Govt MBA/MCA, or Germany ₹0 Tuition MS.');
   } else {
@@ -479,7 +181,7 @@ function computeDeterministicStudentSwot(profile = {}, targetCourse = null, targ
   };
 }
 
-async function getAdmitoHub(rawPhone = '', stageFilter = '') {
+async function getAdmitoHub(rawPhone = '', stageFilter = '', categoryFilter = '') {
   await ensureAdmitoTables();
   const clean10 = normalizePhone(rawPhone || '').clean10;
   let savedProfile = null;
@@ -506,9 +208,17 @@ async function getAdmitoHub(rawPhone = '', stageFilter = '') {
   }
 
   const stageNorm = String(stageFilter || savedProfile?.stage || '').trim().toLowerCase();
-  const institutions = stageNorm && stageNorm !== 'all'
-    ? ADMITO_INSTITUTION_CATALOG.filter((c) => c.stage === stageNorm || (stageNorm.includes('plus') && (c.stage === 'ug' || c.stage === 'school')))
-    : ADMITO_INSTITUTION_CATALOG;
+  const catNorm = String(categoryFilter || '').trim().toLowerCase();
+  const enrichedCourses = getEnrichedCourses(ADMITO_COURSE_SWOT_LIBRARY);
+
+  const institutions = ADMITO_INSTITUTION_CATALOG.filter((c) => {
+    if (catNorm && catNorm !== 'all' && c.category !== catNorm) return false;
+    if (stageNorm && stageNorm !== 'all') {
+      if (stageNorm.includes('plus')) return c.stage === 'ug' || c.stage === 'school' || c.stage === 'diploma' || c.stage === 'iti';
+      if (c.stage !== stageNorm) return false;
+    }
+    return true;
+  });
 
   const personalSwot = savedProfile?.swot_json && Object.keys(savedProfile.swot_json).length > 0
     ? savedProfile.swot_json
@@ -549,15 +259,17 @@ async function getAdmitoHub(rawPhone = '', stageFilter = '') {
   return {
     module: {
       name: 'AdmitO',
-      title: 'AdmitO — School, College, SWOT & Abroad Guide',
-      tamil_title: 'AdmitO சேர்க்கை, SWOT & வெளிநாட்டுப் படிப்பு வழிகாட்டி',
-      tagline: 'Right School (CBSE/IB), Right College (UG/PG), Full SWOT & Personal Counseling Video',
+      title: 'AdmitO — Complete Courses, Specializations, Schools & Colleges Guide',
+      tamil_title: 'AdmitO — முழுப் படிப்புகள், தகுதிகள், பள்ளிகள், கல்லூரிகள் & SWOT வழிகாட்டி',
+      tagline: 'India & Tamil Nadu Complete Courses (CA, Law, Film, Fashion, ITI, Diploma, UG, PG), Schools & Counseling Links',
     },
+    categories: ADMITO_CATEGORY_LIST,
     profile: savedProfile,
     swot: personalSwot,
     institutions,
     all_institutions: ADMITO_INSTITUTION_CATALOG,
-    courses_swot: ADMITO_COURSE_SWOT_LIBRARY,
+    courses_swot: enrichedCourses,
+    all_courses: enrichedCourses,
     videos: allVideos,
   };
 }
@@ -740,6 +452,74 @@ async function listAdmitoStudentDossiers({ search = '', stage = 'all', limit = 5
 }
 
 async function evaluateAdmitoCutoff({ stream = 'tnea', score = 0, community = 'BC' } = {}) {
+  const st = String(stream || 'tnea').toLowerCase();
+  const val = Number(score) || 0;
+  const comm = String(community || 'BC').toUpperCase();
+
+  if (st.includes('clat') || st.includes('law')) {
+    return {
+      exam: 'CLAT / Law Admission (/120)',
+      score: val,
+      community: comm,
+      band_recommendation: val >= 90
+        ? 'Top-3 NLU Zone (NLSIU Bengaluru / NALSAR Hyderabad / WB NUJS)'
+        : val >= 70
+          ? 'Strong NLU & TNNLU Tiruchirappalli Domicile Zone'
+          : 'TNDALU Govt Law Colleges (Chennai/Madurai/CBE) Merit Route on 12th Marks (NO CLAT needed)',
+      portal: 'https://consortiumofnlus.ac.in',
+    };
+  }
+  if (st.includes('cat') || st.includes('tancet') || st.includes('mba') || st.includes('mca')) {
+    return {
+      exam: st.includes('cat') ? 'IIM CAT Percentile (/100)' : 'TANCET MBA / MCA Percentile (/100)',
+      score: val,
+      community: comm,
+      band_recommendation: val >= 95
+        ? 'IIM Trichy / IIM ABC / IIT DoMS / Anna Univ CEG Top Merit Band'
+        : val >= 80
+          ? 'PSG IM Coimbatore / SSN / Thiagarajar / Liba / Anna Univ Regional MBA & MCA'
+          : 'Keep TestO Quant & DI daily practice active to jump above 92+ percentile!',
+      portal: st.includes('cat') ? 'https://iimcat.ac.in' : 'https://tancet.annauniv.edu',
+    };
+  }
+  if (st.includes('gate')) {
+    return {
+      exam: 'GATE PG Engineering (/100 Marks or Score)',
+      score: val,
+      community: comm,
+      band_recommendation: val >= 55
+        ? 'IISc / IIT Madras / NIT Trichy M.Tech + ₹12,400/mo AICTE Stipend & PSU Calls'
+        : val >= 32
+          ? 'Anna University CEG / MIT / NIT Self-Sponsored + Govt M.E with Stipend Eligibility'
+          : 'Focus on previous 10-year TestO GATE drills to cross qualifying marks cleanly.',
+      portal: 'https://gate2026.iitg.ac.in',
+    };
+  }
+  if (st.includes('diploma') || st.includes('iti')) {
+    return {
+      exam: '10th Std Board Marks (/500) -> ITI & Polytechnic',
+      score: val,
+      community: comm,
+      band_recommendation: val >= 420
+        ? 'Top Govt Polytechnics (CPT Tharamani Chennai / PSG Poly / Thiagarajar) Merit Guarantee'
+        : val >= 300
+          ? 'Govt & Aided Polytechnics + Top Govt NCVT ITI Electrician / CNC / Fitter Trades'
+          : 'Direct TN Govt ITI Counseling (₹0 Tuition + ₹750/mo Stipend + Lateral Diploma Path)',
+      portal: st.includes('iti') ? 'https://skilltraining.tn.gov.in' : 'https://www.tndte.gov.in',
+    };
+  }
+  if (st.includes('nift') || st.includes('nid') || st.includes('design')) {
+    return {
+      exam: 'NIFT / NID / UCEED Design Entrance (/100)',
+      score: val,
+      community: comm,
+      band_recommendation: val >= 75
+        ? 'NIFT Chennai / Delhi / Bengaluru & NID Top Merit Studio Round Zone (+Sarthak Waiver Eligible)'
+        : 'FDDI Chennai / NIFT-TEA Tiruppur / State Apparel & Design Colleges Merit Zone',
+      portal: 'https://www.nift.ac.in',
+    };
+  }
+
   if (typeof evaluateMarksCutoff === 'function') {
     return evaluateMarksCutoff({ stream, score, community });
   }
@@ -749,10 +529,12 @@ async function evaluateAdmitoCutoff({ stream = 'tnea', score = 0, community = 'B
 module.exports = {
   ensureAdmitoTables,
   extractYoutubeId,
+  ADMITO_CATEGORY_LIST,
   ADMITO_INSTITUTION_CATALOG,
   ADMITO_COURSE_SWOT_LIBRARY,
   CURATED_COUNSELING_VIDEOS,
   computeDeterministicStudentSwot,
+  getEnrichedCourses,
   getAdmitoHub,
   saveAdmitoProfile,
   runAdmitoSwotAnalysis,

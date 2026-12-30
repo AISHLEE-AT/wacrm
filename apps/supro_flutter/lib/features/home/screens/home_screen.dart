@@ -80,7 +80,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ),
     _BrandSectionItem(
       title: 'AdmitO Admission Guide',
-      subtitle: 'Schools (CBSE/IB), College UG/PG, SWOT & Abroad',
+      subtitle: 'Courses (CA, Law, Film, Fashion, ITI, Diploma), Schools & PG',
       color: Color(0xFFFBBF24),
       icon: LucideIcons.compass,
       route: '/admissions',

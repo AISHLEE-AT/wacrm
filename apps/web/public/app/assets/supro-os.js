@@ -565,7 +565,7 @@ function renderRoleBasedHomeLayout(curMode, isAdmin = false) {
       { ico: '📚', title: 'TutO Daily Study', sub: 'LKG–12, College & Exam Videos', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
       { ico: '📝', title: 'TestO Mock Tests', sub: 'Daily Tests: School, NEET, JEE & TNPSC', fn: () => switchWorkspaceTileView('edu_mock') },
       { ico: '🤖', title: 'SIA AI Helper', sub: 'Ask Doubts, News, Letters & Milk/Flower', fn: () => switchWorkspaceTileView('edu_doubts') },
-      { ico: '🎓', title: 'AdmitO Admission Guide', sub: 'School (CBSE/IB), College UG/PG, SWOT & Abroad', fn: () => switchWorkspaceTileView('edu_admito') },
+      { ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Courses (CA, Law, Film, Fashion, ITI, Diploma), Schools & PG', fn: () => switchWorkspaceTileView('edu_admito') },
     ],
   };
   const specs = cardSpecsByRole[mode] || cardSpecsByRole.student;

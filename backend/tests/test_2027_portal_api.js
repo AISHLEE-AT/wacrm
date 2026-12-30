@@ -3631,14 +3631,36 @@ async function testAdmitoCenterAndSwot() {
     assert.strictEqual(adminVid.status, 'success');
     assert.strictEqual(adminVid.video.youtube_id, '9Q634rbsypE');
 
-    // 3. Hub returns School (CBSE/IB), UG, PG, English & Abroad + Personal Counseling Video
+    // 3. Hub returns School (CBSE/IB), UG, PG, English & Abroad + Complete Courses & Links
     const hubRes = await fetch(`http://127.0.0.1:${port}/api/edu/admito/hub?phone=9123596988`).then((r) => r.json());
     assert.strictEqual(hubRes.status, 'success');
+    assert.ok(Array.isArray(hubRes.categories) && hubRes.categories.length >= 10, 'Categories should include full tracks');
     assert.ok(hubRes.all_institutions.some((i) => i.board.includes('IB')));
     assert.ok(hubRes.all_institutions.some((i) => i.stage === 'abroad'));
+    assert.ok(hubRes.all_institutions.some((i) => i.category === 'ca_finance'));
+    assert.ok(hubRes.all_institutions.some((i) => i.category === 'law'));
+    assert.ok(hubRes.all_institutions.some((i) => i.category === 'film_media'));
+    assert.ok(hubRes.all_institutions.some((i) => i.category === 'fashion_design'));
+    assert.ok(hubRes.all_institutions.some((i) => i.category === 'iti'));
+    assert.ok(hubRes.all_institutions.some((i) => i.category === 'diploma'));
     assert.ok(hubRes.videos.some((v) => v.is_personal && v.youtube_id === '9Q634rbsypE'));
 
-    // 4. Course + College SWOT comparison + Cutoff Check
+    // Every course & institution must carry complete qualification, features, hyperlinks & related colleges
+    assert.ok(hubRes.courses_swot.length >= 20, 'Complete AdmitO catalog should expose >=20 courses');
+    for (const c of hubRes.courses_swot) {
+      assert.ok(c.qualification && c.qualification.length > 5, `Course ${c.id} missing qualification`);
+      assert.ok(Array.isArray(c.features) && c.features.length >= 2, `Course ${c.id} missing features`);
+      assert.ok(Array.isArray(c.links) && c.links.length >= 1 && c.links.every((l) => l.url.startsWith('https://')), `Course ${c.id} invalid links`);
+      assert.ok(Array.isArray(c.related_colleges) && c.related_colleges.length >= 1, `Course ${c.id} missing related_colleges`);
+    }
+    for (const inst of hubRes.all_institutions) {
+      assert.ok(inst.qualification_required, `Institution ${inst.id} missing qualification_required`);
+      assert.ok(Array.isArray(inst.courses_offered) && inst.courses_offered.length >= 2, `Institution ${inst.id} missing courses_offered`);
+      assert.ok(Array.isArray(inst.features) && inst.features.length >= 2, `Institution ${inst.id} missing features`);
+      assert.ok(Array.isArray(inst.links) && inst.links.length >= 1 && inst.links.every((l) => l.url.startsWith('https://')), `Institution ${inst.id} missing valid links`);
+    }
+
+    // 4. Course + College SWOT comparison + Multi-Exam Cutoff Checks
     const swotRes = await fetch(`http://127.0.0.1:${port}/api/edu/admito/swot`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -3651,13 +3673,15 @@ async function testAdmitoCenterAndSwot() {
     assert.strictEqual(swotRes.status, 'success');
     assert.ok(swotRes.swot.opportunities.length >= 2);
 
-    const cutRes = await fetch(`http://127.0.0.1:${port}/api/edu/admito/cutoff`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stream: 'tnea', score: 194, community: 'BC' }),
-    }).then((r) => r.json());
-    assert.strictEqual(cutRes.status, 'success');
-    assert.ok(cutRes.evaluation.band_recommendation);
+    for (const [stream, score] of [['tnea', 194], ['clat', 95], ['cat', 96], ['gate', 60], ['diploma', 450], ['nift', 80]]) {
+      const cutRes = await fetch(`http://127.0.0.1:${port}/api/edu/admito/cutoff`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stream, score, community: 'BC' }),
+      }).then((r) => r.json());
+      assert.strictEqual(cutRes.status, 'success');
+      assert.ok(cutRes.evaluation.band_recommendation, `Missing cutoff band for ${stream}`);
+    }
 
     console.log('✅ AdmitO Admission, SWOT Analysis (School/11th-12th/UG/PG/Abroad) & Personal YouTube Counseling Video assertions passed!');
   } finally {

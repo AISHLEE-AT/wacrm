@@ -69,7 +69,8 @@ class CareerHubScreen extends ConsumerStatefulWidget {
 }
 
 class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
-  int _tabIndex = 0; // 0: My Info Form, 1: SWOT & Videos, 2: Schools & Colleges, 3: Free Govt Aid
+  // 0: All Courses & Features, 1: Best Schools & Colleges, 2: Student Form, 3: SWOT & Videos, 4: Free Govt Aid
+  int _tabIndex = 0;
   bool _loading = true;
   bool _saving = false;
   bool _runningSwot = false;
@@ -77,16 +78,21 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
   String _phone10 = '';
 
   Map<String, dynamic> _swot = {};
+  List<Map<String, dynamic>> _categories = [];
   List<Map<String, dynamic>> _institutions = [];
   List<Map<String, dynamic>> _coursesSwot = [];
   List<Map<String, dynamic>> _videos = [];
   List<Map<String, dynamic>> _scholarships = [];
   List<Map<String, dynamic>> _alerts = [];
 
+  String _courseCatFilter = 'all';
+  String _courseSearch = '';
+
   String _selectedCourseId = 'crs_11_12_pcmb';
-  String _stageFilter = 'all';
+  String _instCatFilter = 'all';
   String _regionFilter = 'all';
   String _instSearch = '';
+  List<String>? _linkedCollegeIds;
 
   // Cutoff check state
   String _cutoffStream = 'tnea';
@@ -112,6 +118,16 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
   String _budget = 'govt_aided';
   String _community = 'BC';
   bool _firstGrad = false;
+
+  static const _stageAllowed = ['school', 'iti', 'diploma', 'plus1_plus2', 'ug', 'pg', 'abroad'];
+  static const _boardAllowed = ['TNSB', 'CBSE', 'ICSE', 'IB_IGCSE', 'COLLEGE'];
+  static const _engAllowed = ['beginner', 'basic_school', 'medium', 'fluent_ielts'];
+  static const _regionAllowed = ['tn', 'india', 'abroad'];
+  static const _budgetAllowed = ['govt_free', 'govt_aided', 'private_scholarship', 'abroad_loan'];
+  static const _commAllowed = ['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST'];
+
+  String _safeChoice(String val, List<String> allowed, String fallback) =>
+      allowed.contains(val) ? val : fallback;
 
   @override
   void initState() {
@@ -154,9 +170,14 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
         final d = json.decode(results[0].body) as Map<String, dynamic>;
         final prof = (d['profile'] is Map) ? Map<String, dynamic>.from(d['profile'] as Map) : <String, dynamic>{};
         _swot = (d['swot'] is Map) ? Map<String, dynamic>.from(d['swot'] as Map) : {};
+        _categories = ((d['categories'] as List?) ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
         _institutions = ((d['all_institutions'] as List?) ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
         _coursesSwot = ((d['courses_swot'] as List?) ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
         _videos = ((d['videos'] as List?) ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+
+        if (_coursesSwot.isNotEmpty && !_coursesSwot.any((c) => '${c['id']}' == _selectedCourseId)) {
+          _selectedCourseId = '${_coursesSwot.first['id']}';
+        }
 
         if (prof.isNotEmpty) {
           _nameCtrl.text = (prof['student_name'] ?? _nameCtrl.text).toString();
@@ -168,12 +189,12 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
           _districtCtrl.text = (prof['district'] ?? _districtCtrl.text).toString();
           _dreamCtrl.text = (prof['career_dream'] ?? prof['target_goal'] ?? _dreamCtrl.text).toString();
           _studentVidCtrl.text = (prof['student_intro_video_url'] ?? _studentVidCtrl.text).toString();
-          _stage = (prof['stage'] ?? _stage).toString();
-          _board = (prof['board'] ?? _board).toString();
-          _englishLevel = (prof['english_level'] ?? _englishLevel).toString();
-          _region = (prof['preferred_region'] ?? _region).toString();
-          _budget = (prof['budget_band'] ?? _budget).toString();
-          _community = (prof['community'] ?? _community).toString();
+          _stage = _safeChoice((prof['stage'] ?? _stage).toString(), _stageAllowed, 'plus1_plus2');
+          _board = _safeChoice((prof['board'] ?? _board).toString(), _boardAllowed, 'TNSB');
+          _englishLevel = _safeChoice((prof['english_level'] ?? _englishLevel).toString(), _engAllowed, 'basic_school');
+          _region = _safeChoice((prof['preferred_region'] ?? _region).toString(), _regionAllowed, 'tn');
+          _budget = _safeChoice((prof['budget_band'] ?? _budget).toString(), _budgetAllowed, 'govt_aided');
+          _community = _safeChoice((prof['community'] ?? _community).toString(), _commAllowed, 'BC');
           _firstGrad = prof['first_graduate'] == true;
         }
       }
@@ -225,7 +246,7 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
       if (res.statusCode == 200 && data['swot'] is Map) {
         _swot = Map<String, dynamic>.from(data['swot'] as Map);
         if (mounted) {
-          setState(() => _tabIndex = 1);
+          setState(() => _tabIndex = 3);
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ Saved! Showing your SWOT Report & Counseling Videos.')));
         }
         await _loadAll();
@@ -239,15 +260,19 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
     }
   }
 
-  Future<void> _runSwot({bool useAi = false, String collegeId = ''}) async {
-    setState(() => _runningSwot = true);
+  Future<void> _runSwot({bool useAi = false, String collegeId = '', String? overrideCourseId}) async {
+    final targetCourseId = overrideCourseId ?? _selectedCourseId;
+    setState(() {
+      _selectedCourseId = targetCourseId;
+      _runningSwot = true;
+    });
     try {
       final res = await http.post(
         Uri.parse('$_apiBase/api/edu/admito/swot'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
           'phone': _phone10,
-          'target_course_id': _selectedCourseId,
+          'target_course_id': targetCourseId,
           'target_college_id': collegeId,
           'use_ai': useAi,
         }),
@@ -256,7 +281,7 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
       if (res.statusCode == 200 && data['swot'] is Map && mounted) {
         setState(() {
           _swot = Map<String, dynamic>.from(data['swot'] as Map);
-          _tabIndex = 1;
+          _tabIndex = 3;
         });
       }
     } catch (_) {}
@@ -286,6 +311,18 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
     }
   }
 
+  void _openCourseColleges(Map<String, dynamic> course) {
+    final rawIds = (course['related_college_ids'] as List?)?.map((e) => e.toString()).toList();
+    setState(() {
+      _selectedCourseId = '${course['id']}';
+      _linkedCollegeIds = (rawIds != null && rawIds.isNotEmpty) ? rawIds : null;
+      _instCatFilter = (course['category'] ?? 'all').toString();
+      _regionFilter = 'all';
+      _instSearch = '';
+      _tabIndex = 1;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final isTa = ref.watch(appLangProvider) == 'ta';
@@ -306,8 +343,11 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
               style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
             ),
             Text(
-              isTa ? 'பள்ளி (CBSE/IB), கல்லூரி (UG/PG) & SWOT' : 'Schools, UG/PG Colleges, SWOT & Abroad',
+              isTa
+                  ? '${_coursesSwot.length} படிப்புகள் · ${_institutions.length} பள்ளி/கல்லூரிகள் · SWOT'
+                  : '${_coursesSwot.length} Courses · ${_institutions.length} Schools/Colleges · CA, Law, Film, Fashion, ITI, PG',
               style: const TextStyle(color: Color(0xFFFBBF24), fontSize: 10.5, fontWeight: FontWeight.w700),
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -327,13 +367,15 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  _tabChip(0, LucideIcons.clipboardList, isTa ? '1. என் விவரம்' : '1. Student Form'),
+                  _tabChip(0, LucideIcons.bookOpen, isTa ? '1. படிப்புகள் & தகுதி' : '1. All Courses (${_coursesSwot.length})'),
                   const SizedBox(width: 8),
-                  _tabChip(1, LucideIcons.scale, isTa ? '2. SWOT & வீடியோ' : '2. SWOT & Videos'),
+                  _tabChip(1, LucideIcons.school, isTa ? '2. பள்ளி & கல்லூரிகள்' : '2. Schools & Colleges (${_institutions.length})'),
                   const SizedBox(width: 8),
-                  _tabChip(2, LucideIcons.school, isTa ? '3. பள்ளி / கல்லூரி' : '3. Schools & Colleges'),
+                  _tabChip(2, LucideIcons.clipboardList, isTa ? '3. என் விவரம்' : '3. Student Form'),
                   const SizedBox(width: 8),
-                  _tabChip(3, LucideIcons.award, isTa ? '4. உதவித்தொகை' : '4. Free Govt Aid'),
+                  _tabChip(3, LucideIcons.scale, isTa ? '4. SWOT & வீடியோ' : '4. SWOT & Videos'),
+                  const SizedBox(width: 8),
+                  _tabChip(4, LucideIcons.award, isTa ? '5. உதவித்தொகை' : '5. Free Govt Aid'),
                 ],
               ),
             ),
@@ -346,10 +388,11 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
                     child: ListView(
                       padding: const EdgeInsets.all(14),
                       children: [
-                        if (_tabIndex == 0) _buildFormTab(isTa),
-                        if (_tabIndex == 1) _buildSwotVideosTab(isTa),
-                        if (_tabIndex == 2) _buildInstitutionsTab(isTa),
-                        if (_tabIndex == 3) _buildGovtAidTab(isTa),
+                        if (_tabIndex == 0) _buildCoursesTab(isTa),
+                        if (_tabIndex == 1) _buildInstitutionsTab(isTa),
+                        if (_tabIndex == 2) _buildFormTab(isTa),
+                        if (_tabIndex == 3) _buildSwotVideosTab(isTa),
+                        if (_tabIndex == 4) _buildGovtAidTab(isTa),
                       ],
                     ),
                   ),
@@ -390,6 +433,459 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF1E293B))),
       );
 
+  Widget _linksWrap(List rawLinks, {String fallbackUrl = ''}) {
+    final links = rawLinks.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    if (links.isEmpty && fallbackUrl.isNotEmpty) {
+      links.add({'label': 'Official Portal', 'url': fallbackUrl});
+    }
+    if (links.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: links.map((lnk) {
+        final lbl = (lnk['label'] ?? 'Portal').toString();
+        final url = (lnk['url'] ?? '').toString();
+        return InkWell(
+          onTap: () => _openExternalUrl(url),
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F2942),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.45)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(lbl, style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 11, fontWeight: FontWeight.w700)),
+                const SizedBox(width: 4),
+                const Icon(LucideIcons.externalLink, size: 11, color: Color(0xFF7DD3FC)),
+              ],
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  // ── TAB 0: ALL COURSES, QUALIFICATIONS, FEATURES & RELATED COLLEGES ─────────
+  Widget _buildCoursesTab(bool isTa) {
+    final filtered = _coursesSwot.where((c) {
+      if (_courseCatFilter != 'all' && '${c['category']}' != _courseCatFilter) return false;
+      if (_courseSearch.isNotEmpty) {
+        final q = _courseSearch.toLowerCase();
+        final feats = ((c['features'] as List?) ?? []).join(' ');
+        final hay = '${c['title']} ${c['tamil_title']} ${c['qualification']} ${c['exams']} ${c['career_outcomes']} $feats'.toLowerCase();
+        if (!hay.contains(q)) return false;
+      }
+      return true;
+    }).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          onChanged: (v) => setState(() => _courseSearch = v.trim()),
+          style: const TextStyle(color: Colors.white, fontSize: 13),
+          decoration: _deco('Search Courses (CA, Law, Film, Fashion, ITI, Diploma, MBBS, AI, MBA...)'),
+        ),
+        const SizedBox(height: 8),
+        if (_categories.isNotEmpty)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: _categories.map((ct) {
+                final id = '${ct['id']}';
+                final lbl = isTa && '${ct['tamil_label'] ?? ''}'.isNotEmpty ? '${ct['tamil_label']}' : '${ct['label']}';
+                final sel = _courseCatFilter == id;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(lbl, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: sel ? Colors.black : Colors.white)),
+                    selected: sel,
+                    selectedColor: const Color(0xFF10B981),
+                    backgroundColor: const Color(0xFF0F172A),
+                    onSelected: (_) => setState(() => _courseCatFilter = id),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        const SizedBox(height: 10),
+        if (filtered.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(20),
+            child: Text('No courses matched. Switch category back to All.', style: TextStyle(color: Color(0xFF94A3B8))),
+          ),
+        ...filtered.map((c) {
+          final feats = ((c['features'] as List?) ?? []).map((e) => e.toString()).toList();
+          final relCols = ((c['related_colleges'] as List?) ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+          final links = (c['links'] as List?) ?? [];
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F172A),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _pill('${c['category'] ?? c['stage']}'.toUpperCase().replaceAll('_', ' '), const Color(0xFF10B981)),
+                    _pill('⏳ ${c['fees_or_duration'] ?? ''}', const Color(0xFF38BDF8)),
+                    _pill('${c['region'] ?? 'INDIA & TN'}'.toUpperCase(), const Color(0xFFFBBF24)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isTa && '${c['tamil_title'] ?? ''}'.isNotEmpty ? '${c['tamil_title']}' : '${c['title']}',
+                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900),
+                ),
+                if (isTa && '${c['title'] ?? ''}'.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text('${c['title']}', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                ],
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0x1410B981),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0x3310B981)),
+                  ),
+                  child: Text(
+                    '🎓 Qualification Needed: ${c['qualification'] ?? '10th / 12th / UG Merit'}',
+                    style: const TextStyle(color: Color(0xFFA7F3D0), fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text('🎯 Exams / Entry: ${c['exams'] ?? ''}', style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 12)),
+                if ('${c['career_outcomes'] ?? ''}'.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text('💼 Careers: ${c['career_outcomes']}', style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 12)),
+                ],
+                if (feats.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Text('✨ Key Features:', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  ...feats.map((ft) => Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text('• $ft', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 11.5, height: 1.35)),
+                      )),
+                ],
+                if (relCols.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Text('🏫 Top Related Colleges / Schools:', style: TextStyle(color: Color(0xFF6EE7B7), fontSize: 11.5, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: relCols.map((rc) {
+                      return InkWell(
+                        onTap: () => _openExternalUrl('${rc['portal_url']}'),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0x1A10B981),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: const Color(0x5510B981)),
+                          ),
+                          child: Text('🏫 ${rc['name']} ↗', style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 10.5, fontWeight: FontWeight.w700)),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                _linksWrap(links),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => _openCourseColleges(c),
+                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 8)),
+                        child: Text('🏫 Colleges (${relCols.length}) →', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () => _runSwot(useAi: false, overrideCourseId: '${c['id']}'),
+                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFFBBF24), side: const BorderSide(color: Color(0xFFFBBF24)), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+                      child: const Text('⚖️ Check SWOT', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _pill(String text, Color c) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(color: c.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+        child: Text(text, style: TextStyle(color: c, fontSize: 9.5, fontWeight: FontWeight.w900)),
+      );
+
+  // ── TAB 1: BEST SCHOOLS, ITI, DIPLOMA, COLLEGES & PG DIRECTORY ──────────────
+  Widget _buildInstitutionsTab(bool isTa) {
+    final filtered = _institutions.where((c) {
+      if (_linkedCollegeIds != null && _linkedCollegeIds!.isNotEmpty && _linkedCollegeIds!.contains('${c['id']}')) {
+        // explicit course match stays visible
+      } else {
+        if (_instCatFilter != 'all' && '${c['category']}' != _instCatFilter) return false;
+      }
+      if (_regionFilter != 'all' && '${c['region']}' != _regionFilter) return false;
+      if (_instSearch.isNotEmpty) {
+        final q = _instSearch.toLowerCase();
+        final co = ((c['courses_offered'] as List?) ?? []).join(' ');
+        final ft = ((c['features'] as List?) ?? []).join(' ');
+        final hay = '${c['name']} ${c['tamil_name']} ${c['city']} ${c['board']} ${c['qualification_required']} $co $ft'.toLowerCase();
+        if (!hay.contains(q)) return false;
+      }
+      return true;
+    }).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.35))),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('🎯 Check Eligibility (TNEA / NEET / CLAT / CAT / TANCET / GATE / NIFT / Diploma)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _cutoffStream,
+                      dropdownColor: const Color(0xFF0F172A),
+                      style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                      decoration: _deco('Exam'),
+                      items: const [
+                        DropdownMenuItem(value: 'tnea', child: Text('TNEA (/200)')),
+                        DropdownMenuItem(value: 'neet', child: Text('NEET (/720)')),
+                        DropdownMenuItem(value: 'clat', child: Text('CLAT Law (/120)')),
+                        DropdownMenuItem(value: 'cat', child: Text('IIM CAT (%ile)')),
+                        DropdownMenuItem(value: 'tancet', child: Text('TANCET PG (%ile)')),
+                        DropdownMenuItem(value: 'gate', child: Text('GATE PG (/100)')),
+                        DropdownMenuItem(value: 'nift', child: Text('NIFT/NID (/100)')),
+                        DropdownMenuItem(value: 'diploma', child: Text('10th Dip/ITI (/500)')),
+                        DropdownMenuItem(value: 'tnpsc', child: Text('TNPSC')),
+                      ],
+                      onChanged: (v) => setState(() => _cutoffStream = v ?? 'tnea'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(width: 84, child: TextField(controller: _cutoffCtrl, keyboardType: TextInputType.number, style: const TextStyle(color: Colors.white, fontSize: 12.5), decoration: _deco('Score'))),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 74,
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _cutoffComm,
+                      dropdownColor: const Color(0xFF0F172A),
+                      style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                      decoration: _deco('Quota'),
+                      items: _commAllowed.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+                      onChanged: (v) => setState(() => _cutoffComm = v ?? 'BC'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ElevatedButton(
+                onPressed: _checkingCutoff ? null : _checkCutoff,
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.black),
+                child: Text(_checkingCutoff ? 'Checking...' : 'Check Eligibility Band →', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+              ),
+              if (_cutoffOut != null) ...[
+                const SizedBox(height: 8),
+                Text('${_cutoffOut!['band_recommendation'] ?? ''}', style: const TextStyle(color: Color(0xFFA7F3D0), fontSize: 12)),
+                if ('${_cutoffOut!['portal'] ?? ''}'.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(onPressed: () => _openExternalUrl('${_cutoffOut!['portal']}'), child: const Text('Official Portal ↗')),
+                  ),
+              ],
+            ],
+          ),
+        ),
+        if (_linkedCollegeIds != null && _linkedCollegeIds!.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(color: const Color(0x1A10B981), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x5510B981))),
+            child: Row(
+              children: [
+                const Expanded(child: Text('🔗 Showing colleges for selected course.', style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 12))),
+                TextButton(
+                  onPressed: () => setState(() {
+                    _linkedCollegeIds = null;
+                    _instCatFilter = 'all';
+                  }),
+                  child: const Text('Show All'),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        TextField(
+          onChanged: (v) => setState(() => _instSearch = v.trim()),
+          style: const TextStyle(color: Colors.white, fontSize: 13),
+          decoration: _deco('Search NIFT, ICAI CA, Law, FTII, ITI, Polytechnic, IIM, JNV, CBSE, Germany...'),
+        ),
+        const SizedBox(height: 8),
+        if (_categories.isNotEmpty)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: _categories.map((ct) {
+                final id = '${ct['id']}';
+                final sel = _instCatFilter == id;
+                final lbl = isTa && '${ct['tamil_label'] ?? ''}'.isNotEmpty ? '${ct['tamil_label']}' : '${ct['label']}';
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(lbl, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: sel ? Colors.black : Colors.white)),
+                    selected: sel,
+                    selectedColor: const Color(0xFF38BDF8),
+                    backgroundColor: const Color(0xFF0F172A),
+                    onSelected: (_) => setState(() {
+                      _linkedCollegeIds = null;
+                      _instCatFilter = id;
+                    }),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              ('all', 'All Locations'),
+              ('tn', 'Tamil Nadu'),
+              ('india', 'All India'),
+              ('abroad', 'Abroad'),
+            ].map((pair) {
+              final sel = _regionFilter == pair.$1;
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  label: Text(pair.$2, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: sel ? Colors.black : Colors.white)),
+                  selected: sel,
+                  selectedColor: const Color(0xFFFBBF24),
+                  backgroundColor: const Color(0xFF0F172A),
+                  onSelected: (_) => setState(() => _regionFilter = pair.$1),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        ...filtered.map((col) {
+          final sw = (col['swot'] as Map?) ?? {};
+          final good = ((sw['s'] as List?) ?? []).isNotEmpty ? sw['s'][0] : '';
+          final warn = ((sw['t'] as List?) ?? []).isNotEmpty ? sw['t'][0] : (((sw['w'] as List?) ?? []).isNotEmpty ? sw['w'][0] : '');
+          final coursesOff = ((col['courses_offered'] as List?) ?? []).map((e) => e.toString()).toList();
+          final feats = ((col['features'] as List?) ?? []).map((e) => e.toString()).toList();
+          final links = (col['links'] as List?) ?? [];
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 11),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF1E293B))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _pill('${col['institution_type'] ?? col['board']}', const Color(0xFF38BDF8)),
+                    _pill('${col['board']}', const Color(0xFF10B981)),
+                    _pill('${col['region']}'.toUpperCase(), const Color(0xFFFBBF24)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isTa && (col['tamil_name'] ?? '').toString().isNotEmpty ? '${col['tamil_name']}' : '${col['name']}',
+                  style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 3),
+                Text('📍 ${col['city']} · 💰 ${col['fees_band']}', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5)),
+                if ('${col['qualification_required'] ?? ''}'.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text('🎓 Eligibility: ${col['qualification_required']}', style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11.5, fontWeight: FontWeight.w700)),
+                ],
+                const SizedBox(height: 2),
+                Text('🎯 ${col['cutoff_or_eligibility']}', style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 11.5)),
+                if (coursesOff.isNotEmpty) ...[
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 5,
+                    children: coursesOff.map((cName) => Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(999)),
+                          child: Text(cName, style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 10.5)),
+                        )).toList(),
+                  ),
+                ],
+                if (feats.isNotEmpty) ...[
+                  const SizedBox(height: 7),
+                  ...feats.map((ft) => Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: Text('✨ $ft', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 11.5)),
+                      )),
+                ],
+                const Divider(color: Color(0xFF1E293B), height: 14),
+                Text('💪 Good: $good', style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11.5)),
+                const SizedBox(height: 2),
+                Text('⚠️ Watch: $warn', style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 11.5)),
+                const SizedBox(height: 8),
+                _linksWrap(links, fallbackUrl: '${col['portal_url'] ?? ''}'),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    ElevatedButton(
+                      onPressed: () => _runSwot(useAi: false, collegeId: '${col['id']}'),
+                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E293B), foregroundColor: const Color(0xFFFBBF24), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
+                      child: const Text('⚖️ College SWOT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => _openExternalUrl('${col['portal_url']}'),
+                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF34D399), side: const BorderSide(color: Color(0xFF10B981)), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
+                      icon: const Icon(LucideIcons.externalLink, size: 12),
+                      label: const Text('Official Portal', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  // ── TAB 2: STUDENT DOSSIER FORM ─────────────────────────────────────────────
   Widget _buildFormTab(bool isTa) {
     return Container(
       padding: const EdgeInsets.all(15),
@@ -407,22 +903,24 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            isTa ? 'பள்ளி, கல்லூரி, SWOT & ஆலோசனை வீடியோ பெற எளிய விவரங்களைப் பதியவும்.' : 'Simple form for School (CBSE/IB), +1/+2, UG, PG or Study Abroad.',
+            isTa ? 'பள்ளி, ITI/டிப்ளமோ, கல்லூரி, SWOT & ஆலோசனை வீடியோ பெற எளிய விவரங்களைப் பதியவும்.' : 'Simple form for School (CBSE/IB), ITI, Diploma, CA, Law, Film, Fashion, UG, PG or Abroad.',
             style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
           ),
           const SizedBox(height: 12),
           TextField(controller: _nameCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: _deco('Student Full Name')),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
-            initialValue: _stage,
+            initialValue: _safeChoice(_stage, _stageAllowed, 'plus1_plus2'),
             dropdownColor: const Color(0xFF0F172A),
             style: const TextStyle(color: Colors.white, fontSize: 12.5),
             decoration: _deco('Looking Admission For'),
             items: const [
-              DropdownMenuItem(value: 'school', child: Text('School (LKG–10: CBSE / IB / Samacheer)')),
-              DropdownMenuItem(value: 'plus1_plus2', child: Text('11th / 12th (+1 / +2) & After 12th')),
-              DropdownMenuItem(value: 'ug', child: Text('UG College (NEET Med / Engg / Arts / Law)')),
-              DropdownMenuItem(value: 'pg', child: Text('PG After Degree (MBA / MCA / M.Tech / M.Sc)')),
+              DropdownMenuItem(value: 'school', child: Text('School (LKG–10: CBSE / IB / Samacheer / Sainik)')),
+              DropdownMenuItem(value: 'iti', child: Text('ITI & Industrial Skill Trades (8th / 10th)')),
+              DropdownMenuItem(value: 'diploma', child: Text('Polytechnic & Paramedical Diploma (10th/12th)')),
+              DropdownMenuItem(value: 'plus1_plus2', child: Text('11th / 12th (+1 / +2) & Stream Plan')),
+              DropdownMenuItem(value: 'ug', child: Text('UG / Spec (CA, Law, Film, Fashion, Med, Engg)')),
+              DropdownMenuItem(value: 'pg', child: Text('Best PG (MBA / MCA / M.Tech / M.Sc / LLM / MD)')),
               DropdownMenuItem(value: 'abroad', child: Text('Spoken English / IELTS & Abroad Study')),
             ],
             onChanged: (v) => setState(() => _stage = v ?? 'plus1_plus2'),
@@ -437,7 +935,7 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
-            initialValue: _board,
+            initialValue: _safeChoice(_board, _boardAllowed, 'TNSB'),
             dropdownColor: const Color(0xFF0F172A),
             style: const TextStyle(color: Colors.white, fontSize: 12.5),
             decoration: _deco('School Board / University'),
@@ -446,7 +944,7 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
               DropdownMenuItem(value: 'CBSE', child: Text('CBSE / NCERT')),
               DropdownMenuItem(value: 'ICSE', child: Text('ICSE / ISC')),
               DropdownMenuItem(value: 'IB_IGCSE', child: Text('IB / Cambridge International')),
-              DropdownMenuItem(value: 'COLLEGE', child: Text('College University')),
+              DropdownMenuItem(value: 'COLLEGE', child: Text('University / Polytechnic / ITI')),
             ],
             onChanged: (v) => setState(() => _board = v ?? 'TNSB'),
           ),
@@ -455,12 +953,12 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
             children: [
               Expanded(child: TextField(controller: _streamCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: _deco('Subjects / Group'))),
               const SizedBox(width: 8),
-              Expanded(child: TextField(controller: _examCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: _deco('Exam (NEET/JEE/TNEA)'))),
+              Expanded(child: TextField(controller: _examCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: _deco('Exam (NEET/JEE/CLAT/CA)'))),
             ],
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
-            initialValue: _englishLevel,
+            initialValue: _safeChoice(_englishLevel, _engAllowed, 'basic_school'),
             dropdownColor: const Color(0xFF0F172A),
             style: const TextStyle(color: Colors.white, fontSize: 12.5),
             decoration: _deco('English Comfort'),
@@ -474,20 +972,20 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
-            initialValue: _region,
+            initialValue: _safeChoice(_region, _regionAllowed, 'tn'),
             dropdownColor: const Color(0xFF0F172A),
             style: const TextStyle(color: Colors.white, fontSize: 12.5),
             decoration: _deco('Where You Want to Study'),
             items: const [
               DropdownMenuItem(value: 'tn', child: Text('Within Tamil Nadu')),
-              DropdownMenuItem(value: 'india', child: Text('Top All-India (IIT / NIT / AIIMS / DU)')),
+              DropdownMenuItem(value: 'india', child: Text('Top All-India (IIT / NLU / NIFT / FTII / AIIMS)')),
               DropdownMenuItem(value: 'abroad', child: Text('Abroad (Germany Free / UK / Singapore)')),
             ],
             onChanged: (v) => setState(() => _region = v ?? 'tn'),
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
-            initialValue: _budget,
+            initialValue: _safeChoice(_budget, _budgetAllowed, 'govt_aided'),
             dropdownColor: const Color(0xFF0F172A),
             style: const TextStyle(color: Colors.white, fontSize: 12.5),
             decoration: _deco('Fee & Budget Plan'),
@@ -507,18 +1005,18 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
               SizedBox(
                 width: 110,
                 child: DropdownButtonFormField<String>(
-                  initialValue: _community,
+                  initialValue: _safeChoice(_community, _commAllowed, 'BC'),
                   dropdownColor: const Color(0xFF0F172A),
                   style: const TextStyle(color: Colors.white, fontSize: 12.5),
                   decoration: _deco('Quota'),
-                  items: ['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST'].map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+                  items: _commAllowed.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
                   onChanged: (v) => setState(() => _community = v ?? 'BC'),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          TextField(controller: _dreamCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: _deco('Dream Course / Job Goal')),
+          TextField(controller: _dreamCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: _deco('Dream Course / Job Goal (CA, Law, Film, Fashion, ITI...)')),
           const SizedBox(height: 10),
           TextField(controller: _studentVidCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: _deco('Student YouTube Intro Link (Optional)')),
           CheckboxListTile(
@@ -544,6 +1042,7 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
     );
   }
 
+  // ── TAB 3: SWOT & RECORDED VIDEO GUIDE ──────────────────────────────────────
   Widget _buildSwotVideosTab(bool isTa) {
     final sList = ((_swot['strengths'] as List?) ?? []).map((e) => e.toString()).toList();
     final wList = ((_swot['weaknesses'] as List?) ?? []).map((e) => e.toString()).toList();
@@ -551,6 +1050,14 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
     final tList = ((_swot['threats'] as List?) ?? []).map((e) => e.toString()).toList();
     final tamilSum = (_swot['tamil_summary'] ?? '').toString();
     final aiNote = (_swot['ai_counselor_note'] ?? '').toString();
+    final courseIds = _coursesSwot.map((c) => '${c['id']}').toList();
+    final safeCourseId = courseIds.contains(_selectedCourseId)
+        ? _selectedCourseId
+        : (courseIds.isNotEmpty ? courseIds.first : '');
+    final activeCourse = _coursesSwot.cast<Map<String, dynamic>?>().firstWhere(
+          (c) => '${c?['id']}' == safeCourseId,
+          orElse: () => null,
+        );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -563,14 +1070,18 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
             children: [
               const Text('⚖️ Course + Student SWOT Check', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedCourseId,
-                dropdownColor: const Color(0xFF0F172A),
-                style: const TextStyle(color: Colors.white, fontSize: 12),
-                decoration: _deco('Pick Course to Check Fit'),
-                items: _coursesSwot.map((c) => DropdownMenuItem(value: '${c['id']}', child: Text('${c['title']}', overflow: TextOverflow.ellipsis))).toList(),
-                onChanged: (v) => setState(() => _selectedCourseId = v ?? _selectedCourseId),
-              ),
+              if (courseIds.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: safeCourseId,
+                  isExpanded: true,
+                  dropdownColor: const Color(0xFF0F172A),
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: _deco('Pick Course or Specialization'),
+                  items: _coursesSwot
+                      .map((c) => DropdownMenuItem(value: '${c['id']}', child: Text('${c['title']}', overflow: TextOverflow.ellipsis)))
+                      .toList(),
+                  onChanged: (v) => setState(() => _selectedCourseId = v ?? _selectedCourseId),
+                ),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -591,6 +1102,12 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
                   ),
                 ],
               ),
+              if (activeCourse != null) ...[
+                const SizedBox(height: 8),
+                Text('🎓 Qualification: ${activeCourse['qualification'] ?? ''}', style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11.5)),
+                const SizedBox(height: 6),
+                _linksWrap((activeCourse['links'] as List?) ?? []),
+              ],
             ],
           ),
         ),
@@ -667,178 +1184,7 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
     );
   }
 
-  Widget _buildInstitutionsTab(bool isTa) {
-    final filtered = _institutions.where((c) {
-      if (_stageFilter != 'all' && c['stage'] != _stageFilter) return false;
-      if (_regionFilter != 'all' && c['region'] != _regionFilter) return false;
-      if (_instSearch.isNotEmpty && !'${c['name']} ${c['tamil_name']} ${c['city']} ${c['board']}'.toLowerCase().contains(_instSearch.toLowerCase())) {
-        return false;
-      }
-      return true;
-    }).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.35))),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text('🎯 Check Your Seat Eligibility (Cutoff Check)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13.5)),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _cutoffStream,
-                      dropdownColor: const Color(0xFF0F172A),
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                      decoration: _deco('Exam'),
-                      items: const [
-                        DropdownMenuItem(value: 'tnea', child: Text('TNEA (/200)')),
-                        DropdownMenuItem(value: 'neet', child: Text('NEET (/720)')),
-                        DropdownMenuItem(value: 'tnpsc', child: Text('TNPSC')),
-                      ],
-                      onChanged: (v) => setState(() => _cutoffStream = v ?? 'tnea'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(width: 90, child: TextField(controller: _cutoffCtrl, keyboardType: TextInputType.number, style: const TextStyle(color: Colors.white, fontSize: 12.5), decoration: _deco('Score'))),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 78,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _cutoffComm,
-                      dropdownColor: const Color(0xFF0F172A),
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                      decoration: _deco('Quota'),
-                      items: ['OC', 'BC', 'BCM', 'MBC', 'SC', 'SCA', 'ST'].map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                      onChanged: (v) => setState(() => _cutoffComm = v ?? 'BC'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ElevatedButton(
-                onPressed: _checkingCutoff ? null : _checkCutoff,
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.black),
-                child: Text(_checkingCutoff ? 'Checking...' : 'Check Eligibility Band →', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
-              ),
-              if (_cutoffOut != null) ...[
-                const SizedBox(height: 8),
-                Text('${_cutoffOut!['band_recommendation'] ?? ''}', style: const TextStyle(color: Color(0xFFA7F3D0), fontSize: 12)),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          onChanged: (v) => setState(() => _instSearch = v.trim()),
-          style: const TextStyle(color: Colors.white, fontSize: 13),
-          decoration: _deco('Search Schools (CBSE, IB, JNV), IIT, AIIMS, PG, Abroad...'),
-        ),
-        const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              ('all', 'All Levels'),
-              ('school', 'Schools (CBSE/IB)'),
-              ('ug', 'UG Colleges'),
-              ('pg', 'PG Degrees'),
-              ('english', 'English Bridge'),
-              ('abroad', 'Abroad Study'),
-            ].map((pair) {
-              final sel = _stageFilter == pair.$1;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(pair.$2, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: sel ? Colors.black : Colors.white)),
-                  selected: sel,
-                  selectedColor: const Color(0xFF38BDF8),
-                  backgroundColor: const Color(0xFF0F172A),
-                  onSelected: (_) => setState(() => _stageFilter = pair.$1),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              ('all', 'All Locations'),
-              ('tn', 'Tamil Nadu'),
-              ('india', 'All India'),
-              ('abroad', 'Abroad'),
-            ].map((pair) {
-              final sel = _regionFilter == pair.$1;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(pair.$2, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: sel ? Colors.black : Colors.white)),
-                  selected: sel,
-                  selectedColor: const Color(0xFFFBBF24),
-                  backgroundColor: const Color(0xFF0F172A),
-                  onSelected: (_) => setState(() => _regionFilter = pair.$1),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        const SizedBox(height: 10),
-        ...filtered.map((col) {
-          final sw = (col['swot'] as Map?) ?? {};
-          final good = ((sw['s'] as List?) ?? []).isNotEmpty ? sw['s'][0] : '';
-          final warn = ((sw['t'] as List?) ?? []).isNotEmpty ? sw['t'][0] : (((sw['w'] as List?) ?? []).isNotEmpty ? sw['w'][0] : '');
-          return Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF1E293B))),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${col['board']} · ${col['region'].toString().toUpperCase()}', style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 10.5, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 3),
-                Text(
-                  isTa && (col['tamil_name'] ?? '').toString().isNotEmpty ? '${col['tamil_name']}' : '${col['name']}',
-                  style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 3),
-                Text('📍 ${col['city']} · 💰 ${col['fees_band']}', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5)),
-                Text('🎯 ${col['cutoff_or_eligibility']}', style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 11.5)),
-                const Divider(color: Color(0xFF1E293B), height: 14),
-                Text('💪 Good: $good', style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11.5)),
-                const SizedBox(height: 2),
-                Text('⚠️ Watch: $warn', style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 11.5)),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    ElevatedButton(
-                      onPressed: () => _runSwot(useAi: false, collegeId: '${col['id']}'),
-                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E293B), foregroundColor: const Color(0xFFFBBF24), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
-                      child: const Text('⚖️ College SWOT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => _openExternalUrl('${col['portal_url']}'),
-                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF34D399), side: const BorderSide(color: Color(0xFF10B981)), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6)),
-                      icon: const Icon(LucideIcons.externalLink, size: 12),
-                      label: const Text('Official Portal', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
+  // ── TAB 4: FREE GOVT SCHOLARSHIPS & DATES ───────────────────────────────────
   Widget _buildGovtAidTab(bool isTa) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
