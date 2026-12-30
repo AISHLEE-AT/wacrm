@@ -278,6 +278,7 @@ async function logoutSession() {
   localStorage.removeItem('supro_jwt');
   STATE.token = '';
   STATE.sessionProfile = null;
+  document.body.classList.remove('is-edu-home');
   document.getElementById('appView')?.classList.add('hidden');
   document.getElementById('portalView')?.classList.remove('hidden');
   document.body.classList.add('is-pure-home');
@@ -435,6 +436,7 @@ const EDU_VIEW_DOM = {
 function switchWorkspaceTileView(viewKey) {
   const target = EDU_VIEW_DOM[viewKey] ? viewKey : 'edu_home';
   window._activeTileView = target;
+  document.body.classList.toggle('is-edu-home', target === 'edu_home');
   if (target !== 'edu_settings' && target !== 'role_admin') {
     localStorage.setItem('aisology_last_edu_tile', target);
   }

@@ -43,23 +43,28 @@ export function Header() {
       ([path]) => pathname === path || pathname.startsWith(`${path}/`)
     )?.[1] || { name: "AISOLOGY", sub: "Learning OS", icon: "🎓" };
 
+  const isDashboardHome = pathname === "/dashboard";
+
   return (
     <>
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/60 bg-card/80 backdrop-blur-xl sticky top-0 z-40 px-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <Link href="/dashboard" className="flex items-center gap-2.5 group">
-            <div className="w-8 h-8 rounded-xl bg-black border border-primary/40 flex items-center justify-center overflow-hidden">
-              <img src="/logo.png" alt="AISOLOGY" className="w-7 h-7 object-cover rounded-lg" />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-sm font-black tracking-tight text-foreground leading-none">AISOLOGY</span>
-              <span className="text-[10px] text-emerald-400 font-semibold mt-0.5 truncate max-w-[190px] sm:max-w-none">
-                The Study of Super-Intelligence
-              </span>
-            </div>
-          </Link>
-
-          <div className="h-5 w-[1px] bg-border/80 hidden sm:block" />
+          {!isDashboardHome && (
+            <>
+              <Link href="/dashboard" className="flex items-center gap-2.5 group">
+                <div className="w-8 h-8 rounded-xl bg-black border border-primary/40 flex items-center justify-center overflow-hidden">
+                  <img src="/logo.png" alt="AISOLOGY" className="w-7 h-7 object-cover rounded-lg" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-black tracking-tight text-foreground leading-none">AISOLOGY</span>
+                  <span className="text-[10px] text-emerald-400 font-semibold mt-0.5 truncate max-w-[190px] sm:max-w-none">
+                    The Study of Super-Intelligence
+                  </span>
+                </div>
+              </Link>
+              <div className="h-5 w-[1px] bg-border/80 hidden sm:block" />
+            </>
+          )}
 
           <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-background/80 border border-border/80">
             <span className="text-sm">{currentMod.icon}</span>

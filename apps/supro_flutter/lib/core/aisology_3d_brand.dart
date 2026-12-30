@@ -55,78 +55,134 @@ class _Aisology3dHeroState extends State<Aisology3dHero>
     return math.min(1.0, (lub + dub) / 1.35);
   }
 
-  List<Shadow> _build3dExtrusion(bool compact, double pulse) {
-    final step = compact ? 0.65 : 1.05;
+  List<Shadow> _buildAmbientGlow(bool compact, double pulse) {
     return [
-      Shadow(color: const Color(0xFFA7F3D0), offset: Offset(0, 1 * step)),
-      Shadow(color: const Color(0xFF34D399), offset: Offset(0, 2 * step)),
-      Shadow(color: const Color(0xFF10B981), offset: Offset(0, 3 * step)),
-      Shadow(color: const Color(0xFF059669), offset: Offset(0, 4 * step)),
-      Shadow(color: const Color(0xFF047857), offset: Offset(0, 5 * step)),
-      Shadow(color: const Color(0xFF065F46), offset: Offset(0, 6 * step)),
       Shadow(
-        color: Colors.black.withValues(alpha: 0.62),
-        offset: Offset(0, compact ? 7 : 12),
-        blurRadius: compact ? 10 : 18,
+        color: Colors.black.withValues(alpha: 0.72),
+        offset: Offset(0, compact ? 6 : 10),
+        blurRadius: compact ? 10 : 16,
       ),
       Shadow(
         color: Color.lerp(
           const Color(0xFF10B981),
           const Color(0xFF38BDF8),
           pulse,
-        )!.withValues(alpha: 0.34 + pulse * 0.42),
+        )!.withValues(alpha: 0.40 + pulse * 0.35),
         offset: Offset.zero,
-        blurRadius: (compact ? 12 : 22) + pulse * (compact ? 8 : 22),
+        blurRadius: (compact ? 14 : 24) + pulse * (compact ? 6 : 18),
       ),
     ];
   }
 
   Widget _buildWordmark(double fontSize, double letterSpacing, bool compact) {
+    final depthUnit = compact ? 0.68 : 1.05;
+    const extrusionColors = <Color>[
+      Color(0xFF022C22),
+      Color(0xFF064E3B),
+      Color(0xFF065F46),
+      Color(0xFF047857),
+      Color(0xFF059669),
+      Color(0xFF10B981),
+    ];
+
+    TextStyle baseFaceStyle(Color? color, {List<Shadow>? shadows}) => TextStyle(
+          fontSize: fontSize,
+          fontWeight: FontWeight.w900,
+          color: color,
+          letterSpacing: letterSpacing,
+          height: 1.0,
+          shadows: shadows,
+        );
+
     return GestureDetector(
       onPanUpdate: (d) {
         setState(() {
-          _tiltY = (_tiltY + d.delta.dx * 0.005).clamp(-0.26, 0.26);
-          _tiltX = (_tiltX - d.delta.dy * 0.005).clamp(-0.22, 0.22);
+          _tiltY = (_tiltY + d.delta.dx * 0.005).clamp(-0.28, 0.28);
+          _tiltX = (_tiltX - d.delta.dy * 0.005).clamp(-0.24, 0.24);
         });
       },
       onPanEnd: (_) => setState(() {
-        _tiltX = 0.09;
-        _tiltY = -0.06;
+        _tiltX = 0.14;
+        _tiltY = -0.07;
       }),
       child: AnimatedBuilder(
         animation: Listenable.merge([_floatCtrl, _heartbeatCtrl]),
         builder: (context, _) {
           final wave = math.sin(_floatCtrl.value * 2 * math.pi);
           final pulse = _heartbeatPulse(_heartbeatCtrl.value);
-          final scale = 1.0 + pulse * (compact ? 0.025 : 0.045);
-          return Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0014)
-              ..rotateX(_tiltX + wave * 0.025)
-              ..rotateY(_tiltY + math.cos(_floatCtrl.value * 2 * math.pi) * 0.03)
-              ..scaleByDouble(scale, scale, 1.0, 1.0),
-            child: ShaderMask(
-              blendMode: BlendMode.srcATop,
-              shaderCallback: (bounds) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFFFFFFFF),
-                  Color(0xFFECFDF5),
-                  Color(0xFFA7F3D0),
-                ],
-              ).createShader(bounds),
-              child: Text(
-                'AISOLOGY',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w900,
-                  color: const Color(0xFFF0FDF4),
-                  letterSpacing: letterSpacing,
-                  height: 0.96,
-                  shadows: _build3dExtrusion(compact, pulse),
+          final scale = 1.0 + pulse * (compact ? 0.022 : 0.04);
+          return Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: compact ? 4 : 8),
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0022)
+                    ..rotateX((_tiltX == 0.09 ? 0.14 : _tiltX) + wave * 0.028)
+                    ..rotateY((_tiltY == -0.06 ? -0.07 : _tiltY) +
+                        math.cos(_floatCtrl.value * 2 * math.pi) * 0.032)
+                    ..scaleByDouble(scale, scale, 1.0, 1.0),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // Soft ambient neon backlight + deep drop shadow
+                      Transform.translate(
+                        offset: Offset(2.0 * depthUnit, 7.5 * depthUnit),
+                        child: Text(
+                          'AISOLOGY',
+                          textAlign: TextAlign.center,
+                          style: baseFaceStyle(
+                            Colors.black.withValues(alpha: 0.45),
+                            shadows: _buildAmbientGlow(compact, pulse),
+                          ),
+                        ),
+                      ),
+                      // Multi-layer physical 3D extruded bevel slices (back-to-front)
+                      for (int i = 0; i < extrusionColors.length; i++)
+                        Transform.translate(
+                          offset: Offset(
+                            (extrusionColors.length - i) * 0.46 * depthUnit,
+                            (extrusionColors.length - i) * 1.12 * depthUnit,
+                          ),
+                          child: Text(
+                            'AISOLOGY',
+                            textAlign: TextAlign.center,
+                            style: baseFaceStyle(extrusionColors[i]),
+                          ),
+                        ),
+                      // Specular top-left highlight bevel
+                      Transform.translate(
+                        offset: Offset(-0.65 * depthUnit, -0.65 * depthUnit),
+                        child: Text(
+                          'AISOLOGY',
+                          textAlign: TextAlign.center,
+                          style: baseFaceStyle(const Color(0xFFCCFBF1)),
+                        ),
+                      ),
+                      // Sculpted metallic gradient front face (isolated from extrusion layers)
+                      ShaderMask(
+                        blendMode: BlendMode.srcIn,
+                        shaderCallback: (bounds) => const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0xFFFFFFFF),
+                            Color(0xFFF0FDF4),
+                            Color(0xFFA7F3D0),
+                            Color(0xFF6EE7B7),
+                          ],
+                          stops: [0.0, 0.42, 0.78, 1.0],
+                        ).createShader(bounds),
+                        child: Text(
+                          'AISOLOGY',
+                          textAlign: TextAlign.center,
+                          style: baseFaceStyle(Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -194,73 +250,87 @@ class _Aisology3dHeroState extends State<Aisology3dHero>
   @override
   Widget build(BuildContext context) {
     if (widget.compact) {
-      return Row(
-        children: [
-          _buildLogoCrest(42),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildWordmark(20, 3.2, true),
-                const SizedBox(height: 3),
-                Text(
-                  widget.subtitleOverride ?? 'The Study of Super-Intelligence',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.9,
-                    color: const Color(0xFFA7F3D0).withValues(alpha: 0.9),
-                  ),
+      return SizedBox(
+        width: double.infinity,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _buildLogoCrest(58),
+            const SizedBox(height: 12),
+            _buildWordmark(31, 4.0, true),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.78),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.35),
                 ),
-              ],
+              ),
+              child: Text(
+                (widget.subtitleOverride ?? 'The Study of Super-Intelligence').toUpperCase(),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 9.0,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFFD1FAE5),
+                  letterSpacing: 1.2,
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     }
 
-    return Column(
-      children: [
-        _buildLogoCrest(84),
-        const SizedBox(height: 22),
-        _buildWordmark(42, 6.4, false),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.7),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: const Color(0xFF10B981).withValues(alpha: 0.32),
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _buildLogoCrest(84),
+          const SizedBox(height: 20),
+          _buildWordmark(42, 5.6, false),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.78),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: const Color(0xFF10B981).withValues(alpha: 0.35),
+              ),
+            ),
+            child: const Text(
+              'THE STUDY OF SUPER-INTELLIGENCE',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFFD1FAE5),
+                letterSpacing: 1.4,
+              ),
             ),
           ),
-          child: const Text(
-            'THE STUDY OF SUPER-INTELLIGENCE',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFFD1FAE5),
-              letterSpacing: 1.4,
+          if (widget.subtitleOverride != null && widget.subtitleOverride!.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              widget.subtitleOverride!,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: Colors.white.withValues(alpha: 0.72),
+              ),
             ),
-          ),
-        ),
-        if (widget.subtitleOverride != null && widget.subtitleOverride!.trim().isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Text(
-            widget.subtitleOverride!,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withValues(alpha: 0.72),
-            ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -518,58 +588,65 @@ class AisologyBrandFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            Color(0x2810B981),
-            Color(0x220EA5E9),
-            Color(0x22A855F7),
-          ],
-        ),
-        border: showBorderTop
-            ? const Border(top: BorderSide(color: Color(0x6610B981), width: 1.0))
-            : null,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          ShaderMask(
-            shaderCallback: (bounds) => const LinearGradient(
-              colors: [Color(0xFF34D399), Color(0xFF38BDF8), Color(0xFFC084FC)],
-            ).createShader(bounds),
-            child: const Text(
-              'AISOLOGY — The Study of Super-Intelligence',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 9.8,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-                letterSpacing: 0.25,
+    return ColoredBox(
+      color: const Color(0xFF060A14),
+      child: SafeArea(
+        top: false,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                Color(0x2810B981),
+                Color(0x220EA5E9),
+                Color(0x22A855F7),
+              ],
+            ),
+            border: showBorderTop
+                ? const Border(top: BorderSide(color: Color(0x6610B981), width: 1.0))
+                : null,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (bounds) => const LinearGradient(
+                  colors: [Color(0xFF34D399), Color(0xFF38BDF8), Color(0xFFC084FC)],
+                ).createShader(bounds),
+                child: const Text(
+                  'AISOLOGY — The Study of Super-Intelligence',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.0,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: 0.25,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(height: 2),
+              const Text(
+                'Powered by Aishlee Technology',
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9.4,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFFFBBF24),
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 2),
-          const Text(
-            'Powered by Aishlee Technology',
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 9.2,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFFFBBF24),
-              letterSpacing: 0.2,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

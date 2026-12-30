@@ -7,7 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/auth_provider.dart';
 import '../../../core/aisology_3d_brand.dart';
+import '../../../core/app_lang_provider.dart';
 import '../../../core/session_lock.dart';
+import '../../../core/telegram_launcher.dart';
 
 enum AuthStep { phone, otp, setPin }
 
@@ -22,10 +24,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   AuthStep _step = AuthStep.phone;
   final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _pinController = TextEditingController();
   final TextEditingController _newPinController = TextEditingController();
   final TextEditingController _confirmPinController = TextEditingController();
 
   bool _isStartingOneTap = false;
+  bool _showPinCard = false;
   String? _waLoginToken;
   String? _waLoginCode;
   String? _waLaunchLink;
@@ -57,6 +61,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     _waGlowCtrl.dispose();
     _waPollTimer?.cancel();
     _phoneController.dispose();
+    _pinController.dispose();
     _newPinController.dispose();
     _confirmPinController.dispose();
     super.dispose();
@@ -224,77 +229,339 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
-  Widget _buildColorfulWhatsAppButton(bool isLoading) {
-    final disabled = _isStartingOneTap || isLoading;
-    return AnimatedBuilder(
-      animation: _waGlowCtrl,
-      builder: (context, child) {
-        final t = _waGlowCtrl.value;
-        return Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              begin: Alignment(-1.0 + t * 0.6, -0.5),
-              end: Alignment(1.0 - t * 0.6, 0.5),
-              colors: const [
-                Color(0xFF25D366),
-                Color(0xFF10B981),
-                Color(0xFF06B6D4),
-                Color(0xFF6366F1),
-              ],
-            ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.32),
-              width: 1.4,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF10B981).withValues(alpha: 0.42 + t * 0.16),
-                blurRadius: 28,
-                offset: const Offset(0, 10),
-              ),
-              BoxShadow(
-                color: const Color(0xFF06B6D4).withValues(alpha: 0.28 + t * 0.14),
-                blurRadius: 24,
-              ),
-            ],
-          ),
-          child: child,
+  Future<void> _loginWithMobileAndPin() async {
+    final cleanPhone = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    final cleanPin = _pinController.text.replaceAll(RegExp(r'\D'), '');
+    final finalPhone = cleanPhone.length >= 10
+        ? cleanPhone.substring(cleanPhone.length - 10)
+        : cleanPhone;
+    if (finalPhone.length != 10 || cleanPin.length != 4) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: Colors.redAccent,
+          content: Text('Enter 10-digit mobile number and 4-digit PIN.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final res = await ref.read(authControllerProvider.notifier).loginWithPin(
+            phone: finalPhone,
+            pin: cleanPin,
+          );
+      await _routeAfterUnlock(
+        {
+          'hasPin': res['hasPin'] ?? res['has_pin'] ?? true,
+          'pin_lock_enabled': res['pin_lock_enabled'] ?? true,
+          'needs_onboarding': res['needs_onboarding'] == true,
+          'needs_pin_setup': res['needs_pin_setup'] == true,
+        },
+        finalPhone,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: Colors.redAccent, content: Text(e.toString())),
         );
-      },
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: disabled ? null : _requestOneTapWhatsApp,
+      }
+    }
+  }
+
+  Widget _buildScopeTagsRow(bool isTa) {
+    Widget pill(String text, Color color) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(999),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 17),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (_isStartingOneTap)
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
-                  )
-                else
-                  const Icon(LucideIcons.messageCircle, color: Colors.white, size: 22),
-                const SizedBox(width: 11),
-                Text(
-                  _isStartingOneTap ? 'Opening WhatsApp...' : 'Login via WhatsApp',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.2,
-                  ),
+          border: Border.all(color: color.withValues(alpha: 0.45)),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: color,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      );
+    }
+
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 7,
+      runSpacing: 7,
+      children: [
+        pill(
+          isTa ? '📚 TutO ஸ்மார்ட் பாடங்கள்' : '📚 TutO Smart Courses',
+          const Color(0xFF34D399),
+        ),
+        pill(
+          isTa ? '📝 TestO தேர்வு ஆய்வகம்' : '📝 TestO Exam Lab',
+          const Color(0xFF38BDF8),
+        ),
+        pill(
+          isTa ? '🤖 SIA AI ஆசிரியர்' : '🤖 SIA AI Tutor',
+          const Color(0xFFC084FC),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildColorfulWhatsAppButton(bool isLoading, bool isTa) {
+    final disabled = _isStartingOneTap || isLoading;
+    return SizedBox(
+      width: double.infinity,
+      child: AnimatedBuilder(
+        animation: _waGlowCtrl,
+        builder: (context, child) {
+          final t = _waGlowCtrl.value;
+          return Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: LinearGradient(
+                begin: Alignment(-1.0 + t * 0.6, -0.5),
+                end: Alignment(1.0 - t * 0.6, 0.5),
+                colors: const [
+                  Color(0xFF25D366),
+                  Color(0xFF10B981),
+                  Color(0xFF06B6D4),
+                  Color(0xFF6366F1),
+                ],
+              ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.34),
+                width: 1.4,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.40 + t * 0.16),
+                  blurRadius: 26,
+                  offset: const Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: const Color(0xFF06B6D4).withValues(alpha: 0.25 + t * 0.12),
+                  blurRadius: 22,
                 ),
               ],
             ),
+            child: child,
+          );
+        },
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: disabled ? null : _requestOneTapWhatsApp,
+            borderRadius: BorderRadius.circular(999),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (_isStartingOneTap)
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                    )
+                  else
+                    const Icon(LucideIcons.messageCircle, color: Colors.white, size: 21),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      _isStartingOneTap
+                          ? (isTa ? 'வாட்ஸ்அப் திறக்கிறது...' : 'Opening WhatsApp...')
+                          : (isTa ? 'வாட்ஸ்அப் மூலம் உள்நுழைக' : 'Login via WhatsApp'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildPhoneAuthSection(bool isLoading, bool isTa) {
+    return Container(
+      key: const ValueKey('phone_step'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D1526),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: const Color(0xFF10B981).withValues(alpha: 0.30),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildColorfulWhatsAppButton(isLoading, isTa),
+          const SizedBox(height: 10),
+          Text(
+            isTa
+                ? '1-தட்டல் வாட்ஸ்அப் (+91 63810 29380) பாதுகாப்பான உள்நுழைவு'
+                : '1-Tap instant verification via WhatsApp (+91 63810 29380)',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const Expanded(child: Divider(color: Color(0xFF1E293B))),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  isTa ? 'அல்லது பிற முறைகள்' : 'OTHER LOGIN OPTIONS',
+                  style: const TextStyle(
+                    color: Color(0xFF64748B),
+                    fontSize: 9.8,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+              const Expanded(child: Divider(color: Color(0xFF1E293B))),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() => _showPinCard = !_showPinCard),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFE2E8F0),
+                    backgroundColor: _showPinCard ? const Color(0x1A10B981) : const Color(0xFF111C35),
+                    side: BorderSide(
+                      color: _showPinCard ? const Color(0xFF10B981) : const Color(0xFF28354D),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                  ),
+                  icon: const Icon(LucideIcons.keyRound, size: 15, color: Color(0xFF34D399)),
+                  label: Text(
+                    isTa ? 'மொபைல் & PIN' : 'Mobile & PIN',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => TelegramLauncher.openBot(
+                    context,
+                    rawUrl: 'https://t.me/Aishleetech_bot',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF38BDF8),
+                    backgroundColor: const Color(0xFF111C35),
+                    side: const BorderSide(color: Color(0xFF28354D)),
+                    padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                  ),
+                  icon: const Icon(LucideIcons.send, size: 15),
+                  label: Text(
+                    isTa ? 'டெலிகிராம் உதவி' : 'Telegram Bot',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_showPinCard) ...[
+            const SizedBox(height: 14),
+            TextField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              maxLength: 10,
+              style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w700),
+              decoration: InputDecoration(
+                counterText: '',
+                prefixIcon: const Icon(LucideIcons.smartphone, color: Color(0xFF34D399), size: 18),
+                prefixText: '+91 ',
+                prefixStyle: const TextStyle(color: Color(0xFF34D399), fontWeight: FontWeight.bold),
+                hintText: isTa ? '10 இலக்க மொபைல் எண்' : '10-digit mobile number',
+                hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                filled: true,
+                fillColor: const Color(0xFF111C35),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(13),
+                  borderSide: const BorderSide(color: Color(0xFF334155)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _pinController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              obscureText: true,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 4,
+              ),
+              decoration: InputDecoration(
+                counterText: '',
+                prefixIcon: const Icon(LucideIcons.lock, color: Color(0xFF38BDF8), size: 18),
+                hintText: isTa ? '4-இலக்க PIN' : '4-digit Quick PIN',
+                hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 13, letterSpacing: 0),
+                filled: true,
+                fillColor: const Color(0xFF111C35),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(13),
+                  borderSide: const BorderSide(color: Color(0xFF334155)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton.icon(
+              onPressed: isLoading ? null : _loginWithMobileAndPin,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF10B981),
+                foregroundColor: const Color(0xFF060A14),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+              ),
+              icon: isLoading
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF060A14)),
+                    )
+                  : const Icon(LucideIcons.shieldCheck, size: 17),
+              label: Text(
+                isTa ? 'PIN மூலம் திறக்க' : 'Unlock with PIN',
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -446,6 +713,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final isLoading = authState.isLoading;
+    final isTa = ref.watch(appLangProvider) == 'ta';
 
     return Scaffold(
       backgroundColor: const Color(0xFF060A14),
@@ -453,24 +721,69 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final minW = (constraints.maxWidth - 40).clamp(0.0, double.infinity);
+            final minH = (constraints.maxHeight - 28).clamp(0.0, double.infinity);
             return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
+              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
               child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
+                constraints: BoxConstraints(minWidth: minW, minHeight: minH),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Aisology3dHero(),
-                    const SizedBox(height: 36),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 280),
-                      child: switch (_step) {
-                        AuthStep.phone => _buildColorfulWhatsAppButton(isLoading),
-                        AuthStep.otp => _buildOtpWaitingCard(),
-                        AuthStep.setPin => _buildSetPinStep(isLoading),
-                      },
+                    // Top-right Language Toggle Pill
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: InkWell(
+                        onTap: () => ref.read(appLangProvider.notifier).toggle(),
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isTa ? const Color(0x2E10B981) : const Color(0xFF0D1526),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: isTa ? const Color(0xFF10B981) : const Color(0xFF1E293B),
+                            ),
+                          ),
+                          child: Text(
+                            isTa ? 'தமிழ் ✓ · EN' : 'தமிழ் / EN',
+                            style: TextStyle(
+                              color: isTa ? const Color(0xFF34D399) : Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
+
+                    // Center Brand Logo + True 3D AISOLOGY + Tagline + Tags + Login Options
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 400),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            const Aisology3dHero(),
+                            const SizedBox(height: 16),
+                            _buildScopeTagsRow(isTa),
+                            const SizedBox(height: 24),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 260),
+                              child: switch (_step) {
+                                AuthStep.phone => _buildPhoneAuthSection(isLoading, isTa),
+                                AuthStep.otp => _buildOtpWaitingCard(),
+                                AuthStep.setPin => _buildSetPinStep(isLoading),
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
                   ],
                 ),
               ),

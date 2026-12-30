@@ -257,17 +257,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       color: const Color(0xFF10B981),
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final minW = (constraints.maxWidth - 32).clamp(0.0, double.infinity);
+          final minH = (constraints.maxHeight - 30).clamp(0.0, double.infinity);
           return SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight - 30),
+              constraints: BoxConstraints(minWidth: minW, minHeight: minH),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Top Logo + App Name + Official Tagline
-                  const Center(child: Aisology3dHero(compact: true)),
+                  // 1. Top Logo + Centered 3D App Name + Official Tagline
+                  const Aisology3dHero(compact: true),
                   const SizedBox(height: 16),
 
                   // 2. Profile Area: Photo + Profile Name + Edit Options

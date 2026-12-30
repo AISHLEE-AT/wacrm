@@ -421,9 +421,20 @@ function LoginPageInner() {
                 <h1 className="text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-green-300 to-amber-300 drop-shadow-[0_0_20px_rgba(52,211,153,0.5)] leading-tight">
                   AISOLOGY
                 </h1>
-                <p className="text-emerald-300/95 text-[11px] font-bold tracking-wider mt-1">
+                <p className="text-emerald-300/95 text-[11px] font-bold tracking-wider uppercase mt-1">
                   The Study of Super-Intelligence
                 </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
+                <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">
+                  {isTa ? '📚 TutO பாடங்கள்' : '📚 TutO Smart Courses'}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-sky-500/15 border border-sky-500/35 text-sky-300">
+                  {isTa ? '📝 TestO தேர்வுகள்' : '📝 TestO Exam Lab'}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-purple-500/15 border border-purple-500/35 text-purple-300">
+                  {isTa ? '🤖 SIA AI ஆசிரியர்' : '🤖 SIA AI Tutor'}
+                </span>
               </div>
             </div>
 
