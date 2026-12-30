@@ -192,11 +192,193 @@ const SHANKAR_GRADE_QUESTIONS = [
     question_text_ta: '[கணக்கீட்டு வினா] x^2 - 6x + k = 0 என்ற இருபடிச் சமன்பாட்டிற்கு மெய் மற்றும் சம மூலங்கள் இருப்பின், k-ன் மதிப்பு என்ன?',
     options: { A: '6', B: '9', C: '12', D: '36' },
     correct_option: 'B',
-    explanation: 'For equal roots, discriminant b^2 - 4ac = 0 => (-6)^2 - 4(1)(k) = 0 => 36 = 4k => k = 9.',
-    explanation_ta: 'சம மூலங்களுக்கு Δ = b^2 - 4ac = 0 => 36 - 4k = 0 => k = 9.',
+    explanation: 'For equal roots, discriminant $b^2 - 4ac = 0 \\implies (-6)^2 - 4(1)(k) = 0 \\implies k = 9$.',
+    explanation_ta: 'சம மூலங்களுக்கு $\\Delta = b^2 - 4ac = 0 \\implies 36 - 4k = 0 \\implies k = 9$.',
     book_source_ref: 'Class 10 Samacheer Mathematics Ch. 3 · NCERT Class 10 Maths Ch. 4',
     pyq_year: 2025,
     pyq_exam: 'CLASS_10_BOARD',
+  },
+  {
+    uid: 'aisology_v5_neet_phy_photoelectric',
+    seq: 90005,
+    subject: 'Physics',
+    subject_code: 'PHY',
+    domain: 'Modern Physics',
+    domain_code: 'MP',
+    topic: 'Dual Nature of Radiation',
+    topic_code: 'DN',
+    subtopic: 'Einstein Photoelectric Equation',
+    subtopic_code: 'PE',
+    microtopic: 'Stopping Potential & Threshold',
+    microtopic_code: 'SP',
+    difficulty: 'Medium',
+    exam_category: 'NEET / JEE',
+    question_format: 'single_choice',
+    question_text: 'According to Einstein’s photoelectric equation $K_{\\max} = h\\nu - \\phi_0$, what happens to the stopping potential if incident light frequency doubles while intensity stays constant?',
+    question_text_ta: 'ஐன்ஸ்டீனின் ஒளிமின் சமன்பாடு $K_{\\max} = h\\nu - \\phi_0$ படி, ஒளியின் அதிர்வெண் இரட்டிப்பாகும்போது நிறுத்து மின்னழுத்தம் எவ்வாறு மாறும்?',
+    options: { A: 'Decreases', B: 'More than doubles', C: 'Remains unchanged', D: 'Becomes zero' },
+    correct_option: 'B',
+    explanation: 'Since $eV_s = h\\nu - \\phi_0$, doubling frequency $\\nu$ with $\\phi_0 > 0$ yields $eV_s\' = 2h\\nu - \\phi_0 > 2(h\\nu - \\phi_0)$, so stopping potential more than doubles.',
+    explanation_ta: '$eV_s = h\\nu - \\phi_0$ என்பதால் $\\nu$ இரட்டிப்பாகும்போது $V_s$ இருமடங்கை விட அதிகமாகும்.',
+    book_source_ref: 'NCERT Class 12 Physics Ch. 11 · Dual Nature of Radiation & Matter',
+    pyq_year: 2025,
+    pyq_exam: 'NEET_UG',
+  },
+  {
+    uid: 'aisology_v5_neet_chem_thermo',
+    seq: 90006,
+    subject: 'Chemistry',
+    subject_code: 'CHE',
+    domain: 'Physical Chemistry',
+    domain_code: 'PC',
+    topic: 'Chemical Thermodynamics',
+    topic_code: 'TD',
+    subtopic: 'Gibbs Free Energy',
+    subtopic_code: 'GE',
+    microtopic: 'Spontaneity Condition',
+    microtopic_code: 'SC',
+    difficulty: 'Easy',
+    exam_category: 'NEET / JEE',
+    question_format: 'single_choice',
+    question_text: 'Under constant temperature and pressure, a reaction with $\\Delta H > 0$ and $\\Delta S > 0$ is spontaneous ($\\Delta G < 0$) at:',
+    question_text_ta: '$\\Delta H > 0$ மற்றும் $\\Delta S > 0$ கொண்ட வினை எப்போது தன்னிச்சையாக ($\Delta G < 0$) நடைபெறும்?',
+    options: { A: 'Low temperature', B: 'High temperature ($T > \\Delta H / \\Delta S$)', C: 'All temperatures', D: 'Never spontaneous' },
+    correct_option: 'B',
+    explanation: '$\\Delta G = \\Delta H - T\\Delta S$. When both $\\Delta H > 0$ and $\\Delta S > 0$, $\\Delta G < 0$ only when $T\\Delta S > \\Delta H$, i.e. high temperature.',
+    explanation_ta: '$\\Delta G = \\Delta H - T\\Delta S$ படி அதிக வெப்பநிலையில் மட்டுமே $T\\Delta S > \\Delta H$ ஆகி வினை தன்னிச்சையாகும்.',
+    book_source_ref: 'NCERT Class 11 Chemistry · Ch. 6 Thermodynamics',
+    pyq_year: 2024,
+    pyq_exam: 'NEET_UG',
+  },
+  {
+    uid: 'aisology_v5_jee_math_integral',
+    seq: 90007,
+    subject: 'Mathematics',
+    subject_code: 'MAT',
+    domain: 'Calculus',
+    domain_code: 'CAL',
+    topic: 'Definite Integrals',
+    topic_code: 'DI',
+    subtopic: 'Integration by Parts',
+    subtopic_code: 'IBP',
+    microtopic: 'Standard Definite Value',
+    microtopic_code: 'SDV',
+    difficulty: 'Medium',
+    exam_category: 'JEE Main',
+    question_format: 'single_choice',
+    question_text: 'Evaluate the definite integral: $\\int_0^1 x e^x\\,dx = ?$',
+    question_text_ta: 'மதிப்பிடுக: $\\int_0^1 x e^x\\,dx = ?$',
+    options: { A: '$e$', B: '$1$', C: '$e - 1$', D: '$0$' },
+    correct_option: 'B',
+    explanation: 'Using integration by parts, $\\int x e^x dx = (x - 1)e^x$. Evaluating from $0$ to $1$: $(1-1)e^1 - (0-1)e^0 = 0 - (-1) = 1$.',
+    explanation_ta: 'பகுதித் தொகையிடல் மூலம் $[(x-1)e^x]_0^1 = 0 - (-1) = 1$.',
+    book_source_ref: 'NCERT Class 12 Maths · Ch. 7 Integrals (JEE PYQ Pattern)',
+    pyq_year: 2025,
+    pyq_exam: 'JEE_MAIN',
+  },
+  {
+    uid: 'aisology_v5_tnpsc_tamil_thirukkural',
+    seq: 90008,
+    subject: 'Tamil',
+    subject_code: 'TAM',
+    domain: 'General Tamil & Unit 8',
+    domain_code: 'GT',
+    topic: 'Thirukkural Governance',
+    topic_code: 'TK',
+    subtopic: 'Nadu Nalan (Arasiyal)',
+    subtopic_code: 'NN',
+    microtopic: 'Five Elements of a Nation',
+    microtopic_code: 'FES',
+    difficulty: 'Easy',
+    exam_category: 'TNPSC',
+    question_format: 'single_choice',
+    question_text: 'Which Adhikaram (Chapter) of Thirukkural enumerates absence of excessive disease, rich yield, wealth, joy and security as marks of an ideal state?',
+    question_text_ta: '"பிணியின்மை செல்வம் விளைவின்பம் ஏமம் அணியென்ப நாட்டிற்கிவ் வைந்து" என்ற குறள் எந்த அதிகாரத்தில் இடம்பெற்றுள்ளது?',
+    options: { A: 'இறைமாட்சி', B: 'நாடு (738)', C: 'அமைச்சு', D: 'கல்வி' },
+    correct_option: 'B',
+    explanation: 'Kural 738 in அதிகாரம் 74 (நாடு) identifies freedom from disease, wealth, harvest, joy, and security as the 5 ornaments of a prosperous nation.',
+    explanation_ta: 'திருக்குறள் 738 (நாடு அதிகாரம்) ஒரு சிறந்த நாட்டின் 5 அணிகளைக் கூறுகிறது.',
+    book_source_ref: 'Class 9 & 11 Samacheer Tamil · திருக்குறள் (TNPSC Group 2/4 PYQ)',
+    pyq_year: 2024,
+    pyq_exam: 'TNPSC_G4',
+  },
+  {
+    uid: 'aisology_v5_tnpsc_unit9_hdi',
+    seq: 90009,
+    subject: 'TNPSC',
+    subject_code: 'TNP',
+    domain: 'TNPSC Unit 9',
+    domain_code: 'U9',
+    topic: 'Social Justice & Welfare',
+    topic_code: 'SJ',
+    subtopic: 'Mid-Day Meal Evolution',
+    subtopic_code: 'MDM',
+    microtopic: 'Justice Party to Dravidian Welfare',
+    microtopic_code: 'JPD',
+    difficulty: 'Medium',
+    exam_category: 'TNPSC',
+    question_format: 'single_choice',
+    question_text: 'Who first introduced free mid-day meals in Madras Corporation schools in 1920, laying the historical root for Tamil Nadu’s Nutritious Meal Scheme?',
+    question_text_ta: '1920-இல் சென்னை மாநகராட்சிப் பள்ளிகளில் மதிய உணவுத் திட்டத்தை முதன்முதலில் அறிமுகப்படுத்தியவர் யார்?',
+    options: { A: 'C. Natesa Mudaliar', B: 'Sir P. Theagaraya Chetty', C: 'K. Kamaraj', D: 'M.G. Ramachandran' },
+    correct_option: 'B',
+    explanation: 'Sir P. Theagaraya Chetty (Justice Party) launched free mid-day tiffin at Thousand Lights Corporation school in 1920; later scaled statewide by K. Kamaraj & MGR.',
+    explanation_ta: 'சர் பி. தியாகராய செட்டியார் (நீதிக்கட்சி, 1920) ஆயிரம் விளக்குப் பள்ளியில் இத்திட்டத்தைத் தொடங்கினார்.',
+    book_source_ref: 'Class 10 Samacheer Social Science Civics & Unit 9 TNPSC PYQ',
+    pyq_year: 2024,
+    pyq_exam: 'TNPSC_G2',
+  },
+  {
+    uid: 'aisology_v5_class10_ohm',
+    seq: 90010,
+    subject: 'Science',
+    subject_code: 'SCI',
+    domain: 'Electricity',
+    domain_code: 'EL',
+    topic: 'Ohm Law & Circuits',
+    topic_code: 'OL',
+    subtopic: 'Parallel Resistance',
+    subtopic_code: 'PR',
+    microtopic: 'Equivalent Resistance',
+    microtopic_code: 'ER',
+    difficulty: 'Easy',
+    exam_category: '10th',
+    question_format: 'numerical',
+    question_text: 'Two resistors of $4\\,\\Omega$ and $12\\,\\Omega$ are connected in parallel across a $12\\,\\text{V}$ battery. Find the equivalent resistance $R_{eq}$ and total current $I$.',
+    question_text_ta: '$4\\,\\Omega$ மற்றும் $12\\,\\Omega$ மின்தடையாக்கிகள் பக்க இணைப்பில் $12\\,\\text{V}$ மின்கலத்துடன் இணைக்கப்பட்டால், தொகுபயன் மின்தடை மற்றும் மின்னோட்டம் என்ன?',
+    options: { A: '$3\\,\\Omega,\\; 4\\,\\text{A}$', B: '$16\\,\\Omega,\\; 0.75\\,\\text{A}$', C: '$6\\,\\Omega,\\; 2\\,\\text{A}$', D: '$3\\,\\Omega,\\; 12\\,\\text{A}$' },
+    correct_option: 'A',
+    explanation: '$\\frac{1}{R_{eq}} = \\frac{1}{4} + \\frac{1}{12} = \\frac{4}{12} \\implies R_{eq} = 3\\,\\Omega$. By Ohm Law $I = V/R_{eq} = 12/3 = 4\\,\\text{A}$.',
+    explanation_ta: 'பக்க இணைப்பில் $R_{eq} = 3\\,\\Omega$ மற்றும் $I = 12/3 = 4\\,\\text{A}$.',
+    book_source_ref: 'Class 10 Samacheer Science Unit 4 Electricity · NCERT Ch. 12',
+    pyq_year: 2025,
+    pyq_exam: 'CLASS_10_BOARD',
+  },
+  {
+    uid: 'aisology_v5_class12_math_det',
+    seq: 90011,
+    subject: 'Mathematics',
+    subject_code: 'MAT',
+    domain: 'Matrices & Determinants',
+    domain_code: 'MD',
+    topic: 'Singular Matrix',
+    topic_code: 'SM',
+    subtopic: 'Zero Determinant Condition',
+    subtopic_code: 'ZD',
+    microtopic: 'Board 2-Mark Objective',
+    microtopic_code: 'BMO',
+    difficulty: 'Easy',
+    exam_category: '12th',
+    question_format: 'single_choice',
+    question_text: 'If matrix $A = \\begin{pmatrix} k & 6 \\\\ 2 & 3 \\end{pmatrix}$ is singular ($\\det(A) = 0$), then the value of $k$ is:',
+    question_text_ta: '$A = \\begin{pmatrix} k & 6 \\\\ 2 & 3 \\end{pmatrix}$ ஒரு பூச்சியக் கோவை அணி எனில், $k$-ன் மதிப்பு என்ன?',
+    options: { A: '2', B: '4', C: '9', D: '12' },
+    correct_option: 'B',
+    explanation: 'For a singular matrix, $3k - (6 \\times 2) = 0 \\implies 3k = 12 \\implies k = 4$.',
+    explanation_ta: 'பூச்சியக் கோவை அணிக்கு $3k - 12 = 0 \\implies k = 4$.',
+    book_source_ref: 'Class 12 Samacheer Mathematics Ch. 1 · NCERT Ch. 4',
+    pyq_year: 2025,
+    pyq_exam: 'CLASS_12_BOARD',
   },
 ];
 
@@ -434,7 +616,7 @@ async function submitDetailedCbtTest({
     [clean10, userName || 'Learner', testTitle, track.key, subject, totalQs, correctCount, wrongCount, skippedCount, Math.round(netScore), accuracy, timeSecs]
   );
   const testResultId = resIns.rows[0].id;
-  const tomorrowIso = getIstDateIso(1);
+  const dueTodayIso = getIstDateIso(0);
 
   for (const log of logsToInsert) {
     await pool.query(
@@ -460,7 +642,7 @@ async function submitDetailedCbtTest({
           log.question_text,
           `Correct: ${log.correct_option} | ${log.explanation || 'Review explanation & concept.'}`,
           log.book_source_ref || `${log.subject} Textbook Chapter`,
-          tomorrowIso,
+          dueTodayIso,
         ]
       ).catch(() => {});
     }
@@ -610,6 +792,61 @@ async function submitRevisionReview({ phone, revisionId, quality = 'good' } = {}
   return up.rows[0];
 }
 
+async function computeRealCohortAndCutoff({ trackKey = 'class_10', accuracyPct = 0, scorePct = null } = {}) {
+  const effPct = Number(scorePct != null ? scorePct : accuracyPct) || 0;
+  const cleanTrack = String(trackKey || 'class_10').toLowerCase();
+
+  let cohortTotal = 0;
+  let belowCount = 0;
+  try {
+    const agg = await pool.query(
+      `SELECT
+         COUNT(*)::int AS total,
+         COUNT(*) FILTER (WHERE accuracy_percentage < $2)::int AS below
+       FROM public.tuto_student_test_results
+       WHERE ($1 = '' OR LOWER(category) = $1)`,
+      [cleanTrack, effPct]
+    );
+    cohortTotal = Number(agg.rows[0]?.total || 0);
+    belowCount = Number(agg.rows[0]?.below || 0);
+  } catch {}
+
+  const benchmarkPct = Math.min(99.2, Math.max(12, Number((22 + effPct * 0.76).toFixed(1))));
+  const percentile =
+    cohortTotal >= 5
+      ? Number(Math.min(99.8, Math.max(5, (belowCount / cohortTotal) * 100)).toFixed(1))
+      : cohortTotal > 0
+        ? Number(((belowCount / cohortTotal) * 60 + benchmarkPct * 0.4).toFixed(1))
+        : benchmarkPct;
+
+  let band = 'Foundation Building Zone';
+  let detail = `Accuracy ${effPct}% · Practice 5–10 daily PYQs & replay SM-2 mistakes to cross 80%.`;
+  if (cleanTrack.includes('neet')) {
+    const estScore720 = Math.round((effPct / 100) * 720);
+    band = estScore720 >= 610 ? 'NEET Govt MBBS Safe Zone' : estScore720 >= 480 ? 'TN 7.5% / Mgmt Contender' : 'NCERT Revision Needed';
+    detail = `Projected ~${estScore720}/720 · Focus NCERT Bio line-by-line & Chem Physics PYQs.`;
+  } else if (cleanTrack.includes('jee')) {
+    band = effPct >= 75 ? 'NIT / IIT Advanced Contender' : effPct >= 50 ? 'IIIT / State Counseling Contender' : 'Concept & Numerical Drill Needed';
+    detail = `Score pace ${effPct}% · Reduce negative marking on numericals.`;
+  } else if (cleanTrack.includes('tnpsc') || cleanTrack.includes('upsc')) {
+    band = effPct >= 80 ? 'Top Rank / Interview Zone' : effPct >= 62 ? 'Mains / Next Stage Borderline' : 'Samacheer & Unit 8/9 Boost Needed';
+    detail = `Accuracy ${effPct}% · Strengthen Thirukkural, Unit 8 & Polity Art. PYQs.`;
+  } else if (cleanTrack.includes('class_12') || cleanTrack.includes('12')) {
+    const estTnea = Number(((effPct / 100) * 200).toFixed(1));
+    band = estTnea >= 185 ? 'Top Tier Anna Univ / TNEA Zone' : estTnea >= 155 ? 'Strong Engineering / Arts Cutoff' : 'Board Blueprint Drill Needed';
+    detail = `Projected TNEA scale ~${estTnea}/200 · Master 2-mark & 5-mark textbook steps.`;
+  } else {
+    band = effPct >= 85 ? 'Distinction / Topper Cohort' : effPct >= 60 ? 'First Class Steady Track' : 'Core Concept Reinforcement';
+    detail = `Score ${effPct}% · Complete daily TutO hours & replay SM-2 cards.`;
+  }
+
+  return {
+    cohort_percentile: percentile,
+    cohort_total: cohortTotal,
+    cutoff_prediction: { band, detail, evaluated_pct: effPct },
+  };
+}
+
 module.exports = {
   ensureV4SeriesAndBankSeeded,
   getTestSeriesCatalog,
@@ -618,4 +855,5 @@ module.exports = {
   getPsychometricAnalytics,
   getDueRevisionItems,
   submitRevisionReview,
+  computeRealCohortAndCutoff,
 };

@@ -344,17 +344,21 @@ async function buildAuthenticatedSessionPayload(clean10, extra = {}) {
   const onboardingCompleted = hasCompletedRegistration(profile, finalPin, isAdmin);
   const onboardingAnswers = profile.onboarding_answers || {};
   const needsOnboarding = !isAdmin && !onboardingCompleted;
-  const roleKey = resolveCanonicalRoleId({
-    onboardingAnswers,
-    activeHub: hub?.active_hub || profile.active_hub,
-    mainCategory: profile.main_category,
-    role: resolvedRole,
-  });
+  const roleKey = isAdmin
+    ? 'admin'
+    : resolveCanonicalRoleId({
+        onboardingAnswers,
+        activeHub: hub?.active_hub || profile.active_hub,
+        mainCategory: profile.main_category,
+        role: resolvedRole,
+      });
   const next_steps = buildNextStepsForRole(roleKey, onboardingAnswers, hub?.geo);
 
   return {
     success: true,
     authenticated: true,
+    is_admin: isAdmin,
+    staff_authority: staffAuthority,
     unlocked: true,
     token: jwtToken,
     session: {

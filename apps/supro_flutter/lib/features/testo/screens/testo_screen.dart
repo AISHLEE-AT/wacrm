@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/env.dart';
+import '../../../core/math_format.dart';
+import '../../../core/offline_cache_service.dart';
 import '../../teacho/widgets/edu_youtube_player_sheet.dart';
 import '../widgets/testo_cbt_modals.dart';
 
@@ -43,6 +45,9 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
   List<Map<String, dynamic>> _separateSeries = [];
   List<Map<String, dynamic>> _courseResources = [];
   List<Map<String, dynamic>> _courseHistory = [];
+  List<Map<String, dynamic>> _leaderboard = [];
+  Map<String, dynamic> _sundayMegaTest = {};
+  bool _isOfflineCached = false;
   Map<String, dynamic> _historySummary = {'attempts': 0, 'avg_accuracy': 0};
 
   // Server-Authoritative Secure CBT Session State
@@ -170,9 +175,11 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
         await prefs.setString('supro_edu_board', resolvedBoard);
         await prefs.setString('supro_active_learner_key', actKey);
         await prefs.setInt('supro_unlocked_day', unlockDay);
+        await OfflineCacheService.set('testo_sched_${resolvedTrack}_d$resolvedDay', data, ttlSeconds: 86400);
 
         if (!mounted) return;
         setState(() {
+          _isOfflineCached = false;
           _activeLearnerKey = actKey;
           _familyLearners = learners;
           _cbtTrack = resolvedTrack;
@@ -205,10 +212,39 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
           _loadingSchedule = false;
         });
         await _loadCourseHistory(phone, resolvedTrack, actKey);
+        await _loadCohortLeaderboard(phone, resolvedTrack);
         return;
       }
-    } catch (_) {}
+    } catch (_) {
+      final cached = await OfflineCacheService.get('testo_sched_${_cbtTrack}_d$_cbtDay', ignoreExpiration: true);
+      if (cached is Map && mounted) {
+        final data = Map<String, dynamic>.from(cached);
+        final slots = ((data['slots'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        setState(() {
+          _isOfflineCached = true;
+          _cbtScheduleSlots = slots;
+          _cbtPattern = (data['pattern'] as Map?)?.cast<String, dynamic>() ?? _cbtPattern;
+          _loadingSchedule = false;
+        });
+        return;
+      }
+    }
     if (mounted) setState(() => _loadingSchedule = false);
+  }
+
+  Future<void> _loadCohortLeaderboard(String phone, String track) async {
+    try {
+      final res = await http
+          .get(Uri.parse('$_apiBase/api/testo/leaderboard?track=${Uri.encodeComponent(track)}&phone=${Uri.encodeComponent(phone)}'))
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200 && mounted) {
+        final d = jsonDecode(res.body) as Map<String, dynamic>;
+        setState(() {
+          _leaderboard = ((d['leaders'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          _sundayMegaTest = (d['sunday_mega_test'] is Map) ? Map<String, dynamic>.from(d['sunday_mega_test'] as Map) : {};
+        });
+      }
+    } catch (_) {}
   }
 
   Future<void> _openSubmittedReview(String sessionToken) async {
@@ -562,11 +598,12 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
       });
     }
 
-    final questionText = isSecure
+    final rawQuestionText = isSecure
         ? ((_cbtTamilLang && (currentQ['question_ta'] ?? '').toString().isNotEmpty)
             ? currentQ['question_ta'].toString()
             : (currentQ['question_en'] ?? 'Question').toString())
         : (currentQ['question'] ?? currentQ['question_text'] ?? 'No question text').toString();
+    final questionText = formatReadableMath(rawQuestionText);
 
     return PopScope(
       canPop: !enforceLock,
@@ -711,7 +748,7 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                             style: TextStyle(color: isSelected ? Colors.black : Colors.white70, fontSize: 12, fontWeight: FontWeight.bold),
                           ),
                         ),
-                        title: Text(optLabel, style: TextStyle(color: isSelected ? Colors.white : const Color(0xFFE2E8F0), fontSize: 14)),
+                        title: Text(formatReadableMath(optLabel), style: TextStyle(color: isSelected ? Colors.white : const Color(0xFFE2E8F0), fontSize: 14)),
                         trailing: isSelected ? const Icon(LucideIcons.checkCircle2, color: Color(0xFF10B981)) : null,
                       ),
                     );
@@ -939,6 +976,44 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                       '${secSummary['correct_count']}✅ Correct · ${secSummary['wrong_count']}❌ Wrong (-${secSummary['negative_marks_deducted']}) · ${secSummary['skipped_count']} Skipped',
                       style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
                     ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        if (secSummary['cohort_percentile'] != null)
+                          Chip(
+                            backgroundColor: const Color(0xFF0EA5E9).withValues(alpha: 0.16),
+                            side: const BorderSide(color: Color(0xFF38BDF8)),
+                            label: Text('📊 ${secSummary['cohort_percentile']}%ile Rank', style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 11, fontWeight: FontWeight.w800)),
+                          ),
+                        Chip(
+                          backgroundColor: const Color(0xFF8B5CF6).withValues(alpha: 0.16),
+                          side: const BorderSide(color: Color(0xFFA78BFA)),
+                          label: Text(
+                            '⏱️ ${secSummary['avg_seconds_per_question'] ?? 0}s/Q · 🔁 ${secSummary['sm2_queued_count'] ?? secSummary['wrong_count'] ?? 0} To Revise',
+                            style: const TextStyle(color: Color(0xFFD8B4FE), fontSize: 11, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (secSummary['cutoff_prediction'] is Map) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0EA5E9).withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.4)),
+                        ),
+                        child: Text(
+                          '🎯 ${secSummary['cutoff_prediction']['band'] ?? ''}: ${secSummary['cutoff_prediction']['detail'] ?? ''}',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 11.5, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
                   ],
                   const SizedBox(height: 14),
                   if (_secureResultPayload?['day_unlock'] is Map &&
@@ -1778,6 +1853,56 @@ class _TestoScreenState extends State<TestoScreen> with WidgetsBindingObserver {
                       ),
                     );
                   }),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF111827),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.35)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('🥇 Cohort Leaderboard & Sunday Mega Test', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+                    if (_isOfflineCached)
+                      const Text('Offline Mode', style: TextStyle(color: Color(0xFFFBBF24), fontSize: 10.5, fontWeight: FontWeight.w800)),
+                  ],
+                ),
+                if (_sundayMegaTest.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '${_sundayMegaTest['title'] ?? ''} · Next: ${_sundayMegaTest['next_date_ist'] ?? ''} (${_sundayMegaTest['window_ist'] ?? ''})',
+                    style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 11),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                if (_leaderboard.isEmpty)
+                  const Text('Complete a CBT to enter this course’s live percentile leaderboard.', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5))
+                else
+                  ..._leaderboard.take(5).map((l) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '#${l['rank']} ${l['learner_name']} (${l['phone_masked']})${l['is_me'] == true ? ' · YOU' : ''}',
+                              style: TextStyle(
+                                color: l['is_me'] == true ? const Color(0xFF34D399) : Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: l['is_me'] == true ? FontWeight.w800 : FontWeight.w600,
+                              ),
+                            ),
+                            Text('${l['avg_accuracy'] ?? 0}%', style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11.5, fontWeight: FontWeight.w800)),
+                          ],
+                        ),
+                      )),
               ],
             ),
           ),

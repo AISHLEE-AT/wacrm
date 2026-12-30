@@ -189,6 +189,20 @@ router.get('/history', async (req, res) => {
   }
 });
 
+router.get('/leaderboard', async (req, res) => {
+  try {
+    const { getTrackCohortLeaderboard } = require('../services/testoCbtService');
+    const data = await getTrackCohortLeaderboard({
+      trackKey: req.query.track || req.query.track_key || '',
+      phone: req.query.phone || '',
+      limit: req.query.limit || 15,
+    });
+    return res.json({ success: true, ...data });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // ── Admin TestO 365x8 CBT Exam Studio & Gemini AI Question Builder ──
 
 router.get('/admin/day-plan', async (req, res) => {

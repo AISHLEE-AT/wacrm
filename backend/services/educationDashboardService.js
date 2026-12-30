@@ -620,8 +620,16 @@ async function getStudentDashboardPayload(rawPhone) {
   }));
 
   const targetMins = Number(profile?.daily_target_minutes || 45);
-  const xp = Number(profile?.total_xp || 0);
-  const percentile = Math.min(99.5, Math.max(45, Number((50 + xp / 60 + (profile?.avg_accuracy || 0) * 0.25).toFixed(1))));
+  const avgAcc = Number(profile?.avg_accuracy || profile?.avg_accuracy_pct || 0);
+  let cohortEval = {
+    cohort_percentile: Math.min(99.5, Math.max(45, Number((50 + Number(profile?.total_xp || 0) / 60 + avgAcc * 0.25).toFixed(1)))),
+    cohort_total: 0,
+    cutoff_prediction: null,
+  };
+  try {
+    const { computeRealCohortAndCutoff } = require('./testSeriesEngineService');
+    cohortEval = await computeRealCohortAndCutoff({ trackKey, accuracyPct: avgAcc });
+  } catch {}
 
   return {
     student: {
@@ -638,7 +646,9 @@ async function getStudentDashboardPayload(rawPhone) {
       today_goal_pct: Math.min(100, Math.round((todayStats.minutes_spent / Math.max(1, targetMins)) * 100)),
       current_streak: Number(profile?.current_streak || 0),
       longest_streak: Number(profile?.longest_streak || 0),
-      leaderboard_percentile: percentile,
+      leaderboard_percentile: cohortEval.cohort_percentile,
+      cohort_total: cohortEval.cohort_total,
+      cutoff_prediction: cohortEval.cutoff_prediction,
       bookmark_count: bmRes.length,
     },
     unlocked_day: unlockedDay,

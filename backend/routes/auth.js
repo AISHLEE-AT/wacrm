@@ -171,6 +171,8 @@ router.get('/check', async (req, res) => {
     if (!profile && !isAdmin) {
       return res.json({
         exists: false,
+        is_admin: false,
+        effective_role_id: 'student',
         category: 'Student',
         role: 'student',
         default_module: '/tuto',
@@ -202,6 +204,7 @@ router.get('/check', async (req, res) => {
 
     return res.json({
       exists: true,
+      is_admin: isAdmin || Boolean(staffAuthority?.is_app_admin || staffAuthority?.is_pincode_admin),
       id: profile?.id || `user_${clean}`,
       name: resolvedName,
       fullName: resolvedName,
@@ -214,6 +217,7 @@ router.get('/check', async (req, res) => {
       category: resolvedCategory,
       main_category: resolvedCategory,
       role: effRole,
+      effective_role_id: effRole,
       staff_authority: staffAuthority,
       active_hub: hub?.active_hub || profile?.active_hub || 'student',
       default_module: defaultModule,

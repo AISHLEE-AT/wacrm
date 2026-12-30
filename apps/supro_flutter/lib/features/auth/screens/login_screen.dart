@@ -11,6 +11,7 @@ import '../providers/auth_provider.dart';
 import '../../../core/aisology_3d_brand.dart';
 import '../../../core/app_lang_provider.dart';
 import '../../../core/env.dart';
+import '../../../core/math_format.dart';
 import '../../../core/session_lock.dart';
 import '../../../core/telegram_launcher.dart';
 
@@ -473,6 +474,104 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     );
   }
 
+  Future<void> _openGuestSampleQuizDialog(bool isTa) async {
+    List<Map<String, dynamic>> sampleQs = [];
+    final picked = <int, String>{};
+    bool graded = false;
+    try {
+      final res = await http
+          .get(Uri.parse('${AppEnv.apiUrl}/api/edu/pyq?count=3'))
+          .timeout(const Duration(seconds: 7));
+      if (res.statusCode == 200) {
+        final d = json.decode(res.body);
+        sampleQs = ((d['questions'] as List?) ?? [])
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .take(3)
+            .toList();
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    if (sampleQs.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(isTa ? 'மாதிரி வினாக்கள் ஏற்ற முடியவில்லை' : 'Could not load sample questions right now.')),
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          backgroundColor: const Color(0xFF0D1526),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            isTa ? '📝 3-வினா மாதிரித் தேர்வு' : '📝 Try 3-Question Verified PYQ',
+            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
+          ),
+          content: SizedBox(
+            width: 380,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: List.generate(sampleQs.length, (i) {
+                  final q = sampleQs[i];
+                  final qTxt = formatReadableMath((isTa && (q['question_text_ta'] ?? '').toString().isNotEmpty ? q['question_text_ta'] : (q['question_text'] ?? '')).toString());
+                  final opts = (q['options'] is Map) ? Map<String, dynamic>.from(q['options'] as Map) : const <String, dynamic>{};
+                  final ans = (q['correct_option'] ?? 'A').toString().toUpperCase();
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF111C35),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF1E293B)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Q${i + 1}. $qTxt', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: ['A', 'B', 'C', 'D'].where((k) => opts.containsKey(k)).map((k) {
+                            final sel = picked[i] == k;
+                            return ChoiceChip(
+                              label: Text('$k. ${formatReadableMath(opts[k].toString())}', style: const TextStyle(fontSize: 11)),
+                              selected: sel,
+                              selectedColor: const Color(0xFF10B981),
+                              onSelected: graded ? null : (_) => setDlg(() => picked[i] = k),
+                            );
+                          }).toList(),
+                        ),
+                        if (graded) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            '${picked[i] == ans ? "✅" : "❌"} Ans: $ans · ${formatReadableMath((q['explanation'] ?? '').toString())}',
+                            style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close', style: TextStyle(color: Colors.white70))),
+            ElevatedButton(
+              onPressed: () => setDlg(() => graded = true),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.black),
+              child: Text(graded ? 'Tap 1-Tap Login to Unlock All →' : 'Check Score'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildPhoneAuthSection(bool isLoading, bool isTa) {
     return Container(
       key: const ValueKey('phone_step'),
@@ -566,6 +665,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () => _openGuestSampleQuizDialog(isTa),
+                  icon: const Icon(LucideIcons.clipboardCheck, size: 13, color: Color(0xFF34D399)),
+                  label: Text(
+                    isTa ? '3 வினா மாதிரி' : 'Try 3-Q Sample',
+                    style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11.5, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () => context.go('/guest/sia'),
+                  icon: const Icon(LucideIcons.sparkles, size: 13, color: Color(0xFFC084FC)),
+                  label: Text(
+                    isTa ? 'SIA AI மாதிரி' : 'Try SIA AI Demo',
+                    style: const TextStyle(color: Color(0xFFD8B4FE), fontSize: 11.5, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),

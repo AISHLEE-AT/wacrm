@@ -1151,7 +1151,8 @@
     { title: '📰 SIA News of the Day', desc: 'Live Headlines & 1-Tap Bilingual AI Explainer', tile: 'edu_doubts', siaTab: 'news', href: '/sia' },
     { title: '✉️ SIA Official & Personal Letter PDF', desc: 'Generate Formal / Personal Letters & Download A4 PDF', tile: 'edu_doubts', siaTab: 'letter', href: '/sia' },
     { title: '🥛 Milk & Flower Vendor / Customer Ledger', desc: 'Live Daily Litres/Flowers, Rate Settlement & WhatsApp/PDF Bills', tile: 'edu_doubts', siaTab: 'commodity', href: '/sia' },
-    { title: '🔁 Spaced-Repetition Flashcards (SM-2)', desc: 'Replay Wrong Questions & Saved Formulas', tile: 'edu_vault', href: '/' },
+    { title: '🎓 AdmitO Admission Guide (Schools, Colleges & Abroad)', desc: 'School CBSE/IB, UG/PG SWOT Analysis, Top Colleges & Counseling Videos', tile: 'edu_admito', href: '/admissions' },
+    { title: '🔁 Revise Wrong Questions', desc: 'Practice Questions You Missed & Saved Formulas', tile: 'edu_vault', href: '/' },
     { title: '✏️ Profile & Gemini AI Key Settings', desc: 'Update Course, Family Children, Photo & Gemini API Key', tile: 'edu_settings', href: '/' },
     { title: '📲 Download Native Android APK', desc: 'AISOLOGY Android App (Direct Download)', href: '/download' },
   ];
@@ -1183,6 +1184,130 @@
 
   window.closeCmdK = function () {
     document.getElementById('cmdkModal')?.classList.add('hidden');
+  };
+
+  window.renderEduMathIn = function (rootEl) {
+    if (!rootEl || typeof window.renderMathInElement !== 'function') return;
+    try {
+      window.renderMathInElement(rootEl, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\(', right: '\\)', display: false },
+          { left: '\\[', right: '\\]', display: true },
+        ],
+        throwOnError: false,
+      });
+    } catch (_) {}
+  };
+
+  let _guestSampleQs = [];
+  let _guestSampleAns = {};
+
+  window.openGuestSampleCbtModal = async function () {
+    const modal = document.getElementById('modalGuestPreview');
+    const title = document.getElementById('guestPreviewTitle');
+    const body = document.getElementById('guestPreviewBody');
+    if (!modal || !body) return;
+    if (title) title.textContent = '📝 Try 3-Question Verified PYQ Sample';
+    body.innerHTML = '<p class="sub">Loading real NCERT / TNPSC / Board sample questions...</p>';
+    modal.classList.remove('hidden');
+    _guestSampleAns = {};
+    try {
+      const res = await fetch(`${SUPRO_API}/api/edu/pyq?count=3`).then((r) => r.json());
+      _guestSampleQs = (res?.questions || []).slice(0, 3);
+      if (!_guestSampleQs.length) throw new Error('No sample questions loaded right now.');
+      body.innerHTML =
+        _guestSampleQs
+          .map((q, idx) => {
+            const opts = q.options || {};
+            return `<div class="list-row" style="cursor:default;margin-bottom:8px;">
+              <strong>Q${idx + 1}. ${escHtml(q.question_text || q.question_en || '')}</strong>
+              <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px;">
+                ${['A', 'B', 'C', 'D']
+                  .filter((k) => opts[k])
+                  .map(
+                    (k) =>
+                      `<button type="button" class="choice-chip" data-gsq="${idx}" data-gsk="${k}" onclick="window.pickGuestSampleOpt(${idx},'${k}',this)"><strong>${k}.</strong> ${escHtml(opts[k])}</button>`
+                  )
+                  .join('')}
+              </div>
+              <div id="guestSampleExp_${idx}" class="sub hidden" style="margin-top:6px;color:#6ee7b7;font-size:12px;"></div>
+            </div>`;
+          })
+          .join('') +
+        `<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-wa" onclick="window.gradeGuestSampleCbt()">✅ Check Score &amp; Explanations</button>
+          <button type="button" class="btn btn-blue" onclick="document.getElementById('modalGuestPreview').classList.add('hidden');openAuthDrawer();">⚡ Login 1-Tap for All 365 Days</button>
+        </div>
+        <div id="guestSampleScoreOut" class="status-note hidden" style="margin-top:8px;"></div>`;
+      window.renderEduMathIn(body);
+    } catch (e) {
+      body.innerHTML = `<p class="sub">${escHtml(e.message)}</p>`;
+    }
+  };
+
+  window.pickGuestSampleOpt = function (idx, opt, btn) {
+    _guestSampleAns[idx] = opt;
+    btn?.parentElement?.querySelectorAll('.choice-chip').forEach((b) => b.classList.remove('active'));
+    btn?.classList.add('active');
+  };
+
+  window.gradeGuestSampleCbt = function () {
+    let right = 0;
+    _guestSampleQs.forEach((q, idx) => {
+      const ans = String(q.correct_option || 'A').toUpperCase();
+      const picked = _guestSampleAns[idx] || '-';
+      if (picked === ans) right += 1;
+      const expEl = document.getElementById(`guestSampleExp_${idx}`);
+      if (expEl) {
+        expEl.textContent = `${picked === ans ? '✅' : '❌'} Ans: ${ans} · ${q.explanation || q.explanation_en || ''} (${q.book_source_ref || 'NCERT/Samacheer'})`;
+        expEl.classList.remove('hidden');
+      }
+    });
+    const out = document.getElementById('guestSampleScoreOut');
+    if (out) {
+      out.textContent = `Score: ${right} / ${_guestSampleQs.length} · Unlock full 365×8 TestO Mock Tests, Mistake Revision & Rank Comparison via 1-Tap WhatsApp Login!`;
+      out.classList.remove('hidden');
+    }
+    window.renderEduMathIn(document.getElementById('guestPreviewBody'));
+  };
+
+  window.openGuestSiaSampleModal = function () {
+    const modal = document.getElementById('modalGuestPreview');
+    const title = document.getElementById('guestPreviewTitle');
+    const body = document.getElementById('guestPreviewBody');
+    if (!modal || !body) return;
+    if (title) title.textContent = '🧰 SIA AI ToolBox — Live Guest Preview';
+    body.innerHTML = `
+      <p class="sub" style="margin-top:0;">Try asking a quick study question, college cutoff doubt, or sample formal letter preview before signing in:</p>
+      <div class="row" style="gap:6px;margin-bottom:8px;">
+        <input id="guestSiaPromptInp" placeholder="e.g. Explain Einstein photoelectric equation or draft a leave letter" style="flex:1;" />
+        <button type="button" class="btn btn-wa" onclick="window.runGuestSiaSample()">Ask SIA →</button>
+      </div>
+      <div id="guestSiaReplyOut" class="list-row hidden" style="cursor:default;"></div>
+      <button type="button" class="btn btn-blue" style="width:100%;margin-top:10px;" onclick="document.getElementById('modalGuestPreview').classList.add('hidden');openAuthDrawer();">⚡ Login 1-Tap for Unlimited PDF/Image/Milk Ledger →</button>
+    `;
+    modal.classList.remove('hidden');
+  };
+
+  window.runGuestSiaSample = async function () {
+    const q = document.getElementById('guestSiaPromptInp')?.value?.trim();
+    const out = document.getElementById('guestSiaReplyOut');
+    if (!q || !out) return;
+    out.textContent = 'Thinking...';
+    out.classList.remove('hidden');
+    try {
+      const r = await fetch(`${SUPRO_API}/api/sia/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q, language: localStorage.getItem('supro_lang') === 'ta' ? 'ta' : 'en' }),
+      }).then((x) => x.json());
+      out.innerHTML = `<div style="white-space:pre-line;">${escHtml(r.reply || r.error || 'Preview unavailable right now — login with 1-Tap WhatsApp!')}</div>`;
+      window.renderEduMathIn(out);
+    } catch (e) {
+      out.textContent = e.message;
+    }
   };
 
   window.renderCmdK = function (q) {

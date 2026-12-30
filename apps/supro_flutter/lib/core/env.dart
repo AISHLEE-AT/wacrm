@@ -38,7 +38,7 @@ class AppEnv {
   // ─── WhatsApp Integration Numbers ───
   static const String wabaPhone = '916381029380';
   static const String adminPhone = '916381029380';
-  static const List<String> adminPhones = ['6381029380', '916381029380'];
+  static const List<String> adminPhones = ['6381029380', '916381029380', '9486335870', '919486335870'];
 
   // ─── Payment Configuration ───
   static const String adminUpi = '6381029380@hdfcbank';

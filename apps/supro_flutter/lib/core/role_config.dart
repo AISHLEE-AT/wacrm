@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'env.dart';
 
-enum SuproRoleMode { student, parent, educator, counselor }
+enum SuproRoleMode { student, parent, educator, counselor, admin }
 
 class RoleExperience {
   final SuproRoleMode mode;
@@ -103,6 +104,22 @@ class RoleConfig {
       secondaryCta: 'Ask AI Admissions Advisor',
       moduleIds: ['admissions', 'sia', 'testo', 'teacho', 'edu_analytics', 'edu_feed'],
     ),
+    SuproRoleMode.admin: RoleExperience(
+      mode: SuproRoleMode.admin,
+      roleId: 'admin',
+      labelEn: 'Admin CRM',
+      labelTa: 'நிர்வாக CRM',
+      appTitle: 'AISOLOGY · ADMIN CRM',
+      subtitle: 'Course Builder (TutO), Test Builder (TestO) & User Role Management CRM',
+      badgeText: 'Admin • CRM',
+      accentColor: Color(0xFFF59E0B),
+      icon: LucideIcons.shieldCheck,
+      heroRoute: '/admin',
+      heroCta: 'Open Admin CRM',
+      secondaryRoute: '/tuto_admin',
+      secondaryCta: 'Course & Test Studio',
+      moduleIds: ['admin', 'tuto_admin', 'teacho', 'testo', 'sia', 'edu_analytics'],
+    ),
   };
 
   static const List<String> allModuleOrder = [
@@ -136,6 +153,11 @@ class RoleConfig {
       case 'advisor':
       case 'admissions':
         return SuproRoleMode.counselor;
+      case 'admin':
+      case 'super_admin':
+      case 'app_admin':
+      case 'pincode_admin':
+        return SuproRoleMode.admin;
       default:
         return SuproRoleMode.student;
     }
@@ -145,8 +167,18 @@ class RoleConfig {
     String? savedRoleId,
     String? userRole,
     String? userCategory,
+    String? phone,
   }) {
+    final cleanPhone = (phone ?? '').replaceAll(RegExp(r'\D'), '');
+    final phoneMatchesAdmin = cleanPhone.length >= 10 &&
+        AppEnv.adminPhones.any((ap) {
+          final cleanAp = ap.replaceAll(RegExp(r'\D'), '');
+          return cleanPhone == cleanAp || cleanPhone.endsWith(cleanAp.length >= 10 ? cleanAp.substring(cleanAp.length - 10) : cleanAp);
+        });
     final combined = '${savedRoleId ?? ''} ${userRole ?? ''} ${userCategory ?? ''}'.toLowerCase();
+    if (phoneMatchesAdmin || combined.contains('admin')) {
+      return SuproRoleMode.admin;
+    }
     if (combined.contains('parent') || combined.contains('family')) {
       return SuproRoleMode.parent;
     }

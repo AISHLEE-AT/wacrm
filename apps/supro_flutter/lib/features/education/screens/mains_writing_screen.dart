@@ -19,12 +19,14 @@ class MainsWritingScreen extends StatefulWidget {
 class _MainsWritingScreenState extends State<MainsWritingScreen> {
   final _questionCtrl = TextEditingController();
   final _answerCtrl = TextEditingController();
+  final _answerKeyCtrl = TextEditingController();
   final ImagePicker _picker = ImagePicker();
 
   bool _loading = true;
   bool _submitting = false;
   String _phone = '';
   String _track = 'class_10';
+  String _evaluationMode = 'descriptive';
   int _maxMarks = 15;
   String _imgB64 = '';
   String _imgName = '';
@@ -41,6 +43,7 @@ class _MainsWritingScreenState extends State<MainsWritingScreen> {
   void dispose() {
     _questionCtrl.dispose();
     _answerCtrl.dispose();
+    _answerKeyCtrl.dispose();
     super.dispose();
   }
 
@@ -116,6 +119,8 @@ class _MainsWritingScreenState extends State<MainsWritingScreen> {
           'question_text': _questionCtrl.text.trim(),
           'max_marks': _maxMarks,
           'answer_text': ans,
+          'evaluation_mode': _evaluationMode,
+          if (_answerKeyCtrl.text.trim().isNotEmpty) 'answer_key': _answerKeyCtrl.text.trim(),
           if (_imgB64.isNotEmpty) 'image_base64': _imgB64,
           if (gemKey.isNotEmpty) 'gemini_api_key': gemKey,
         }),
@@ -184,6 +189,32 @@ class _MainsWritingScreenState extends State<MainsWritingScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          ChoiceChip(
+                            label: const Text('✍️ Answer Sheet', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                            selected: _evaluationMode == 'descriptive',
+                            selectedColor: const Color(0xFF10B981),
+                            onSelected: (_) => setState(() => _evaluationMode = 'descriptive'),
+                          ),
+                          const SizedBox(width: 8),
+                          ChoiceChip(
+                            label: const Text('🔘 OMR Bubble Scan', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                            selected: _evaluationMode == 'omr',
+                            selectedColor: const Color(0xFF38BDF8),
+                            onSelected: (_) => setState(() => _evaluationMode = 'omr'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (_evaluationMode == 'omr') ...[
+                        TextField(
+                          controller: _answerKeyCtrl,
+                          style: const TextStyle(color: Colors.white, fontSize: 12.5),
+                          decoration: _inputDeco('Optional Answer Key (e.g. 1:A, 2:C, 3:B, 4:D...)'),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       TextField(
                         controller: _questionCtrl,
                         maxLines: 3,

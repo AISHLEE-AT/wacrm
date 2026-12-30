@@ -21,6 +21,8 @@ class _EduVaultAnalyticsScreenState extends State<EduVaultAnalyticsScreen> {
   bool _loading = true;
   String _phone = '';
   String _bookmarkFilter = 'all';
+  String _parentReportText = '';
+  bool _loadingParentRep = false;
   Map<String, dynamic> _data = {};
   Map<String, dynamic> _psycho = {};
   List<Map<String, dynamic>> _dueRevision = [];
@@ -88,6 +90,40 @@ class _EduVaultAnalyticsScreenState extends State<EduVaultAnalyticsScreen> {
         if (mounted) setState(() => _data = parsed);
       }
     } catch (_) {}
+  }
+
+  Future<void> _loadParentReport({bool sendTelegram = false}) async {
+    if (_phone.length < 10) return;
+    setState(() => _loadingParentRep = true);
+    try {
+      final base = AppEnv.apiUrl.isNotEmpty ? AppEnv.apiUrl : 'https://api.aisology.win';
+      if (sendTelegram) {
+        final res = await http
+            .post(
+              Uri.parse('$base/api/edu/parent-report/send-telegram'),
+              headers: {'Content-Type': 'application/json'},
+              body: json.encode({'phone': _phone, 'force': true}),
+            )
+            .timeout(const Duration(seconds: 8));
+        final d = json.decode(res.body) as Map<String, dynamic>;
+        final msg = d['sent'] == true ? '✅ Sent Weekly Parent Report on ₹0 Telegram!' : (d['error'] ?? 'Could not send Telegram').toString();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+          if (d['report'] is Map) {
+            setState(() => _parentReportText = (d['report']['whatsapp_share_text'] ?? '').toString());
+          }
+        }
+      } else {
+        final res = await http
+            .get(Uri.parse('$base/api/edu/parent-report?phone=${Uri.encodeComponent(_phone)}'))
+            .timeout(const Duration(seconds: 8));
+        if (res.statusCode == 200 && mounted) {
+          final d = json.decode(res.body) as Map<String, dynamic>;
+          setState(() => _parentReportText = (d['report']?['whatsapp_share_text'] ?? '').toString());
+        }
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _loadingParentRep = false);
   }
 
   Future<void> _addFormulaBookmark() async {
@@ -364,7 +400,7 @@ class _EduVaultAnalyticsScreenState extends State<EduVaultAnalyticsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('CBT Speed & Negative-Mark Psychometrics', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                const Text('⏱️ Test Speed & Marks Guide', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -384,7 +420,7 @@ class _EduVaultAnalyticsScreenState extends State<EduVaultAnalyticsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Subject Mastery Breakdown', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+              const Text('📚 Subject Wise Marks', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
               const SizedBox(height: 10),
               ...mastery.map((m) {
                 final pct = ((m['accuracy_pct'] ?? 0) as num).toDouble();
@@ -437,6 +473,57 @@ class _EduVaultAnalyticsScreenState extends State<EduVaultAnalyticsScreen> {
             ),
           ),
         ],
+        const SizedBox(height: 14),
+        _card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('👪 Family Progress Report', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 4),
+              const Text(
+                'Auto-delivered every Sunday on ₹0 Telegram, or preview and share with parents anytime.',
+                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: _loadingParentRep ? null : () => _loadParentReport(sendTelegram: false),
+                    child: const Text('📊 Preview', style: TextStyle(fontSize: 11.5)),
+                  ),
+                  ElevatedButton(
+                    onPressed: _loadingParentRep ? null : () => _loadParentReport(sendTelegram: true),
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0EA5E9), foregroundColor: Colors.white),
+                    child: const Text('✈️ Telegram (₹0)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                  ),
+                  ElevatedButton(
+                    onPressed: () async {
+                      if (_parentReportText.isEmpty) await _loadParentReport(sendTelegram: false);
+                      if (_parentReportText.isNotEmpty) {
+                        await launchUrl(
+                          Uri.parse('https://wa.me/?text=${Uri.encodeComponent(_parentReportText)}'),
+                          mode: LaunchMode.externalApplication,
+                        );
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.black),
+                    child: const Text('💬 WhatsApp Share', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ),
+              if (_parentReportText.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: const Color(0xFF080E1A), borderRadius: BorderRadius.circular(10)),
+                  child: Text(_parentReportText, style: const TextStyle(color: Colors.white70, fontSize: 11.5, height: 1.4)),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -466,7 +553,7 @@ class _EduVaultAnalyticsScreenState extends State<EduVaultAnalyticsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('🔁 Spaced-Repetition Mistake Queue (${_dueRevision.length} Due)', style: const TextStyle(color: Color(0xFF34D399), fontWeight: FontWeight.w800, fontSize: 15)),
+                Text('🔁 Wrong Answers to Revise (${_dueRevision.length})', style: const TextStyle(color: Color(0xFF34D399), fontWeight: FontWeight.w800, fontSize: 15)),
                 const SizedBox(height: 8),
                 ..._dueRevision.take(4).map((r) => Padding(
                       padding: const EdgeInsets.only(bottom: 10),

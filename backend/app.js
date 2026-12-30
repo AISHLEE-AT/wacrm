@@ -151,45 +151,35 @@ app.get('/api/config/official', (req, res) => {
   });
 });
 
-// Mount Domain Routers
+// Mount Education, Auth & ToolBox Core Routers
 app.use('/api/auth', authRoutes);
 app.use('/api/telegram', telegramRoutes);
-app.use('/api/dealo', dealoRoutes);
-app.use('/api/rento', rentoRoutes);
-app.use('/api/groupo', groupoRoutes);
 app.use('/api/tuto', teachoRoutes);
 app.use('/api/testo', testoRoutes);
-
-// Legacy backward-compatibility alias for QBank search (/api/qbank/search)
 app.use('/api/qbank', teachoRoutes);
-
-// Agro & Farm Media
-app.use('/api/agro', agroRoutes);
-app.use('/api', agroRoutes);
-
-// GameO & Rewards
-app.use('/api/gameo', gameoRoutes);
-app.use('/api', gameoRoutes);
-
-// SIA (Super Intelligent Agent) — Meta AI Hackathon 2026 Engine
 app.use('/api/sia', siaRoutes);
-app.use('/api/sia', makkalRoutes);
 app.use('/sia', siaRoutes);
-
-// Unified Family, Student, Agriculture, Entrepreneur & Pincode Geo Routes
 app.use('/api/family', familyRoutes);
 app.use('/api/geo', familyRoutes);
-app.use('/api/360', ecosystem360Routes);
 app.use('/api/edu', educationRoutes);
 app.use('/api/pay', payRoutes);
-
-// Merged Makkal SIA Civic, Petition, TNeGA, Agriculture & Education Engines
-app.use('/api', makkalRoutes);
-
-// General Core Ecosystem Routers
 app.use('/api', modulesRoutes);
-app.use('/api', rideoRoutes);
-app.use('/api', wacrmRoutes);
+
+// Legacy non-education consumer routes can be isolated in production via DISABLE_LEGACY_CONSUMER_ROUTES=true
+if (process.env.DISABLE_LEGACY_CONSUMER_ROUTES !== 'true') {
+  app.use('/api/dealo', dealoRoutes);
+  app.use('/api/rento', rentoRoutes);
+  app.use('/api/groupo', groupoRoutes);
+  app.use('/api/agro', agroRoutes);
+  app.use('/api', agroRoutes);
+  app.use('/api/gameo', gameoRoutes);
+  app.use('/api', gameoRoutes);
+  app.use('/api/sia', makkalRoutes);
+  app.use('/api/360', ecosystem360Routes);
+  app.use('/api', makkalRoutes);
+  app.use('/api', rideoRoutes);
+  app.use('/api', wacrmRoutes);
+}
 
 // Centralized 404 Handler
 app.use((req, res) => {

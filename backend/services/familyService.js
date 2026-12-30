@@ -708,20 +708,33 @@ async function getFamilyHub(rawPhone, { includeGeminiKey = false } = {}) {
 
   const hasPin = Boolean(profile?.pin_hash);
   const hasGem = Boolean(profile?.gemini_api_key);
-  const effHub = family?.active_hub || profile?.active_hub || normalizeHub(profile?.main_category);
+  const { isRootOrStaticAdminPhone } = require('./adminUserCrmService');
+  const { getStaffAuthority } = require('./pincodeAdminService');
+  const staffAuth = await getStaffAuthority(clean10).catch(() => null);
+  const isAdminUser = Boolean(
+    isRootOrStaticAdminPhone(clean10) ||
+    staffAuth?.is_app_admin ||
+    staffAuth?.is_pincode_admin ||
+    String(profile?.role || '').toLowerCase() === 'admin'
+  );
+  const effHub = isAdminUser ? 'admin' : (family?.active_hub || profile?.active_hub || normalizeHub(profile?.main_category));
   const { resolveCanonicalRoleId, hasCompletedRegistration } = require('./onboardingFlowService');
-  const effRoleId = resolveCanonicalRoleId({
-    onboardingAnswers: profile?.onboarding_answers || {},
-    activeHub: effHub,
-    mainCategory: profile?.main_category,
-    role: profile?.role,
-  });
-  const onboardingCompleted = hasCompletedRegistration(profile, pincode, false);
-  const defMod = profile?.default_module || HUB_CONFIG[effHub]?.default_module || '/rideo';
+  const effRoleId = isAdminUser
+    ? 'admin'
+    : resolveCanonicalRoleId({
+        onboardingAnswers: profile?.onboarding_answers || {},
+        activeHub: effHub,
+        mainCategory: profile?.main_category,
+        role: profile?.role,
+      });
+  const onboardingCompleted = hasCompletedRegistration(profile, pincode, isAdminUser);
+  const defMod = isAdminUser ? '/admin/tuto' : (profile?.default_module || HUB_CONFIG[effHub]?.default_module || '/tuto');
   const safeProfile = sanitizeProfile(profile, { includeGeminiKey: includeGeminiKey });
 
   return {
-    registered: Boolean(pincode && (family || profile?.profile_complete)),
+    registered: Boolean(isAdminUser || (pincode && (family || profile?.profile_complete))),
+    is_admin: isAdminUser,
+    staff_authority: staffAuth,
     phone: clean10,
     whatsapp: clean10,
     active_hub: effHub,

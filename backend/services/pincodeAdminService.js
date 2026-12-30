@@ -674,6 +674,7 @@ module.exports = {
   ROOT_APP_ADMINS,
   VIRTUAL_AREA_ROLES,
   normalizePincodeScope,
+  logPincodeAudit,
   getStaffAuthority,
   canManagePincode,
   appointPincodeStaff,

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aisology-win-2027-v36';
+const CACHE_NAME = 'aisology-win-2027-v39';
 const SHELL_URLS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const SHELL_URLS = [
   './assets/supro-2027-shell.js',
   './assets/supro-os.js',
   './assets/sia-toolbox.js',
+  './assets/admito-center.js',
 ];
 
 self.addEventListener('install', (event) => {

@@ -468,11 +468,11 @@ class TutoOciService {
       final res = await http.get(uri).timeout(const Duration(seconds: 10));
       if (res.statusCode == 200) {
         final data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-        await OfflineCacheService.set('tuto_tpl_${track}_${board}_$learnerKey', data, ttlSeconds: 1800);
+        await OfflineCacheService.set('tuto_tpl_${track}_${board}_${learnerKey}_d$day', data, ttlSeconds: 86400);
         return data;
       }
     } catch (_) {}
-    final cached = await OfflineCacheService.get('tuto_tpl_${track}_${board}_$learnerKey', ignoreExpiration: true);
+    final cached = await OfflineCacheService.get('tuto_tpl_${track}_${board}_${learnerKey}_d$day', ignoreExpiration: true);
     if (cached is Map<String, dynamic>) return cached;
     if (cached is Map) return Map<String, dynamic>.from(cached);
     return null;

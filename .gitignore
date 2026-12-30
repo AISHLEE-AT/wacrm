@@ -101,4 +101,7 @@ scripts/*.lock
 
 *.key
 *.key.pub
+*.jks
+*.keystore
+apps/supro_flutter/android/key.properties
 patch_otp_oci.py

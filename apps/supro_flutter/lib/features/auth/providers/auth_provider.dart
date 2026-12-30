@@ -340,6 +340,8 @@ class OciAuthNotifier extends Notifier<OciAuthState> {
     await prefs.remove('user_id');
     await prefs.remove('user_role');
     await prefs.remove('user_category');
+    await prefs.remove('supro_is_admin');
+    await prefs.remove('supro_role_id');
     await prefs.remove('whatsapp_window_expires_at');
     await prefs.remove('last_whatsapp_inbound_at');
 
@@ -455,8 +457,12 @@ class AuthController extends AsyncNotifier<void> {
         final pinLoc = (data['pincode'] ?? data['geo']?['pincode'] ?? prof['pincode'] ?? '').toString().trim();
         final gemKey = (prof['gemini_api_key'] ?? u['gemini_api_key'] ?? '').toString().trim();
         final activeHub = (data['active_hub'] ?? prof['active_hub'] ?? '').toString().trim();
+        final isAdmin = data['is_admin'] == true || role.toLowerCase() == 'admin';
+        final effRoleId = (data['effective_role_id'] ?? (isAdmin ? 'admin' : '')).toString().trim();
 
         final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('supro_is_admin', isAdmin);
+        if (effRoleId.isNotEmpty) await prefs.setString('supro_role_id', effRoleId);
         if (pinLoc.length == 6) await prefs.setString('user_pincode', pinLoc);
         if (gemKey.isNotEmpty) await prefs.setString('gemini_api_key', gemKey);
         if (activeHub.isNotEmpty) await prefs.setString('active_hub', activeHub);
@@ -661,8 +667,12 @@ class AuthController extends AsyncNotifier<void> {
         final pinLoc = (data['pincode'] ?? data['geo']?['pincode'] ?? prof['pincode'] ?? '').toString().trim();
         final gemKey = (prof['gemini_api_key'] ?? u['gemini_api_key'] ?? '').toString().trim();
         final activeHub = (data['active_hub'] ?? prof['active_hub'] ?? '').toString().trim();
+        final isAdmin = data['is_admin'] == true || role.toLowerCase() == 'admin';
+        final effRoleId = (data['effective_role_id'] ?? (isAdmin ? 'admin' : '')).toString().trim();
 
         final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('supro_is_admin', isAdmin);
+        if (effRoleId.isNotEmpty) await prefs.setString('supro_role_id', effRoleId);
         if (pinLoc.length == 6) await prefs.setString('user_pincode', pinLoc);
         if (gemKey.isNotEmpty) await prefs.setString('gemini_api_key', gemKey);
         if (activeHub.isNotEmpty) await prefs.setString('active_hub', activeHub);

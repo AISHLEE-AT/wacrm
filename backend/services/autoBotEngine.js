@@ -911,6 +911,7 @@ function startAutoBotScheduler(intervalMs = parseInt(process.env.WA_SCHEDULER_IN
     if (process.env.ENABLE_TG_HOURLY_STUDY_ALERTS === 'true') {
       require('./telegramStudyAlertEngine').runClassWiseTelegramStudyAlertsTick().catch(() => {});
     }
+    require('./parentReportService').processWeeklyParentReportsTick().catch(() => {});
   }, intervalMs);
   if (typeof _schedulerHandle.unref === 'function') {
     _schedulerHandle.unref();

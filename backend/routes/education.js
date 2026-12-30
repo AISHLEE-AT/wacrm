@@ -288,6 +288,8 @@ router.post('/mains/evaluate', async (req, res) => {
       imageBase64: b.image_base64 || '',
       imageMimeType: b.image_mime_type || 'image/jpeg',
       userGeminiKey: b.gemini_api_key || '',
+      evaluationMode: b.evaluation_mode || 'descriptive',
+      answerKey: b.answer_key || '',
     });
     if (b.phone) {
       await completeSpoonfeedStep({
@@ -689,6 +691,181 @@ router.delete('/admin/alerts/:id', async (req, res) => {
     res.json({ status: 'success', success: true, ...out });
   } catch (err) {
     res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.get('/parent-report', async (req, res) => {
+  try {
+    const { buildWeeklyParentReport } = require('../services/parentReportService');
+    const report = await buildWeeklyParentReport(req.query.phone || '');
+    if (!report) return res.status(400).json({ status: 'error', error: 'Valid 10-digit student phone required' });
+    return res.json({ status: 'success', report });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/parent-report/send-telegram', async (req, res) => {
+  try {
+    const { sendWeeklyParentTelegramReport } = require('../services/parentReportService');
+    const out = await sendWeeklyParentTelegramReport(req.body?.phone || req.query.phone || '', {
+      force: req.body?.force !== false,
+    });
+    return res.status(out.ok ? 200 : 400).json({ status: out.ok ? 'success' : 'error', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+// ─── Admin CRM User & Role Management Endpoints ───
+router.get('/admin/users', async (req, res) => {
+  try {
+    const { resolveAdminCaller, getAdminCrmDirectory } = require('../services/adminUserCrmService');
+    const caller = await resolveAdminCaller(req);
+    if (!caller.ok) return res.status(403).json({ status: 'error', error: caller.error });
+    const data = await getAdminCrmDirectory({
+      adminPhone: caller.phone,
+      search: req.query.search || req.query.q || '',
+      roleFilter: req.query.role || 'all',
+      trackFilter: req.query.track || '',
+      limit: req.query.limit || 80,
+      offset: req.query.offset || 0,
+    });
+    return res.json({ status: 'success', ...data });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/admin/users/role', async (req, res) => {
+  try {
+    const { resolveAdminCaller, updateAdminCrmUserRole } = require('../services/adminUserCrmService');
+    const caller = await resolveAdminCaller(req);
+    if (!caller.ok) return res.status(403).json({ status: 'error', error: caller.error });
+    const b = req.body || {};
+    const out = await updateAdminCrmUserRole({
+      adminPhone: caller.phone,
+      targetPhone: b.target_phone || b.phone || b.targetPhone,
+      appRole: b.app_role || b.role || '',
+      staffRole: b.staff_role || '',
+      pincode: b.pincode || 'ALL',
+      staffSector: b.staff_sector || 'all',
+      displayName: b.display_name || '',
+    });
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/admin/users/course', async (req, res) => {
+  try {
+    const { resolveAdminCaller, updateAdminCrmUserCourse } = require('../services/adminUserCrmService');
+    const caller = await resolveAdminCaller(req);
+    if (!caller.ok) return res.status(403).json({ status: 'error', error: caller.error });
+    const b = req.body || {};
+    const out = await updateAdminCrmUserCourse({
+      adminPhone: caller.phone,
+      targetPhone: b.target_phone || b.phone || b.targetPhone,
+      trackKey: b.track_key || b.track || 'class_10',
+      board: b.board || b.school_board || 'TNSB',
+      unlockedDay: b.unlocked_day ?? b.day ?? null,
+    });
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+// ── ADMITO: SCHOOL, UG, PG & ABROAD ADMISSION + SWOT GUIDANCE CENTER ──────────
+router.get('/admito/hub', async (req, res) => {
+  try {
+    const { getAdmitoHub } = require('../services/admitoService');
+    const data = await getAdmitoHub(req.query.phone || '', req.query.stage || '');
+    return res.json({ status: 'success', ...data });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/admito/profile', async (req, res) => {
+  try {
+    const { saveAdmitoProfile } = require('../services/admitoService');
+    const out = await saveAdmitoProfile(req.body || {});
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/admito/swot', async (req, res) => {
+  try {
+    const { runAdmitoSwotAnalysis } = require('../services/admitoService');
+    const b = req.body || {};
+    const out = await runAdmitoSwotAnalysis({
+      phone: b.phone || b.user_phone || '',
+      targetCourseId: b.target_course_id || '',
+      targetCollegeId: b.target_college_id || '',
+      profile: b.profile || {},
+      useAi: Boolean(b.use_ai),
+    });
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/admito/cutoff', async (req, res) => {
+  try {
+    const { evaluateAdmitoCutoff } = require('../services/admitoService');
+    const b = req.body || {};
+    const evaluation = await evaluateAdmitoCutoff({
+      stream: b.stream || 'tnea',
+      score: Number(b.score || 0),
+      community: b.community || 'BC',
+    });
+    return res.json({ status: 'success', evaluation });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.post('/admito/admin/video', async (req, res) => {
+  try {
+    const { resolveAdminCaller } = require('../services/adminUserCrmService');
+    const { attachAdmitoVideoLink } = require('../services/admitoService');
+    const caller = await resolveAdminCaller(req);
+    if (!caller.ok) return res.status(403).json({ status: 'error', error: caller.error });
+    const b = req.body || {};
+    const out = await attachAdmitoVideoLink({
+      actorPhone: caller.phone,
+      targetPhone: b.target_phone || 'ALL',
+      stage: b.stage || 'all',
+      title: b.title || 'Personal Admission Counseling Video',
+      tamilTitle: b.tamil_title || '',
+      youtubeUrl: b.youtube_url || '',
+      counselorNotes: b.counselor_notes || '',
+    });
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', error: err.message });
+  }
+});
+
+router.get('/admito/admin/students', async (req, res) => {
+  try {
+    const { resolveAdminCaller } = require('../services/adminUserCrmService');
+    const { listAdmitoStudentDossiers } = require('../services/admitoService');
+    const caller = await resolveAdminCaller(req);
+    if (!caller.ok) return res.status(403).json({ status: 'error', error: caller.error });
+    const out = await listAdmitoStudentDossiers({
+      search: req.query.search || '',
+      stage: req.query.stage || 'all',
+      limit: req.query.limit || 50,
+    });
+    return res.json({ status: 'success', ...out });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', error: err.message });
   }
 });
 

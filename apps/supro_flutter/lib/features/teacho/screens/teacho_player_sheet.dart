@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/math_format.dart';
 import '../services/teacho_supabase_service.dart';
 import '../widgets/edu_youtube_player_sheet.dart';
 
@@ -365,13 +367,25 @@ class _TeachoPlayerSheetState extends State<TeachoPlayerSheet> with SingleTicker
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'LESSON OVERVIEW',
+                  'LESSON OVERVIEW (TAP & SELECT TEXT OR ASK SIA)',
                   style: TextStyle(color: Color(0xFF10B981), fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  _content!.overview,
+                SelectableText(
+                  formatReadableMath(_content!.overview),
                   style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.5),
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      context.go('/sia');
+                    },
+                    icon: const Icon(LucideIcons.sparkles, size: 14, color: Color(0xFFC084FC)),
+                    label: const Text('Explain Topic in SIA ToolBox →', style: TextStyle(color: Color(0xFFD8B4FE), fontSize: 11.5, fontWeight: FontWeight.w800)),
+                  ),
                 ),
               ],
             ),

@@ -212,7 +212,7 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
       moduleLabel = 'TestO Exams';
       moduleIcon = LucideIcons.clipboardCheck;
     } else if (location.startsWith('/admissions') || location.startsWith('/career')) {
-      moduleLabel = 'Admissions';
+      moduleLabel = 'AdmitO Guide';
       moduleIcon = LucideIcons.compass;
     } else if (location.startsWith('/edu/analytics')) {
       moduleLabel = 'Analytics';
@@ -377,7 +377,7 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
                               color: _unreadAlerts > 0 ? const Color(0xFFFBBF24) : const Color(0xFF94A3B8),
                               size: 18,
                             ),
-                            tooltip: isTa ? 'நிர்வாக அறிவிப்புகள்' : 'Admin Alerts',
+                            tooltip: isTa ? 'முக்கிய அறிவிப்பு' : 'Important Notices',
                             onPressed: _openAdminAlertsModal,
                           ),
                           if (_unreadAlerts > 0)
@@ -480,7 +480,7 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
                 BottomNavigationBarItem(icon: const Icon(LucideIcons.house), label: isTa ? 'முகப்பு' : 'Home'),
                 BottomNavigationBarItem(icon: const Icon(LucideIcons.graduationCap), label: isTa ? 'படிப்பு' : 'Study'),
                 BottomNavigationBarItem(icon: const Icon(LucideIcons.sparkles), label: isTa ? 'AI உதவி' : 'SIA AI'),
-                BottomNavigationBarItem(icon: const Icon(LucideIcons.compass), label: isTa ? 'சேர்க்கை' : 'Admissions'),
+                BottomNavigationBarItem(icon: const Icon(LucideIcons.compass), label: isTa ? 'சேர்க்கை' : 'AdmitO'),
               ],
             ),
           ),

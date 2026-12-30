@@ -12,6 +12,7 @@ import '../../../core/env.dart';
 import '../../../core/mode_switch_helper.dart';
 import '../../../core/role_config.dart';
 import '../../../core/telegram_launcher.dart';
+import '../../admin/screens/admin_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 
 class _BrandSectionItem {
@@ -40,6 +41,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   SuproRoleMode _roleMode = SuproRoleMode.student;
   bool _isAdmin = false;
+  bool _previewStudentMode = false;
   String _avatarUrl = '';
   String _profileName = '';
   String _locationText = 'Tamil Nadu, India';
@@ -57,25 +59,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   static const List<_BrandSectionItem> _brandSections = [
     _BrandSectionItem(
-      title: 'TutO Smart Courses',
-      subtitle: 'LKG–12, College & Entrance Prep',
+      title: 'TutO Daily Study',
+      subtitle: 'LKG–12, College & Exam Videos',
       color: Color(0xFF10B981),
       icon: LucideIcons.graduationCap,
       route: '/teacho',
     ),
     _BrandSectionItem(
-      title: 'TestO Exam Lab',
-      subtitle: 'Mock Tests: NEET, JEE, TNPSC & Boards',
+      title: 'TestO Mock Tests',
+      subtitle: 'Daily Tests: School, NEET, JEE & TNPSC',
       color: Color(0xFF38BDF8),
       icon: LucideIcons.clipboardCheck,
       route: '/testo',
     ),
     _BrandSectionItem(
-      title: 'SIA AI ToolBox',
-      subtitle: 'Doubts, News, Links/PDF, Letters & Milk/Flower',
+      title: 'SIA AI Helper',
+      subtitle: 'Doubts, News, Letters & Milk/Flower',
       color: Color(0xFFA78BFA),
       icon: LucideIcons.sparkles,
       route: '/sia',
+    ),
+    _BrandSectionItem(
+      title: 'AdmitO Admission Guide',
+      subtitle: 'Schools (CBSE/IB), College UG/PG, SWOT & Abroad',
+      color: Color(0xFFFBBF24),
+      icon: LucideIcons.compass,
+      route: '/admissions',
     ),
   ];
 
@@ -88,19 +97,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _loadProfileDashboard() async {
     final prefs = await SharedPreferences.getInstance();
     final savedRoleId = prefs.getString('supro_role_id');
+    final savedIsAdmin = prefs.getBool('supro_is_admin') ?? false;
     final user = ref.read(currentUserProvider);
     final phone = (user?.phone ?? prefs.getString('user_phone') ?? '')
         .replaceAll(RegExp(r'\D'), '');
+    final cleanPhone10 = phone.length >= 10 ? phone.substring(phone.length - 10) : phone;
+    final phoneIsAdmin = cleanPhone10.isNotEmpty &&
+        AppEnv.adminPhones.any((ap) {
+          final digits = ap.replaceAll(RegExp(r'\D'), '');
+          final ap10 = digits.length >= 10 ? digits.substring(digits.length - 10) : digits;
+          return cleanPhone10 == ap10;
+        });
     final resolved = RoleConfig.resolveInitialRole(
       savedRoleId: savedRoleId,
       userRole: user?.role,
       userCategory: user?.category,
+      phone: cleanPhone10,
     );
 
     if (mounted) {
       setState(() {
         _roleMode = resolved;
-        _isAdmin = (user?.role.toLowerCase() == 'admin') || phone.contains('6381029380');
+        _isAdmin = savedIsAdmin || phoneIsAdmin || (user?.role.toLowerCase() == 'admin');
         _avatarUrl = prefs.getString('user_avatar_url') ?? '';
         _profileName = user?.name?.isNotEmpty == true
             ? user!.name!
@@ -152,9 +170,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           if (name.isNotEmpty) await prefs.setString('user_name', name);
           if (avatar.isNotEmpty) await prefs.setString('user_avatar_url', avatar);
           if (loc.isNotEmpty) await prefs.setString('user_location', loc);
+          final serverIsAdmin = data['is_admin'] == true || (prof['role']?.toString().toLowerCase() == 'admin');
+          final serverEffRole = (data['effective_role_id'] ?? '').toString().trim();
+          await prefs.setBool('supro_is_admin', serverIsAdmin);
+          if (serverEffRole.isNotEmpty && (savedRoleId == null || savedRoleId.isEmpty || serverIsAdmin)) {
+            await prefs.setString('supro_role_id', serverEffRole);
+          }
 
           if (mounted) {
             setState(() {
+              _isAdmin = serverIsAdmin || phoneIsAdmin;
+              if (serverIsAdmin && !_previewStudentMode) {
+                _roleMode = SuproRoleMode.admin;
+              } else if (serverEffRole.isNotEmpty && (savedRoleId == null || savedRoleId.isEmpty)) {
+                _roleMode = RoleConfig.fromString(serverEffRole);
+              }
               if (name.isNotEmpty) _profileName = name;
               if (avatar.isNotEmpty) _avatarUrl = avatar;
               if (loc.isNotEmpty) _locationText = loc;
@@ -252,92 +282,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     } catch (_) {}
   }
 
-  Future<void> _showQuickJumpSheet() async {
-    final items = const [
-      ['📚 TutO Smart Courses (365×8)', 'Daily video lessons & progression', '/teacho'],
-      ['📝 TestO Exam Lab (CBT)', 'NEET, JEE, TNPSC & Board secure tests', '/testo'],
-      ['🧰 SIA AI ToolBox (Doubts / News / PDF / Milk)', 'Ask doubts, summarize links, draft letters PDF, milk/flower', '/sia'],
-      ['📰 Daily Current Affairs & Bits', 'Exam-specific Prelims & School briefs', '/edu/feed'],
-      ['📊 Learning Analytics & Mastery', 'Subject accuracy & 7-day study heatmap', '/edu/analytics'],
-      ['🎓 College Admissions & Cutoffs', 'TNEA, NEET & Scholarship desk', '/admissions'],
-      ['✏️ Edit Profile & Gemini API Key', 'Photo, course, location & AI key settings', '/profile'],
-    ];
-    String query = '';
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF0D1526),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) {
-          final q = query.trim().toLowerCase();
-          final hits = items.where((it) => q.isEmpty || it[0].toLowerCase().contains(q) || it[1].toLowerCase().contains(q)).toList();
-          return SafeArea(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 14, 16, MediaQuery.of(ctx).viewInsets.bottom + 18),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text('🔍 QUICK JUMP · AISOLOGY', style: TextStyle(color: Color(0xFF34D399), fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                  const SizedBox(height: 10),
-                  TextField(
-                    autofocus: true,
-                    onChanged: (v) => setSheet(() => query = v),
-                    style: const TextStyle(color: Colors.white),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(LucideIcons.search, size: 17, color: Color(0xFF38BDF8)),
-                      hintText: 'Search courses, CBT, letters PDF, milk account...',
-                      hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
-                      filled: true,
-                      fillColor: const Color(0xFF111C35),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 320),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: hits.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 6),
-                      itemBuilder: (_, idx) {
-                        final item = hits[idx];
-                        return InkWell(
-                          onTap: () {
-                            Navigator.pop(ctx);
-                            context.go(item[2]);
-                          },
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF111C35),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFF1E293B)),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(item[0], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
-                                const SizedBox(height: 2),
-                                Text(item[1], style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   Future<void> _showSwitchModeSheet() async {
     final user = ref.read(currentUserProvider);
     final phone = user?.phone ?? '';
@@ -364,7 +308,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
               ),
               const SizedBox(height: 12),
-              ...SuproRoleMode.values.map((mode) {
+              ...SuproRoleMode.values
+                  .where((m) => _isAdmin || m != SuproRoleMode.admin)
+                  .map((mode) {
                 final mExp = RoleConfig.getExperience(mode);
                 final selected = _roleMode == mode;
                 return Padding(
@@ -393,8 +339,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         : null,
                     onTap: () async {
                       Navigator.pop(ctx);
-                      setState(() => _roleMode = mode);
-                      if (phone.length >= 10) {
+                      setState(() {
+                        _roleMode = mode;
+                        if (mode == SuproRoleMode.admin) {
+                          _previewStudentMode = false;
+                        } else if (_isAdmin) {
+                          _previewStudentMode = true;
+                        }
+                      });
+                      if (phone.length >= 10 && mode != SuproRoleMode.admin) {
                         await ModeSwitchHelper.switchMode(
                           context,
                           ref,
@@ -458,18 +411,130 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
-    final exp = RoleConfig.getExperience(_roleMode);
-    final phone = user?.phone ?? '';
     final isTa = ref.watch(appLangProvider) == 'ta';
+
+    if (_isAdmin && !_previewStudentMode) {
+      return AdminCrmWorkspace(
+        embeddedInHome: true,
+        onPreviewStudent: () {
+          setState(() {
+            _previewStudentMode = true;
+            if (_roleMode == SuproRoleMode.admin) {
+              _roleMode = SuproRoleMode.student;
+            }
+          });
+        },
+      );
+    }
+
+    final activeDisplayMode = (_isAdmin && _previewStudentMode && _roleMode == SuproRoleMode.admin)
+        ? SuproRoleMode.student
+        : _roleMode;
+    final exp = RoleConfig.getExperience(activeDisplayMode);
+    final phone = user?.phone ?? '';
     final localizedRole = isTa
-        ? (_roleMode == SuproRoleMode.parent
+        ? (activeDisplayMode == SuproRoleMode.parent
             ? 'பெற்றோர் / பாதுகாவலர்'
-            : _roleMode == SuproRoleMode.educator
+            : activeDisplayMode == SuproRoleMode.educator
                 ? 'ஆசிரியர் / பயிற்சியாளர்'
-                : _roleMode == SuproRoleMode.counselor
+                : activeDisplayMode == SuproRoleMode.counselor
                     ? 'சேர்க்கை ஆலோசகர்'
                     : 'மாணவர்')
         : exp.labelEn;
+
+    final List<_BrandSectionItem> roleBrandSections = switch (activeDisplayMode) {
+      SuproRoleMode.parent => const [
+          _BrandSectionItem(
+            title: 'TutO Daily Study',
+            subtitle: 'Monitor Child Daily 8-Hour Lessons',
+            color: Color(0xFF10B981),
+            icon: LucideIcons.graduationCap,
+            route: '/teacho',
+          ),
+          _BrandSectionItem(
+            title: 'Family Progress Report',
+            subtitle: 'Check Marks, Mistakes & Study Hours',
+            color: Color(0xFF38BDF8),
+            icon: LucideIcons.trendingUp,
+            route: '/edu/analytics',
+          ),
+          _BrandSectionItem(
+            title: 'AdmitO Admission Guide',
+            subtitle: 'Schools (CBSE/IB), Colleges, SWOT & Abroad',
+            color: Color(0xFFFBBF24),
+            icon: LucideIcons.compass,
+            route: '/admissions',
+          ),
+          _BrandSectionItem(
+            title: 'SIA AI Helper',
+            subtitle: 'Letters, News & Daily Help Tools',
+            color: Color(0xFFA78BFA),
+            icon: LucideIcons.sparkles,
+            route: '/sia',
+          ),
+        ],
+      SuproRoleMode.educator => const [
+          _BrandSectionItem(
+            title: 'TutO Daily Study',
+            subtitle: 'Daily Plans, Video Lessons & Student Doubts',
+            color: Color(0xFF10B981),
+            icon: LucideIcons.bookOpen,
+            route: '/teacho',
+          ),
+          _BrandSectionItem(
+            title: 'Answer Sheet & OMR Check',
+            subtitle: 'Grade Handwritten Sheets & Bubble OMRs',
+            color: Color(0xFF38BDF8),
+            icon: LucideIcons.fileCheck2,
+            route: '/edu/mains',
+          ),
+          _BrandSectionItem(
+            title: 'TestO Mock Tests',
+            subtitle: 'Online Tests, Question Banks & Ranks',
+            color: Color(0xFFA78BFA),
+            icon: LucideIcons.clipboardCheck,
+            route: '/testo',
+          ),
+          _BrandSectionItem(
+            title: 'AdmitO Admission Guide',
+            subtitle: 'Student SWOT, Colleges & Video Guidance',
+            color: Color(0xFFFBBF24),
+            icon: LucideIcons.compass,
+            route: '/admissions',
+          ),
+        ],
+      SuproRoleMode.counselor => const [
+          _BrandSectionItem(
+            title: 'AdmitO Admission Guide',
+            subtitle: 'School (CBSE/IB), UG/PG SWOT & Videos',
+            color: Color(0xFFFBBF24),
+            icon: LucideIcons.compass,
+            route: '/admissions',
+          ),
+          _BrandSectionItem(
+            title: 'Free Govt Scholarships',
+            subtitle: 'Fee Waivers, Stipends & Open Dates',
+            color: Color(0xFF38BDF8),
+            icon: LucideIcons.award,
+            route: '/edu/analytics',
+          ),
+          _BrandSectionItem(
+            title: 'SIA AI Helper',
+            subtitle: 'Bilingual Letters, PDF Summaries & Tools',
+            color: Color(0xFFA78BFA),
+            icon: LucideIcons.sparkles,
+            route: '/sia',
+          ),
+          _BrandSectionItem(
+            title: 'TutO Daily Study',
+            subtitle: 'LKG–12, College & Exam Plans',
+            color: Color(0xFF10B981),
+            icon: LucideIcons.graduationCap,
+            route: '/teacho',
+          ),
+        ],
+      _ => _brandSections,
+    };
 
     return RefreshIndicator(
       onRefresh: _loadProfileDashboard,
@@ -487,6 +552,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (_isAdmin && _previewStudentMode)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: InkWell(
+                        onTap: () => setState(() => _previewStudentMode = false),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0x22FBBF24),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0x66FBBF24)),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(LucideIcons.shieldCheck, size: 15, color: Color(0xFFFBBF24)),
+                              const SizedBox(width: 8),
+                              Text(
+                                isTa ? 'நிர்வாக CRM-க்கு திரும்பு ←' : 'Previewing ${exp.labelEn} · Back to Admin CRM',
+                                style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 11.5, fontWeight: FontWeight.w900),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   // 1. Top Logo + Centered 3D App Name + Official Tagline
                   const Aisology3dHero(compact: true),
                   const SizedBox(height: 16),
@@ -565,122 +657,173 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        InkWell(
-                          onTap: () => context.go('/teacho'),
-                          borderRadius: BorderRadius.circular(999),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0EA5E9).withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.42)),
-                            ),
-                            child: Text(
-                              '🎯 ${_activeCourseLabel.isNotEmpty ? _activeCourseLabel : "Select Course"} · Day $_unlockedDay / 365',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 11, fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0A1120),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFF1E293B)),
-                          ),
-                          child: Column(
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    isTa ? '⚡ இன்றைய தேர்ச்சி இலக்கு' : "⚡ Unlock Day ${(_unlockedDay + 1).clamp(1, 365)}",
-                                    style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5, fontWeight: FontWeight.w700),
-                                  ),
-                                  Text(
-                                    '$_hoursDoneToday / $_requiredHours hrs',
-                                    style: const TextStyle(color: Color(0xFF34D399), fontSize: 11, fontWeight: FontWeight.w900),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 5),
-                              ClipRRect(
+                        if (activeDisplayMode == SuproRoleMode.student) ...[
+                          InkWell(
+                            onTap: () => context.go('/teacho'),
+                            borderRadius: BorderRadius.circular(999),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0EA5E9).withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(999),
-                                child: LinearProgressIndicator(
-                                  value: (_hoursDoneToday / _requiredHours).clamp(0.05, 1.0),
-                                  minHeight: 5,
-                                  backgroundColor: const Color(0xFF1E293B),
-                                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+                                border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.42)),
+                              ),
+                              child: Text(
+                                '🎯 ${_activeCourseLabel.isNotEmpty ? _activeCourseLabel : "Select Course"} · Day $_unlockedDay / 365',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 11, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0A1120),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFF1E293B)),
+                            ),
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      isTa ? '⚡ இன்றைய படிப்பு இலக்கு' : "⚡ Today's Study Goal (Day $_unlockedDay)",
+                                      style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5, fontWeight: FontWeight.w700),
+                                    ),
+                                    Text(
+                                      '$_hoursDoneToday / $_requiredHours hrs',
+                                      style: const TextStyle(color: Color(0xFF34D399), fontSize: 11, fontWeight: FontWeight.w900),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                alignment: WrapAlignment.center,
-                                children: [
-                                  _pulseBadge('🔥 ${_streakDays}d Streak', const Color(0xFF34D399)),
-                                  _pulseBadge('⚡ $_totalXp XP', const Color(0xFF38BDF8)),
-                                  InkWell(
-                                    onTap: () => context.go('/edu/analytics'),
-                                    borderRadius: BorderRadius.circular(999),
-                                    child: _pulseBadge(
-                                      _dueRevisionCount > 0 ? '🔁 Replay ($_dueRevisionCount)' : '🔁 SM-2 Vault',
-                                      const Color(0xFFC084FC),
-                                    ),
+                                const SizedBox(height: 5),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: LinearProgressIndicator(
+                                    value: (_hoursDoneToday / _requiredHours).clamp(0.05, 1.0),
+                                    minHeight: 5,
+                                    backgroundColor: const Color(0xFF1E293B),
+                                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
                                   ),
-                                  if (_weakestSubject.isNotEmpty)
-                                    InkWell(
-                                      onTap: () => context.go('/testo'),
-                                      borderRadius: BorderRadius.circular(999),
-                                      child: _pulseBadge('🎯 $_weakestSubject', const Color(0xFFFBBF24)),
-                                    ),
-                                  if (_milkSummaryLabel.isNotEmpty)
-                                    InkWell(
-                                      onTap: () => context.go('/sia'),
-                                      borderRadius: BorderRadius.circular(999),
-                                      child: _pulseBadge(_milkSummaryLabel, const Color(0xFF2DD4BF)),
-                                    ),
-                                  InkWell(
-                                    onTap: _showQuickJumpSheet,
-                                    borderRadius: BorderRadius.circular(999),
-                                    child: _pulseBadge('🔍 Jump', Colors.white70),
-                                  ),
-                                ],
-                              ),
-                              if (_familyLearners.length > 1) ...[
+                                ),
                                 const SizedBox(height: 8),
                                 Wrap(
                                   spacing: 6,
                                   runSpacing: 6,
                                   alignment: WrapAlignment.center,
-                                  children: _familyLearners.map((l) {
-                                    final key = (l['learner_key'] ?? 'primary').toString();
-                                    final isAct = key == _activeLearnerKey;
-                                    return InkWell(
-                                      onTap: () => _switchFamilyLearner(key),
+                                  children: [
+                                    _pulseBadge('🔥 $_streakDays Days Active', const Color(0xFF34D399)),
+                                    _pulseBadge('⭐ $_totalXp Points', const Color(0xFF38BDF8)),
+                                    InkWell(
+                                      onTap: () => context.go('/edu/analytics'),
                                       borderRadius: BorderRadius.circular(999),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: isAct ? const Color(0x3310B981) : const Color(0xFF111C35),
-                                          borderRadius: BorderRadius.circular(999),
-                                          border: Border.all(color: isAct ? const Color(0xFF10B981) : const Color(0xFF334155)),
-                                        ),
-                                        child: Text(
-                                          '🎓 ${l['learner_name'] ?? 'Learner'} · D${l['unlocked_day'] ?? 1}',
-                                          style: TextStyle(color: isAct ? Colors.white : const Color(0xFFCBD5E1), fontSize: 10.5, fontWeight: FontWeight.w700),
-                                        ),
+                                      child: _pulseBadge(
+                                        _dueRevisionCount > 0 ? '🔁 Revise ($_dueRevisionCount Wrong)' : '🔁 Revise Mistakes',
+                                        const Color(0xFFC084FC),
                                       ),
-                                    );
-                                  }).toList(),
+                                    ),
+                                    if (_weakestSubject.isNotEmpty)
+                                      InkWell(
+                                        onTap: () => context.go('/testo'),
+                                        borderRadius: BorderRadius.circular(999),
+                                        child: _pulseBadge('🎯 Practice $_weakestSubject', const Color(0xFFFBBF24)),
+                                      ),
+                                    if (_milkSummaryLabel.isNotEmpty)
+                                      InkWell(
+                                        onTap: () => context.go('/sia'),
+                                        borderRadius: BorderRadius.circular(999),
+                                        child: _pulseBadge(_milkSummaryLabel, const Color(0xFF2DD4BF)),
+                                      ),
+                                  ],
+                                ),
+                                if (_familyLearners.length > 1) ...[
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    alignment: WrapAlignment.center,
+                                    children: _familyLearners.map((l) {
+                                      final key = (l['learner_key'] ?? 'primary').toString();
+                                      final isAct = key == _activeLearnerKey;
+                                      return InkWell(
+                                        onTap: () => _switchFamilyLearner(key),
+                                        borderRadius: BorderRadius.circular(999),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: isAct ? const Color(0x3310B981) : const Color(0xFF111C35),
+                                            borderRadius: BorderRadius.circular(999),
+                                            border: Border.all(color: isAct ? const Color(0xFF10B981) : const Color(0xFF334155)),
+                                          ),
+                                          child: Text(
+                                            '🎓 ${l['learner_name'] ?? 'Learner'} · D${l['unlocked_day'] ?? 1}',
+                                            style: TextStyle(color: isAct ? Colors.white : const Color(0xFFCBD5E1), fontSize: 10.5, fontWeight: FontWeight.w700),
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ] else ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0A1120),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: exp.accentColor.withValues(alpha: 0.35)),
+                            ),
+                            child: Column(
+                              children: [
+                                Text(
+                                  exp.heroCta,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: exp.accentColor, fontSize: 12, fontWeight: FontWeight.w900),
+                                ),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  alignment: WrapAlignment.center,
+                                  children: [
+                                    if (activeDisplayMode == SuproRoleMode.parent) ...[
+                                      InkWell(
+                                        onTap: () => context.go('/edu/analytics'),
+                                        child: _pulseBadge('📊 Weekly Report', const Color(0xFF34D399)),
+                                      ),
+                                      InkWell(
+                                        onTap: () => context.go('/teacho'),
+                                        child: _pulseBadge("📚 Child's TutO", const Color(0xFF38BDF8)),
+                                      ),
+                                    ] else if (activeDisplayMode == SuproRoleMode.educator) ...[
+                                      InkWell(
+                                        onTap: () => context.go('/edu/mains'),
+                                        child: _pulseBadge('📝 Copy & OMR Grader', const Color(0xFFFBBF24)),
+                                      ),
+                                      InkWell(
+                                        onTap: () => context.go('/teacho'),
+                                        child: _pulseBadge('📘 Curriculum Studio', const Color(0xFF34D399)),
+                                      ),
+                                    ] else ...[
+                                      InkWell(
+                                        onTap: () => context.go('/admissions'),
+                                        child: _pulseBadge('🧭 Cutoffs & Aid', const Color(0xFFA78BFA)),
+                                      ),
+                                      InkWell(
+                                        onTap: () => context.go('/sia'),
+                                        child: _pulseBadge('🤖 SIA Advisor', const Color(0xFF38BDF8)),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ],
-                            ],
+                            ),
                           ),
-                        ),
+                        ],
                         const SizedBox(height: 16),
                         Wrap(
                           spacing: 8,
@@ -819,25 +962,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      ..._brandSections.asMap().entries.map((entry) {
+                      ...roleBrandSections.asMap().entries.map((entry) {
                         final idx = entry.key;
                         final item = entry.value;
-                        final title = isTa
+                        final title = isTa && activeDisplayMode == SuproRoleMode.student
                             ? (idx == 0
-                                ? 'TutO ஸ்மார்ட் பாடங்கள்'
+                                ? 'TutO தினசரி பாடம்'
                                 : idx == 1
-                                    ? 'TestO தேர்வு ஆய்வகம்'
-                                    : 'SIA AI கருவிப் பெட்டகம்')
+                                    ? 'TestO தேர்வு பயிற்சி'
+                                    : idx == 2
+                                        ? 'SIA AI உதவி'
+                                        : 'AdmitO சேர்க்கை வழிகாட்டி')
                             : item.title;
-                        final subtitle = isTa
+                        final subtitle = isTa && activeDisplayMode == SuproRoleMode.student
                             ? (idx == 0
-                                ? 'பள்ளி, கல்லூரி & நுழைவுத் தேர்வுப் பயிற்சி'
+                                ? 'பள்ளி, கல்லூரி & தேர்வுப் பாடங்கள்'
                                 : idx == 1
-                                    ? 'NEET, JEE, TNPSC & பொதுத் தேர்வு'
-                                    : 'சந்தேகம், செய்தி, கடிதம் PDF & பால்/பூ கணக்கு')
+                                    ? 'பள்ளி, NEET, JEE & TNPSC மாதிரித் தேர்வு'
+                                    : idx == 2
+                                        ? 'சந்தேகம், செய்தி, கடிதம் PDF & பால்/பூ கணக்கு'
+                                        : 'பள்ளி (CBSE/IB), கல்லூரி (UG/PG), SWOT & வெளிநாடு')
                             : item.subtitle;
                         return Padding(
-                          padding: EdgeInsets.only(bottom: idx < _brandSections.length - 1 ? 10 : 0),
+                          padding: EdgeInsets.only(bottom: idx < roleBrandSections.length - 1 ? 10 : 0),
                           child: InkWell(
                             onTap: () => context.go(item.route),
                             borderRadius: BorderRadius.circular(14),

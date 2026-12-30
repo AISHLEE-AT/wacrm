@@ -130,6 +130,7 @@
           : (r.needs_gemini_key ? '🔑 Gemini Key Needed in Profile' : `⚡ ${r.model || r.source || 'Your Gemini Key'}`);
         const urlMeta = r.fetched_url_meta?.title ? `<div class="sub" style="font-size:11px;margin-bottom:4px;">🌐 Read: ${escHtml(r.fetched_url_meta.title)}</div>` : '';
         box.innerHTML += `<div class="msg bot">${urlMeta}<div style="white-space:pre-line;">${escHtml(reply)}</div><div class="row" style="margin-top:6px;gap:6px;"><span style="font-size:10px;color:var(--muted);">${escHtml(srcTag)}</span>${idx >= 0 ? `<button class="badge" style="cursor:pointer;" onclick="speakBotReply(${idx})">🔊 Listen</button>` : ''}</div></div>`;
+        window.renderEduMathIn?.(box);
         box.scrollTop = box.scrollHeight;
       }
       if (r.success && window.loadEduDashboard) window.loadEduDashboard();

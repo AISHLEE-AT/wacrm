@@ -14,6 +14,11 @@ import {
   Sparkles,
   MessageCircle,
   Send,
+  Users,
+  BookOpen,
+  Layers,
+  Eye,
+  Compass,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useAppLang } from '@/lib/use-app-lang';
@@ -22,6 +27,7 @@ export default function EducationDashboardPage() {
   const { user, profile } = useAuth();
   const { isTa } = useAppLang();
   const [hubInfo, setHubInfo] = useState<any>(null);
+  const [previewStudent, setPreviewStudent] = useState(false);
 
   const resolvePhone = useCallback(() => {
     const raw =
@@ -82,7 +88,141 @@ export default function EducationDashboardPage() {
             ? 'Admin'
             : 'Learner';
   const isAdmin =
-    String(prof.role || '').toLowerCase() === 'admin' || phone.endsWith('6381029380');
+    hubInfo?.is_admin === true ||
+    String(prof.role || '').toLowerCase() === 'admin' ||
+    roleKey.includes('admin') ||
+    phone.endsWith('6381029380') ||
+    phone.endsWith('9486335870');
+  const activeRoleKey = isAdmin && previewStudent ? 'student' : roleKey;
+
+  const roleCards = (() => {
+    if (activeRoleKey.includes('parent')) {
+      return [
+        {
+          href: '/tuto',
+          icon: GraduationCap,
+          color: 'emerald',
+          title: isTa ? 'குழந்தையின் TutO பாடங்கள்' : 'TutO Daily Study',
+          desc: isTa ? 'தினசரி படிப்பு & வீடியோ பாடங்கள்' : 'Monitor Child Daily 8-Hour Lessons',
+        },
+        {
+          href: '/testo',
+          icon: Award,
+          color: 'sky',
+          title: isTa ? 'தேர்வு மதிப்பெண் & அறிக்கை' : 'Family Progress Report',
+          desc: isTa ? 'மதிப்பெண், தவறுகள் & வாராந்திர அறிக்கை' : 'Check Marks, Mistakes & Progress',
+        },
+        {
+          href: '/admissions',
+          icon: Compass,
+          color: 'amber',
+          title: isTa ? 'AdmitO சேர்க்கை வழிகாட்டி' : 'AdmitO Admission Guide',
+          desc: isTa ? 'பள்ளி (CBSE/IB), கல்லூரி, SWOT & வெளிநாடு' : 'Schools (CBSE/IB), Colleges, SWOT & Abroad',
+        },
+        {
+          href: '/sia',
+          icon: Bot,
+          color: 'purple',
+          title: isTa ? 'SIA AI உதவி' : 'SIA AI Helper',
+          desc: isTa ? 'கடிதங்கள், செய்திகள் & தினசரி உதவி' : 'Letters, News & Daily Help Tools',
+        },
+      ];
+    }
+    if (activeRoleKey.includes('educator') || activeRoleKey.includes('teacher')) {
+      return [
+        {
+          href: '/tuto',
+          icon: BookOpen,
+          color: 'emerald',
+          title: isTa ? 'ஆசிரியர் பாடத் தொகுப்பு' : 'TutO Daily Study',
+          desc: isTa ? 'LKG–25 பாடங்கள் & பயிற்சி' : 'Course-Wise Lessons & Teaching Plans',
+        },
+        {
+          href: '/testo',
+          icon: Award,
+          color: 'sky',
+          title: isTa ? 'TestO தேர்வு & விடைத்தாள்' : 'TestO Mock Tests',
+          desc: isTa ? 'பயிற்சித் தேர்வுகள் & OMR மதிப்பீடு' : 'Online Tests & OMR Evaluation',
+        },
+        {
+          href: '/admissions',
+          icon: Compass,
+          color: 'amber',
+          title: isTa ? 'AdmitO சேர்க்கை வழிகாட்டி' : 'AdmitO Admission Guide',
+          desc: isTa ? 'மாணவர் SWOT, கல்லூரிகள் & வீடியோ' : 'Student SWOT, Colleges & Video Guide',
+        },
+        {
+          href: '/sia',
+          icon: Bot,
+          color: 'purple',
+          title: isTa ? 'SIA AI உதவி' : 'SIA AI Helper',
+          desc: isTa ? 'வினாத்தாள் தயாரிப்பு & PDF சுருக்கம்' : 'Notes, Question Prep & Utility Tools',
+        },
+      ];
+    }
+    if (activeRoleKey.includes('counselor')) {
+      return [
+        {
+          href: '/admissions',
+          icon: Compass,
+          color: 'amber',
+          title: isTa ? 'AdmitO சேர்க்கை வழிகாட்டி' : 'AdmitO Admission Guide',
+          desc: isTa ? 'பள்ளி, கல்லூரி (UG/PG) SWOT & வீடியோ' : 'School (CBSE/IB), UG/PG SWOT & Videos',
+        },
+        {
+          href: '/tuto',
+          icon: Layers,
+          color: 'emerald',
+          title: isTa ? 'பாடப்பிரிவு வழிகாட்டி' : 'TutO Daily Study',
+          desc: isTa ? 'LKG முதல் கல்லூரி & போட்டித் தேர்வுகள்' : 'School, College & Entrance Pathways',
+        },
+        {
+          href: '/testo',
+          icon: Award,
+          color: 'sky',
+          title: isTa ? 'TestO தேர்வு & கட்-ஆஃப்' : 'TestO Mock Tests',
+          desc: isTa ? 'NEET, JEE, TNPSC மதிப்பெண் கணிப்பு' : 'Rank & Score Checks',
+        },
+        {
+          href: '/sia',
+          icon: Bot,
+          color: 'purple',
+          title: isTa ? 'SIA AI உதவி' : 'SIA AI Helper',
+          desc: isTa ? 'சேர்க்கை ஆலோசனை & அதிகாரப்பூர்வ கடிதம்' : 'Counseling AI, Letters & PDF Briefs',
+        },
+      ];
+    }
+    return [
+      {
+        href: '/tuto',
+        icon: GraduationCap,
+        color: 'emerald',
+        title: isTa ? 'TutO தினசரி பாடம்' : 'TutO Daily Study',
+        desc: isTa ? 'பள்ளி, கல்லூரி & தேர்வுப் பாடங்கள்' : 'LKG–12, College & Exam Videos',
+      },
+      {
+        href: '/testo',
+        icon: Award,
+        color: 'sky',
+        title: isTa ? 'TestO தேர்வு பயிற்சி' : 'TestO Mock Tests',
+        desc: isTa ? 'பள்ளி, NEET, JEE & TNPSC மாதிரித் தேர்வு' : 'Daily Tests: School, NEET, JEE & TNPSC',
+      },
+      {
+        href: '/sia',
+        icon: Bot,
+        color: 'purple',
+        title: isTa ? 'SIA AI உதவி' : 'SIA AI Helper',
+        desc: isTa ? 'சந்தேகம், செய்தி, கடிதம் & பால்/பூ கணக்கு' : 'Doubts, News, Letters & Milk/Flower',
+      },
+      {
+        href: '/admissions',
+        icon: Compass,
+        color: 'amber',
+        title: isTa ? 'AdmitO சேர்க்கை வழிகாட்டி' : 'AdmitO Admission Guide',
+        desc: isTa ? 'பள்ளி (CBSE/IB), கல்லூரி, SWOT & வெளிநாடு' : 'School (CBSE/IB), College UG/PG, SWOT & Abroad',
+      },
+    ];
+  })();
 
   return (
     <div className="max-w-4xl mx-auto min-h-[calc(100vh-14rem)] flex flex-col justify-between gap-8 py-4">
@@ -146,13 +286,22 @@ export default function EducationDashboardPage() {
             <span>{isTa ? 'நிலை மாற்று' : 'Switch Mode'}</span>
           </Link>
           {isAdmin ? (
-            <Link
-              href="/admin/tuto"
-              className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center gap-1.5 transition"
+            <button
+              type="button"
+              onClick={() => setPreviewStudent((v) => !v)}
+              className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-xs flex items-center gap-1.5 transition"
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{isTa ? 'நிர்வாகம்' : 'Admin'}</span>
-            </Link>
+              <Eye className="w-3.5 h-3.5" />
+              <span>
+                {previewStudent
+                  ? isTa
+                    ? 'நிர்வாக CRM-க்கு திரும்பு'
+                    : 'Back to Admin CRM'
+                  : isTa
+                    ? 'மாணவர் பார்வை'
+                    : 'Preview Student View'}
+              </span>
+            </button>
           ) : null}
         </div>
 
@@ -183,58 +332,125 @@ export default function EducationDashboardPage() {
         </div>
       </div>
 
-      {/* 3. Bottom Branding App Sections */}
-      <div className="space-y-3 pt-2">
-        <p className="text-[11px] font-black uppercase tracking-widest text-center bg-gradient-to-r from-emerald-400 via-sky-400 to-purple-400 bg-clip-text text-transparent">
-          {isTa
-            ? 'AISOLOGY — கற்று, பயிற்சி செய்து உயர்ந்திட'
-            : 'Explore AISOLOGY · Study, Practice & Grow'}
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Link
-            href="/tuto"
-            className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-emerald-500/5 to-card border border-emerald-500/45 hover:border-emerald-400 transition flex items-center gap-3.5 shadow-sm"
-          >
-            <GraduationCap className="w-6 h-6 text-emerald-400 shrink-0" />
-            <div className="min-w-0">
-              <p className="font-bold text-sm text-emerald-300 truncate">
-                {isTa ? 'TutO ஸ்மார்ட் பாடங்கள்' : 'TutO Smart Courses'}
-              </p>
-              <p className="text-xs text-slate-300 truncate">
-                {isTa ? 'பள்ளி, கல்லூரி & நுழைவுத் தேர்வுப் பயிற்சி' : 'LKG–12, College & Entrance Prep'}
-              </p>
-            </div>
-          </Link>
-          <Link
-            href="/testo"
-            className="p-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-sky-500/5 to-card border border-sky-500/45 hover:border-sky-400 transition flex items-center gap-3.5 shadow-sm"
-          >
-            <Award className="w-6 h-6 text-sky-400 shrink-0" />
-            <div className="min-w-0">
-              <p className="font-bold text-sm text-sky-300 truncate">
-                {isTa ? 'TestO தேர்வு ஆய்வகம்' : 'TestO Exam Lab'}
-              </p>
-              <p className="text-xs text-slate-300 truncate">
-                {isTa ? 'NEET, JEE, TNPSC & பொதுத் தேர்வு' : 'Mock Tests: NEET, JEE, TNPSC & Boards'}
-              </p>
-            </div>
-          </Link>
-          <Link
-            href="/sia"
-            className="p-4 rounded-2xl bg-gradient-to-br from-purple-500/20 via-purple-500/5 to-card border border-purple-500/45 hover:border-purple-400 transition flex items-center gap-3.5 shadow-sm"
-          >
-            <Bot className="w-6 h-6 text-purple-400 shrink-0" />
-            <div className="min-w-0">
-              <p className="font-bold text-sm text-purple-300 truncate">
-                {isTa ? 'SIA AI ஆசிரியர்' : 'SIA AI Tutor'}
-              </p>
-              <p className="text-xs text-slate-300 truncate">
-                {isTa ? 'உடனடி சந்தேகங்கள் & புகைப்படத் தீர்வு' : 'Instant Doubts & Snap-to-Solve'}
-              </p>
-            </div>
-          </Link>
+      {/* 3. Role-Based Sections (Admin CRM Command Center OR Student/Parent/Educator/Counselor Modules) */}
+      {isAdmin && !previewStudent ? (
+        <div className="space-y-3 pt-2">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <p className="text-[11px] font-black uppercase tracking-widest bg-gradient-to-r from-amber-300 via-emerald-400 to-sky-400 bg-clip-text text-transparent">
+              {isTa
+                ? 'AISOLOGY நிர்வாக CRM · பாடத்திட்டம், தேர்வு & பயனர் மேலாண்மை'
+                : 'AISOLOGY ADMIN CRM · COURSE BUILDER, TEST BUILDER & USER ROLES'}
+            </p>
+            <Link
+              href="/admin"
+              className="text-xs font-bold text-amber-300 hover:underline flex items-center gap-1"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{isTa ? 'முழு CRM திறக்க →' : 'Open Full CRM →'}</span>
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Link
+              href="/admin/tuto"
+              className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-emerald-500/5 to-card border border-emerald-500/45 hover:border-emerald-400 transition flex items-center gap-3.5 shadow-sm"
+            >
+              <BookOpen className="w-6 h-6 text-emerald-400 shrink-0" />
+              <div className="min-w-0">
+                <p className="font-bold text-sm text-emerald-300 truncate">
+                  {isTa ? 'TutO பாட உருவாக்கி (Course Builder)' : 'Course Builder (TutO 365×8)'}
+                </p>
+                <p className="text-xs text-slate-300 truncate">
+                  {isTa ? 'LKG–25 பாடங்கள், YouTube & AI உள்ளடக்கம்' : 'Edit daily hourly plans, YouTube & AI notes'}
+                </p>
+              </div>
+            </Link>
+            <Link
+              href="/admin/tuto"
+              className="p-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-sky-500/5 to-card border border-sky-500/45 hover:border-sky-400 transition flex items-center gap-3.5 shadow-sm"
+            >
+              <Award className="w-6 h-6 text-sky-400 shrink-0" />
+              <div className="min-w-0">
+                <p className="font-bold text-sm text-sky-300 truncate">
+                  {isTa ? 'TestO தேர்வு உருவாக்கி (Test Builder)' : 'Test Builder (TestO Secure CBT)'}
+                </p>
+                <p className="text-xs text-slate-300 truncate">
+                  {isTa ? 'AI வினாக்கள், தேர்வுத் தொடர் & பாதுகாப்பு' : 'AI CBT exams, test series & proctoring toggles'}
+                </p>
+              </div>
+            </Link>
+            <Link
+              href="/admin"
+              className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/20 via-amber-500/5 to-card border border-amber-500/45 hover:border-amber-400 transition flex items-center gap-3.5 shadow-sm"
+            >
+              <Users className="w-6 h-6 text-amber-300 shrink-0" />
+              <div className="min-w-0">
+                <p className="font-bold text-sm text-amber-300 truncate">
+                  {isTa ? 'பயனர் & பங்கு மேலாண்மை CRM' : 'User & Role Management CRM'}
+                </p>
+                <p className="text-xs text-slate-300 truncate">
+                  {isTa ? 'மாணவர், பெற்றோர், ஆசிரியர், நிர்வாகி பங்குகள்' : 'Assign Student, Parent, Educator & Staff roles'}
+                </p>
+              </div>
+            </Link>
+            <Link
+              href="/admin/curriculum"
+              className="p-4 rounded-2xl bg-gradient-to-br from-purple-500/20 via-purple-500/5 to-card border border-purple-500/45 hover:border-purple-400 transition flex items-center gap-3.5 shadow-sm"
+            >
+              <Layers className="w-6 h-6 text-purple-400 shrink-0" />
+              <div className="min-w-0">
+                <p className="font-bold text-sm text-purple-300 truncate">
+                  {isTa ? 'பாடத்திட்டப் பதிவேடு & AI' : 'Curriculum Registry & AI Desk'}
+                </p>
+                <p className="text-xs text-slate-300 truncate">
+                  {isTa ? 'Samacheer, CBSE, NEET & TNPSC விவரங்கள்' : 'Official Samacheer, CBSE & Entrance registry'}
+                </p>
+              </div>
+            </Link>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="space-y-3 pt-2">
+          <p className="text-[11px] font-black uppercase tracking-widest text-center bg-gradient-to-r from-emerald-400 via-sky-400 to-purple-400 bg-clip-text text-transparent">
+            {isTa
+              ? `AISOLOGY · ${roleLabel} டாஷ்போர்டு`
+              : `Explore AISOLOGY · ${roleLabel} Dashboard`}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {roleCards.map((card) => {
+              const Icon = card.icon;
+              const palette =
+                card.color === 'emerald'
+                  ? 'from-emerald-500/20 via-emerald-500/5 border-emerald-500/45 hover:border-emerald-400 text-emerald-300'
+                  : card.color === 'sky'
+                    ? 'from-sky-500/20 via-sky-500/5 border-sky-500/45 hover:border-sky-400 text-sky-300'
+                    : card.color === 'amber'
+                      ? 'from-amber-500/20 via-amber-500/5 border-amber-500/45 hover:border-amber-400 text-amber-300'
+                      : 'from-purple-500/20 via-purple-500/5 border-purple-500/45 hover:border-purple-400 text-purple-300';
+              const iconColor =
+                card.color === 'emerald'
+                  ? 'text-emerald-400'
+                  : card.color === 'sky'
+                    ? 'text-sky-400'
+                    : card.color === 'amber'
+                      ? 'text-amber-400'
+                      : 'text-purple-400';
+              return (
+                <Link
+                  key={card.title}
+                  href={card.href}
+                  className={`p-4 rounded-2xl bg-gradient-to-br ${palette} to-card border transition flex items-center gap-3.5 shadow-sm`}
+                >
+                  <Icon className={`w-6 h-6 ${iconColor} shrink-0`} />
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm truncate">{card.title}</p>
+                    <p className="text-xs text-slate-300 truncate">{card.desc}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

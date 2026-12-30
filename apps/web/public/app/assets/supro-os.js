@@ -306,11 +306,30 @@ async function logoutSession() {
   document.getElementById('globalAdminAlertBar')?.classList.add('hidden');
   if (_adminAlertPollTimer) { clearInterval(_adminAlertPollTimer); _adminAlertPollTimer = null; }
   document.getElementById('btnLogout')?.classList.add('hidden');
-  document.getElementById('btnPushNotify')?.classList.add('hidden');
+  document.getElementById('btnPushNotifyModal')?.classList.add('hidden');
+}
+
+function isCurrentUserAdmin(h, activePhone) {
+  const clean10 = String(activePhone || STATE.phone || '').replace(/\D/g, '').slice(-10);
+  const p = h?.profile || STATE.sessionProfile || {};
+  return Boolean(
+    h?.is_admin ||
+    h?.staff_authority?.is_app_admin ||
+    h?.staff_authority?.is_pincode_admin ||
+    String(p.role || '').toLowerCase() === 'admin' ||
+    String(p.active_hub || '').toLowerCase() === 'admin' ||
+    String(h?.active_hub || '').toLowerCase() === 'admin' ||
+    ['6381029380', '9486335870'].includes(clean10)
+  );
 }
 
 async function loadAllData() {
-  switchWorkspaceTileView('edu_home');
+  const cachedIsAdmin = isCurrentUserAdmin(STATE.data || window._pendingAuthPayload, STATE.phone);
+  if (cachedIsAdmin && !window._adminPreviewStudentMode) {
+    switchWorkspaceTileView('role_admin');
+  } else {
+    switchWorkspaceTileView('edu_home');
+  }
 
   if (!STATE.phone) {
     renderProfileState({ phone: '', profile: STATE.sessionProfile || { full_name: 'Learner' } });
@@ -318,13 +337,25 @@ async function loadAllData() {
     return;
   }
 
+  try {
+    const hubData = await api(`/api/family/hub?phone=${encodeURIComponent(STATE.phone)}`, { cacheTtlMs: 30000 }).catch(() => null);
+    if (hubData) {
+      STATE.data = hubData;
+      renderProfileState(hubData);
+    }
+    const adminActive = isCurrentUserAdmin(hubData || STATE.data, STATE.phone);
+    if (adminActive && !window._adminPreviewStudentMode) {
+      if (window._activeTileView !== 'role_admin') switchWorkspaceTileView('role_admin');
+      await Promise.allSettled([
+        loadAdminUsersCrm(),
+        loadAdminHourlyStudio(),
+        loadAdminBroadcastAlertsUi(true),
+      ]);
+      return;
+    }
+  } catch {}
+
   await Promise.allSettled([
-    api(`/api/family/hub?phone=${encodeURIComponent(STATE.phone)}`, { cacheTtlMs: 30000 })
-      .then((hubData) => {
-        STATE.data = hubData;
-        renderProfileState(hubData);
-      })
-      .catch(() => {}),
     loadEduDashboard(),
     loadScholarshipsCatalog(),
     loadExamHubSummary(),
@@ -409,19 +440,129 @@ function renderProfileState(h) {
   }
   if (h.registered || h.onboarding_completed) window._suproRegistered = true;
 
-  const isAdmin = Boolean(
-    profile.role === 'admin' ||
-    profile.active_hub === 'admin' ||
-    h.active_hub === 'admin' ||
-    ['6381029380', '916381029380'].some((p) => String(activePhone).endsWith(p.replace(/^91/, '')))
-  );
+  const isAdmin = isCurrentUserAdmin(h, activePhone);
   document.getElementById('tab-admin')?.classList.toggle('hidden', !isAdmin);
   document.getElementById('dashAdminBtn')?.classList.toggle('hidden', !isAdmin);
 
-  const curMode = String(h.effective_role_id || h.active_hub || STATE.hub || 'student').toLowerCase();
+  const curMode = isAdmin ? 'admin' : String(h.effective_role_id || h.active_hub || STATE.hub || 'student').toLowerCase();
   window._activeModeId = curMode;
+  renderRoleBasedHomeLayout(curMode, isAdmin);
   refreshDashboardLanguageLabels();
   if (typeof window.applyPortalLanguageCopy === 'function') window.applyPortalLanguageCopy();
+}
+
+function renderRoleBasedHomeLayout(curMode, isAdmin = false) {
+  const mode = String(curMode || 'student').toLowerCase();
+  const isStudent = mode === 'student';
+  const journeyStrip = document.getElementById('dashActiveJourneyStrip');
+  const pulseStrip = document.getElementById('dashPulseStrip');
+  const focusCard = document.getElementById('dashRoleFocusCard');
+  const focusTitle = document.getElementById('dashRoleFocusTitle');
+  const focusSub = document.getElementById('dashRoleFocusSub');
+  const focusActions = document.getElementById('dashRoleFocusActions');
+  const modePill = document.getElementById('dashProfileMode');
+  const secHead = document.getElementById('dashRoleSectionHeading');
+
+  const roleLabels = {
+    admin: '🛡️ Super Admin CRM · The Study of Super-Intelligence',
+    parent: '👪 Parent & Guardian Tracker · The Study of Super-Intelligence',
+    educator: '📘 Teacher / Coach Studio · The Study of Super-Intelligence',
+    counselor: '🧭 Admissions Counselor Desk · The Study of Super-Intelligence',
+    student: '🎓 Learner · The Study of Super-Intelligence',
+  };
+  if (modePill) modePill.textContent = roleLabels[mode] || roleLabels.student;
+
+  if (journeyStrip) journeyStrip.classList.toggle('hidden', !isStudent);
+  if (pulseStrip) pulseStrip.classList.toggle('hidden', !isStudent);
+
+  if (focusCard) {
+    if (isStudent && !isAdmin) {
+      focusCard.classList.add('hidden');
+    } else {
+      focusCard.classList.remove('hidden');
+      if (isAdmin) {
+        if (focusTitle) focusTitle.textContent = '🛡️ Admin CRM Mode Active (Previewing User View)';
+        if (focusSub) focusSub.textContent = 'Return anytime to your full Course Builder, Test Builder & Users/Roles CRM.';
+        if (focusActions) {
+          focusActions.innerHTML = `<button type="button" class="btn btn-wa" style="padding:6px 12px;font-size:11.5px;" onclick="window._adminPreviewStudentMode=false;switchWorkspaceTileView('role_admin')">🏢 Back to Admin CRM →</button>`;
+        }
+      } else if (mode === 'parent') {
+        if (focusTitle) focusTitle.textContent = '👪 Parent Tracker & Weekly Progress Report';
+        if (focusSub) focusSub.textContent = 'Monitor child daily study hours, test accuracy & share Sunday reports via ₹0 Telegram or WhatsApp.';
+        if (focusActions) {
+          focusActions.innerHTML = `
+            <button type="button" class="btn btn-wa" style="padding:6px 11px;font-size:11.5px;" onclick="switchWorkspaceTileView('edu_analytics');loadParentWeeklyReportUi()">📊 Weekly Child Report</button>
+            <button type="button" class="btn btn-blue" style="padding:6px 11px;font-size:11.5px;" onclick="switchWorkspaceTileView('edu_analytics');sendParentWeeklyTelegramUi()">✈️ Send Telegram</button>
+            <button type="button" class="btn btn-soft" style="padding:6px 11px;font-size:11.5px;" onclick="switchWorkspaceTileView('edu_scholarships')">🏅 Scholarships</button>`;
+        }
+      } else if (mode === 'educator') {
+        if (focusTitle) focusTitle.textContent = '📘 Educator & Coach Studio';
+        if (focusSub) focusSub.textContent = 'Evaluate handwritten/OMR sheets with AI rubric, review 365×8 lessons & test students.';
+        if (focusActions) {
+          focusActions.innerHTML = `
+            <button type="button" class="btn btn-wa" style="padding:6px 11px;font-size:11.5px;" onclick="switchWorkspaceTileView('edu_mains')">✍️ Mains &amp; OMR Grader</button>
+            <button type="button" class="btn btn-blue" style="padding:6px 11px;font-size:11.5px;" onclick="switchWorkspaceTileView('edu_lessons');load300x8Schedule()">📚 365×8 Lessons</button>
+            <button type="button" class="btn btn-soft" style="padding:6px 11px;font-size:11.5px;" onclick="switchWorkspaceTileView('edu_mock')">📝 TestO CBT</button>`;
+        }
+      } else if (mode === 'counselor') {
+        if (focusTitle) focusTitle.textContent = '🧭 Admissions & Career Consultancy Desk';
+        if (focusSub) focusSub.textContent = 'Predict TNEA, NEET & TNPSC cutoffs, scholarship waivers & guide college admissions.';
+        if (focusActions) {
+          focusActions.innerHTML = `
+            <button type="button" class="btn btn-wa" style="padding:6px 11px;font-size:11.5px;" onclick="switchWorkspaceTileView('edu_analytics')">🎓 Cutoff Calculator</button>
+            <button type="button" class="btn btn-blue" style="padding:6px 11px;font-size:11.5px;" onclick="switchWorkspaceTileView('edu_scholarships')">🏅 Scholarships Desk</button>
+            <button type="button" class="btn btn-soft" style="padding:6px 11px;font-size:11.5px;" onclick="switchWorkspaceTileView('edu_doubts')">🧰 SIA Advisor</button>`;
+        }
+      }
+    }
+  }
+
+  const cardSpecsByRole = {
+    parent: [
+      { ico: '📊', title: 'Child Progress & Reports', sub: 'Weekly Report, Daily Study & Marks', fn: () => { switchWorkspaceTileView('edu_analytics'); loadParentWeeklyReportUi?.(); } },
+      { ico: '📚', title: 'TutO Daily Study', sub: 'See Your Child Daily 8-Hour Lessons', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
+      { ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Best Schools (CBSE/IB), Colleges, SWOT & Abroad', fn: () => switchWorkspaceTileView('edu_admito') },
+      { ico: '🤖', title: 'SIA AI Helper', sub: 'Ask Doubts, News, Letters & Milk/Flower', fn: () => switchWorkspaceTileView('edu_doubts') },
+    ],
+    educator: [
+      { ico: '✍️', title: 'Check Answer Sheets & OMR', sub: 'Grade Written Sheets & Bubble OMR Fast', fn: () => switchWorkspaceTileView('edu_mains') },
+      { ico: '📚', title: 'TutO Daily Study', sub: 'Course-Wise Teaching Plans & Videos', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
+      { ico: '📝', title: 'TestO Mock Tests', sub: 'Online Tests, Series & Student Ranks', fn: () => switchWorkspaceTileView('edu_mock') },
+      { ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Student SWOT, Colleges & Video Guidance', fn: () => switchWorkspaceTileView('edu_admito') },
+    ],
+    counselor: [
+      { ico: '🎓', title: 'AdmitO Admission Guide', sub: 'School, UG/PG, SWOT & Recorded Videos', fn: () => switchWorkspaceTileView('edu_admito') },
+      { ico: '🏅', title: 'Free Govt Scholarships', sub: 'Tamil Pudhalvan, Pudhumai Penn & Fee Aid', fn: () => switchWorkspaceTileView('edu_scholarships') },
+      { ico: '📊', title: 'Marks & College Cutoffs', sub: 'TNEA, NEET & Exam Rank Checker', fn: () => switchWorkspaceTileView('edu_analytics') },
+      { ico: '🤖', title: 'SIA AI Helper', sub: 'Tamil/English Letters, PDF & Counseling', fn: () => switchWorkspaceTileView('edu_doubts') },
+    ],
+    student: [
+      { ico: '📚', title: 'TutO Daily Study', sub: 'LKG–12, College & Exam Videos', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
+      { ico: '📝', title: 'TestO Mock Tests', sub: 'Daily Tests: School, NEET, JEE & TNPSC', fn: () => switchWorkspaceTileView('edu_mock') },
+      { ico: '🤖', title: 'SIA AI Helper', sub: 'Ask Doubts, News, Letters & Milk/Flower', fn: () => switchWorkspaceTileView('edu_doubts') },
+      { ico: '🎓', title: 'AdmitO Admission Guide', sub: 'School (CBSE/IB), College UG/PG, SWOT & Abroad', fn: () => switchWorkspaceTileView('edu_admito') },
+    ],
+  };
+  const specs = cardSpecsByRole[mode] || cardSpecsByRole.student;
+  if (secHead) {
+    secHead.textContent = mode === 'parent'
+      ? 'Parent Home · Check Child Study & School/College Guide'
+      : mode === 'educator'
+        ? 'Teacher Desk · Teach, Check Sheets & Guide Students'
+        : mode === 'counselor'
+          ? 'Guidance Desk · Admissions, SWOT & Scholarships'
+          : 'Study, Mock Tests, AI Help & Admission Guide';
+  }
+  specs.forEach((sp, idx) => {
+    const card = document.getElementById(`dashSectionCard${idx}`);
+    const icoEl = document.getElementById(`dashSectionIcon${idx}`);
+    const tEl = document.getElementById(`dashSectionTitle${idx}`);
+    const sEl = document.getElementById(`dashSectionSub${idx}`);
+    if (icoEl) icoEl.textContent = sp.ico;
+    if (tEl) tEl.textContent = sp.title;
+    if (sEl) sEl.textContent = sp.sub;
+    if (card) card.onclick = sp.fn;
+  });
 }
 
 window.applyModeSwitchResult = function (res) {
@@ -430,7 +571,7 @@ window.applyModeSwitchResult = function (res) {
   localStorage.setItem('supro_role_hub', nextRole);
   invalidateCache();
   if (STATE.phone) loadAllData();
-  window.suproToast?.(`Updated learning track (${nextRole}) using your saved profile!`);
+  window.suproToast?.(`Switched to ${nextRole.toUpperCase()} Dashboard!`);
 };
 
 window.setWorkspaceRoleMode = async function (hubId) {
@@ -450,6 +591,7 @@ const EDU_VIEW_DOM = {
   edu_mock: 'viewEduMock',
   edu_mains: 'viewEduMains',
   edu_doubts: 'viewEduDoubts',
+  edu_admito: 'viewEduAdmito',
   edu_analytics: 'viewEduAnalytics',
   edu_vault: 'viewEduVault',
   edu_scholarships: 'viewEduScholarships',
@@ -478,8 +620,13 @@ function switchWorkspaceTileView(viewKey) {
 
   if (target === 'edu_lessons') load300x8Schedule();
   if (target === 'role_admin') {
+    window._adminPreviewStudentMode = false;
+    loadAdminUsersCrm();
     if (_admSubTab === 'testo') loadAdminTestoStudio();
-    else loadAdminHourlyStudio();
+    else if (_admSubTab === 'series') loadAdminSeriesManager();
+    else if (_admSubTab === 'media') loadAdminMediaResourcesList();
+    else if (_admSubTab === 'alerts') loadAdminBroadcastAlertsUi(true);
+    else if (_admSubTab === 'tuto') loadAdminHourlyStudio();
   }
   if (target === 'edu_settings' && STATE.phone) loadTelegramAlertSettingsUi();
   if (target === 'edu_feed') loadCurrentAffairsFeed();
@@ -494,6 +641,7 @@ function switchWorkspaceTileView(viewKey) {
     loadEduDashboard();
   }
   if (target === 'edu_doubts') window.initSiaToolboxUi?.();
+  if (target === 'edu_admito') window.initAdmitoCenterUi?.();
 }
 window.switchWorkspaceTileView = switchWorkspaceTileView;
 
@@ -1264,13 +1412,16 @@ async function speakBotReply(idx) {
 function startVoiceInput() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return (window.suproToast || window.alert)('Voice recognition is supported in Chrome / Edge.');
+  const activeLang = localStorage.getItem('supro_lang') === 'ta' ? 'ta' : 'en';
   const rec = new SR();
-  rec.lang = STATE.lang === 'ta' ? 'ta-IN' : 'en-IN';
+  rec.lang = activeLang === 'ta' ? 'ta-IN' : 'en-IN';
   rec.onresult = (e) => {
     const txt = e.results?.[0]?.[0]?.transcript || '';
     if (txt) {
-      document.getElementById('chatInput').value = txt;
-      sendChat(txt);
+      const inp = document.getElementById('chatInput');
+      if (inp) inp.value = txt;
+      if (typeof window.askSiaToolboxUi === 'function') window.askSiaToolboxUi('doubt');
+      else sendChat(txt);
     }
   };
   rec.start();
@@ -1337,14 +1488,14 @@ function urlBase64ToUint8Array(base64String) {
 
 async function subscribeWebPush(requestPermissionIfNeeded) {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
-  const btn = document.getElementById('btnPushNotify');
+  const btn = document.getElementById('btnPushNotifyModal');
   try {
     const st = await api(`/api/auth/push/status?phone=${encodeURIComponent(STATE.phone || '')}`);
     if (!st?.enabled || !st?.vapid_public_key) return;
-    if (Notification.permission === 'denied') { btn?.classList.add('hidden'); return; }
-    if (btn) {
+    if (Notification.permission === 'denied' || Notification.permission === 'granted') { btn?.classList.add('hidden'); if (Notification.permission === 'denied') return; }
+    if (btn && Notification.permission !== 'granted') {
       btn.classList.remove('hidden');
-      btn.textContent = Notification.permission === 'granted' ? '🔔 Alerts Active ✓' : '🔔 Free Alerts';
+      btn.textContent = '📲 Enable Phone Alerts';
     }
     if (Notification.permission !== 'granted') {
       if (!requestPermissionIfNeeded) return;
@@ -1361,7 +1512,7 @@ async function subscribeWebPush(requestPermissionIfNeeded) {
         method: 'POST',
         body: JSON.stringify({ phone: STATE.phone || '', subscription: sub.toJSON ? sub.toJSON() : sub }),
       });
-      if (btn) btn.textContent = '🔔 Alerts Active ✓';
+      if (btn) btn.textContent = '📲 Phone Alerts On ✓';
     }
   } catch {}
 }
@@ -1446,12 +1597,12 @@ function renderEduDashboard(d) {
   const xpChipEl = document.getElementById('dashXpChip');
   const dueChipEl = document.getElementById('dashDueReplayChip');
   const weakChipEl = document.getElementById('dashWeakChip');
-  if (streakChipEl) streakChipEl.textContent = `🔥 ${Number(p.current_streak || 0)}d Streak`;
-  if (xpChipEl) xpChipEl.textContent = `⚡ ${Number(p.total_xp || 100)} XP`;
+  if (streakChipEl) streakChipEl.textContent = `🔥 ${Number(p.current_streak || 0)} Days Active`;
+  if (xpChipEl) xpChipEl.textContent = `⭐ ${Number(p.total_xp || 100)} Points`;
   const dueCount = Number(d.due_revision_count ?? p.due_revision_count ?? 0);
-  if (dueChipEl) dueChipEl.textContent = dueCount > 0 ? `🔁 Replay (${dueCount} Due)` : '🔁 SM-2 Replay';
+  if (dueChipEl) dueChipEl.textContent = dueCount > 0 ? `🔁 Revise (${dueCount} Wrong)` : '🔁 Revise Mistakes';
   if (weakChipEl && d.weakest_subject?.subject_name) {
-    weakChipEl.textContent = `🎯 Boost ${d.weakest_subject.subject_name}`;
+    weakChipEl.textContent = `🎯 Practice ${d.weakest_subject.subject_name}`;
   }
   const famSwitchRow = document.getElementById('dashLearnerSwitcherRow');
   const learnersList = Array.isArray(d.family_learners) ? d.family_learners : [];
@@ -1893,6 +2044,8 @@ async function submitMainsForEvaluation() {
   const question_text = document.getElementById('mainsQuestionInp')?.value?.trim() || '';
   const max_marks = Number(document.getElementById('mainsMarksSel')?.value || 15);
   const answer_text = document.getElementById('mainsAnswerText')?.value?.trim() || '';
+  const evaluation_mode = document.getElementById('mainsModeSel')?.value || 'descriptive';
+  const answer_key = document.getElementById('mainsAnswerKeyInp')?.value?.trim() || '';
   const outBox = document.getElementById('mainsEvalOut');
   if (!answer_text && !_mainsImageB64) return (window.suproToast || window.alert)('Enter answer or attach photo', true);
   if (outBox) { outBox.classList.remove('hidden'); outBox.innerHTML = '<p class="sub">Evaluating...</p>'; }
@@ -1902,17 +2055,59 @@ async function submitMainsForEvaluation() {
       body: JSON.stringify({
         phone: STATE.phone, track: _eduDashCache?.student?.exam_goal || 'class_10',
         question_text, max_marks, answer_text, image_base64: _mainsImageB64, image_mime_type: _mainsImageMime,
+        evaluation_mode, answer_key,
       }),
     });
     const sub = res.submission || {};
     _mainsImageB64 = '';
     if (document.getElementById('mainsPhotoName')) document.getElementById('mainsPhotoName').textContent = 'No photo attached';
-    if (outBox) outBox.innerHTML = `<h4>✅ ${esc(sub.score_awarded)} / ${esc(sub.max_marks)} Marks</h4><pre style="white-space:pre-wrap;font-family:inherit;font-size:12.5px;margin:6px 0;">${esc(sub.ai_feedback)}</pre>`;
+    if (outBox) {
+      outBox.innerHTML = `<h4>✅ ${esc(sub.score_awarded)} / ${esc(sub.max_marks)} Marks</h4><pre style="white-space:pre-wrap;font-family:inherit;font-size:12.5px;margin:6px 0;">${esc(sub.ai_feedback)}</pre>`;
+      window.renderEduMathIn?.(outBox);
+    }
     loadMainsHistory();
     loadSpoonfeedMission();
   } catch (e) { if (outBox) outBox.innerHTML = `<p class="sub">${esc(e.message)}</p>`; }
 }
 window.submitMainsForEvaluation = submitMainsForEvaluation;
+
+async function loadParentWeeklyReportUi() {
+  const box = document.getElementById('parentWeeklyReportBox');
+  if (!box || !STATE.phone) return;
+  box.classList.remove('hidden');
+  box.innerHTML = '<p class="sub">Compiling 7-day Parent Report...</p>';
+  try {
+    const res = await api(`/api/edu/parent-report?phone=${encodeURIComponent(STATE.phone)}`);
+    const rep = res.report || {};
+    window._lastParentRepText = rep.whatsapp_share_text || rep.report_en || '';
+    box.innerHTML = `<pre style="white-space:pre-wrap;font-family:inherit;font-size:12.5px;margin:0;">${esc(rep.report_en || '')}\n\n${esc(rep.report_ta || '')}</pre>`;
+  } catch (e) {
+    box.innerHTML = `<p class="sub">${esc(e.message)}</p>`;
+  }
+}
+window.loadParentWeeklyReportUi = loadParentWeeklyReportUi;
+
+async function sendParentWeeklyTelegramUi() {
+  if (!STATE.phone) return;
+  try {
+    const res = await api('/api/edu/parent-report/send-telegram', {
+      method: 'POST',
+      body: JSON.stringify({ phone: STATE.phone, force: true }),
+    });
+    (window.suproToast || window.alert)(res.sent ? '✅ Weekly Parent Report sent free (₹0) via Telegram!' : (res.error || 'Telegram not linked yet'));
+    loadParentWeeklyReportUi();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+window.sendParentWeeklyTelegramUi = sendParentWeeklyTelegramUi;
+
+async function shareParentWeeklyWhatsAppUi() {
+  if (!window._lastParentRepText && STATE.phone) await loadParentWeeklyReportUi();
+  const txt = window._lastParentRepText || 'AISOLOGY Weekly Student Report';
+  window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
+}
+window.shareParentWeeklyWhatsAppUi = shareParentWeeklyWhatsAppUi;
 
 async function loadMainsHistory() {
   const box = document.getElementById('mainsHistoryList');
@@ -2338,12 +2533,31 @@ function openTutOHourViewer(sessionIdx, mode) {
   } else if (s.micro_note) {
     html += `<div class="list-row" style="cursor:default;"><p>${esc(s.micro_note)}</p></div>`;
   }
+  html += `<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(168,85,247,0.10);border:1px solid rgba(168,85,247,0.32);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span class="sub" style="font-size:11.5px;color:#e9d5ff;">💡 Highlight any line above or tap to get instant Tamil/English AI explanation:</span>
+    <button type="button" class="btn btn-blue" style="padding:6px 12px;font-size:11.5px;" onclick="window.explainHighlightedLessonText?.('${esc(`${s.subject || 'Topic'}: ${s.topic_title || ''}`)}')">🧰 Explain Selection with SIA →</button>
+  </div>`;
   body.innerHTML = html || '<p class="sub">No extra content attached for this hour yet.</p>';
   openModal('modalTutOHourViewer');
+  window.renderEduMathIn?.(body);
   if ((mode === 'youtube' || ytUrl) && vid) {
     mountCleanEduYoutubePlayer(vid, sessionIdx).catch(() => {});
   }
 }
+
+window.explainHighlightedLessonText = function (fallbackTopic) {
+  let selText = '';
+  try { selText = String(window.getSelection?.()?.toString() || '').trim(); } catch {}
+  const query = selText.length >= 4
+    ? `Explain this concept simply with examples:\n"${selText.slice(0, 600)}"`
+    : `Teach me step-by-step with key formulas and examples: ${fallbackTopic || 'Current Lesson'}`;
+  closeTutOHourModal();
+  switchWorkspaceTileView('edu_doubts');
+  window.switchSiaToolboxTab?.('ask');
+  const inp = document.getElementById('chatInput');
+  if (inp) inp.value = query;
+  window.askSiaToolboxUi?.('detailed');
+};
 
 const _admStudioState = {
   slots: [],
@@ -2626,31 +2840,171 @@ function syncDynamicCatalogSelectors(customItems = []) {
 }
 
 function switchAdminStudioSubTab(tab) {
-  const allowed = ['tuto', 'testo', 'series', 'media', 'alerts'];
-  _admSubTab = allowed.includes(tab) ? tab : 'tuto';
+  const allowed = ['users', 'tuto', 'testo', 'series', 'media', 'alerts', 'admito'];
+  _admSubTab = allowed.includes(tab) ? tab : 'users';
+  document.getElementById('admUsersPane')?.classList.toggle('hidden', _admSubTab !== 'users');
   document.getElementById('admTutOPane')?.classList.toggle('hidden', _admSubTab !== 'tuto');
   document.getElementById('admTestOPane')?.classList.toggle('hidden', _admSubTab !== 'testo');
   document.getElementById('admSeriesPane')?.classList.toggle('hidden', _admSubTab !== 'series');
   document.getElementById('admMediaPane')?.classList.toggle('hidden', _admSubTab !== 'media');
   document.getElementById('admAlertsPane')?.classList.toggle('hidden', _admSubTab !== 'alerts');
+  document.getElementById('admAdmitoPane')?.classList.toggle('hidden', _admSubTab !== 'admito');
 
   const btnMap = {
+    users: 'admSubTabUsers',
     tuto: 'admSubTabTutO',
     testo: 'admSubTabTestO',
     series: 'admSubTabSeries',
     media: 'admSubTabMedia',
     alerts: 'admSubTabAlerts',
+    admito: 'admSubTabAdmito',
   };
   Object.entries(btnMap).forEach(([k, id]) => {
     const b = document.getElementById(id);
     if (b) b.className = `btn ${_admSubTab === k ? 'btn-wa' : 'btn-soft'}`;
   });
-  if (_admSubTab === 'testo') loadAdminTestoStudio();
+  if (_admSubTab === 'users') loadAdminUsersCrm();
+  else if (_admSubTab === 'testo') loadAdminTestoStudio();
   else if (_admSubTab === 'series') loadAdminSeriesManager();
   else if (_admSubTab === 'media') loadAdminMediaResourcesList();
   else if (_admSubTab === 'alerts') loadAdminBroadcastAlertsUi(true);
+  else if (_admSubTab === 'admito') window.loadAdminAdmitoDossiers?.();
   else loadAdminHourlyStudio();
 }
+
+let _crmSearchTimer = null;
+function debounceLoadAdminUsersCrm() {
+  clearTimeout(_crmSearchTimer);
+  _crmSearchTimer = setTimeout(() => loadAdminUsersCrm(), 260);
+}
+window.debounceLoadAdminUsersCrm = debounceLoadAdminUsersCrm;
+
+async function loadAdminUsersCrm() {
+  const box = document.getElementById('admUsersListBox');
+  const q = document.getElementById('admCrmSearchInp')?.value?.trim() || '';
+  const roleF = document.getElementById('admCrmRoleFilter')?.value || 'all';
+  const adminPhone = String(STATE.phone || '').replace(/\D/g, '').slice(-10);
+  if (!adminPhone) return;
+  try {
+    const res = await api(
+      `/api/edu/admin/users?admin_phone=${encodeURIComponent(adminPhone)}&search=${encodeURIComponent(q)}&role=${encodeURIComponent(roleF)}`
+    );
+    const st = res.stats || {};
+    if (document.getElementById('crmStatTotalUsers')) document.getElementById('crmStatTotalUsers').textContent = String(st.total_users ?? 0);
+    if (document.getElementById('crmStatStudents')) document.getElementById('crmStatStudents').textContent = String(st.student_count ?? 0);
+    if (document.getElementById('crmStatRoles')) {
+      document.getElementById('crmStatRoles').textContent = `${Number(st.educator_count || 0)}T / ${Number(st.parent_count || 0)}P / ${Number(st.counselor_count || 0)}C`;
+    }
+    if (document.getElementById('crmStatCbts')) document.getElementById('crmStatCbts').textContent = String(st.total_cbt_attempts ?? 0);
+    if (document.getElementById('crmStatStaff')) {
+      document.getElementById('crmStatStaff').textContent = `${Number(st.active_staff_count || 0)} Staff · ${Number(st.custom_courses_count || 0)} Custom`;
+    }
+    if (!box) return;
+    const users = res.users || [];
+    if (!users.length) {
+      box.innerHTML = '<p class="sub">No matching users found.</p>';
+      return;
+    }
+    box.innerHTML = users.map((u) => {
+      const ph = esc(u.phone);
+      const roleSelId = `crmRoleSel_${ph}`;
+      const staffSelId = `crmStaffSel_${ph}`;
+      const pinInpId = `crmPinInp_${ph}`;
+      const trkInpId = `crmTrkSel_${ph}`;
+      const dayInpId = `crmDayInp_${ph}`;
+      return `
+        <div class="list-row" style="cursor:default;padding:12px;">
+          <div class="between" style="gap:8px;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:14px;">${u.is_admin ? '🛡️ ' : ''}${esc(u.full_name)}</strong>
+              <span class="badge ok" style="font-size:10.5px;margin-left:4px;">@${ph}</span>
+              <span class="badge ${u.is_admin ? 'amber' : 'info'}" style="font-size:10.5px;margin-left:4px;">${esc(String(u.app_role || 'student').toUpperCase())}</span>
+              ${u.staff_role ? `<span class="badge" style="font-size:10px;margin-left:4px;border-color:rgba(56,189,248,.4);color:#7dd3fc;">Staff: ${esc(u.staff_role)} (${esc(u.staff_pincode || 'ALL')})</span>` : ''}
+            </div>
+            <div class="row" style="gap:5px;flex-wrap:wrap;">
+              <small class="sub">📍 ${esc(u.district || 'TN')} ${esc(u.pincode ? `(${u.pincode})` : '')} · ${esc(String(u.exam_goal || 'class_10').toUpperCase())} (${esc(u.school_board || 'TNSB')}) · Day ${Number(u.unlocked_day || 1)} · ${Number(u.total_xp || 0)} XP</small>
+            </div>
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;">
+            <select id="${roleSelId}" style="width:155px;font-size:11.5px;" title="App Role">
+              ${[
+                ['student', '🎓 Student'],
+                ['parent', '👪 Parent / Guardian'],
+                ['educator', '📘 Teacher / Coach'],
+                ['counselor', '🧭 Counselor'],
+                ['admin', '🛡️ Admin'],
+              ]
+                .map(([val, lbl]) => `<option value="${val}" ${u.app_role === val ? 'selected' : ''}>${lbl}</option>`)
+                .join('')}
+            </select>
+            <select id="${staffSelId}" style="width:165px;font-size:11.5px;" title="Management Authority">
+              <option value="none" ${!u.staff_role ? 'selected' : ''}>Standard User</option>
+              <option value="pincode_manager" ${u.staff_role === 'pincode_manager' ? 'selected' : ''}>Pincode Manager</option>
+              <option value="pincode_admin" ${u.staff_role === 'pincode_admin' ? 'selected' : ''}>Pincode Admin</option>
+              <option value="app_admin" ${u.staff_role === 'app_admin' ? 'selected' : ''}>App Super Admin</option>
+            </select>
+            <input id="${pinInpId}" type="text" value="${esc(u.staff_pincode || u.pincode || 'ALL')}" placeholder="Pincode / ALL" style="width:92px;font-size:11.5px;" />
+            <button type="button" class="btn btn-wa" style="padding:5px 11px;font-size:11.5px;" onclick="saveCrmUserRoleUi('${ph}')">💾 Update Role</button>
+            <select id="${trkInpId}" style="width:130px;font-size:11.5px;" title="Assigned Course">
+              ${['lkg', 'ukg', 'class_6', 'class_8', 'class_10', 'class_11', 'class_12', 'college_ug', 'college_engg', 'neet', 'jee', 'tnpsc_4', 'tnpsc_2', 'upsc']
+                .map((tk) => `<option value="${tk}" ${String(u.exam_goal || '').toLowerCase() === tk ? 'selected' : ''}>${tk.toUpperCase()}</option>`)
+                .join('')}
+            </select>
+            <input id="${dayInpId}" type="number" min="1" max="365" value="${Number(u.unlocked_day || 1)}" style="width:64px;font-size:11.5px;text-align:center;" title="Unlocked Day" />
+            <button type="button" class="btn btn-blue" style="padding:5px 10px;font-size:11.5px;" onclick="saveCrmUserCourseUi('${ph}')">📚 Set Day/Track</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    if (box) box.innerHTML = `<p class="sub">${esc(e.message)}</p>`;
+  }
+}
+window.loadAdminUsersCrm = loadAdminUsersCrm;
+
+async function saveCrmUserRoleUi(targetPhone) {
+  const appRole = document.getElementById(`crmRoleSel_${targetPhone}`)?.value || 'student';
+  const staffRole = document.getElementById(`crmStaffSel_${targetPhone}`)?.value || 'none';
+  const pincode = document.getElementById(`crmPinInp_${targetPhone}`)?.value?.trim() || 'ALL';
+  try {
+    await api('/api/edu/admin/users/role', {
+      method: 'POST',
+      body: JSON.stringify({
+        admin_phone: STATE.phone,
+        target_phone: targetPhone,
+        app_role: appRole,
+        staff_role: staffRole,
+        pincode,
+      }),
+    });
+    (window.suproToast || window.alert)(`✅ Updated @${targetPhone} -> ${appRole.toUpperCase()}`);
+    loadAdminUsersCrm();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+window.saveCrmUserRoleUi = saveCrmUserRoleUi;
+
+async function saveCrmUserCourseUi(targetPhone) {
+  const trackKey = document.getElementById(`crmTrkSel_${targetPhone}`)?.value || 'class_10';
+  const unlockedDay = Number(document.getElementById(`crmDayInp_${targetPhone}`)?.value || 1);
+  try {
+    await api('/api/edu/admin/users/course', {
+      method: 'POST',
+      body: JSON.stringify({
+        admin_phone: STATE.phone,
+        target_phone: targetPhone,
+        track_key: trackKey,
+        unlocked_day: unlockedDay,
+      }),
+    });
+    (window.suproToast || window.alert)(`✅ Updated @${targetPhone} course (${trackKey}) to Day ${unlockedDay}`);
+    loadAdminUsersCrm();
+  } catch (e) {
+    (window.suproToast || window.alert)(e.message, true);
+  }
+}
+window.saveCrmUserCourseUi = saveCrmUserCourseUi;
 
 function setAdminDayPreset(dayNum) {
   const inp = document.getElementById('admHourDay');
@@ -3712,6 +4066,8 @@ async function loadTestoDailyCbtSchedule(syncFromProfile = false, trackJustChang
     }
 
     renderCuratedResourcesInto('testoCourseResourcesBox', res.course_resources || [], '');
+    try { localStorage.setItem(`supro_testo_sched_${track}_${day}`, JSON.stringify(res)); } catch {}
+    loadTestoLeaderboard?.();
   } catch (e) {
     box.innerHTML = `<p class="sub">${esc(e.message)}</p>`;
   }
@@ -4055,6 +4411,7 @@ function renderActiveSecureCbtScreen() {
       </div>
     </div>
   `;
+  window.renderEduMathIn?.(body);
 }
 
 function jumpSecureCbtSection(sec) {
@@ -4154,9 +4511,11 @@ function renderSecureCbtScorecard(out) {
     <div class="goal-stat-row" style="margin:12px 0;">
       <div class="goal-stat-pill"><small>Net Score</small><strong>${s.net_marks} / ${s.max_marks}</strong></div>
       <div class="goal-stat-pill"><small>Accuracy</small><strong>${s.accuracy_pct}%</strong></div>
-      <div class="goal-stat-pill"><small>Correct / Wrong</small><strong>${s.correct_count}✅ / ${s.wrong_count}❌</strong></div>
-      <div class="goal-stat-pill"><small>Negative Lost</small><strong style="color:#fda4af;">-${s.negative_marks_deducted}</strong></div>
+      <div class="goal-stat-pill"><small>Cohort Rank</small><strong style="color:#38bdf8;">${s.cohort_percentile != null ? `${Number(s.cohort_percentile).toFixed(1)}%ile` : 'Calibrating'}</strong></div>
+      <div class="goal-stat-pill"><small>Speed &amp; Mistakes</small><strong>${s.avg_seconds_per_question || 0}s/Q · ${Number(s.sm2_queued_count ?? s.wrong_count ?? 0)} To Revise</strong></div>
+      <div class="goal-stat-pill"><small>Negative Lost</small><strong style="color:#fda4af;">-${s.negative_marks_deducted} (${Number(s.rushed_errors_count || 0)} Rushed)</strong></div>
     </div>
+    ${s.cutoff_prediction?.band ? `<div class="status-note" style="margin-bottom:10px;border-color:rgba(56,189,248,0.45);background:rgba(56,189,248,0.08);">🎯 <strong>${esc(s.cutoff_prediction.band)}</strong> — ${esc(s.cutoff_prediction.detail || '')}</div>` : ''}
     ${out.day_unlock?.unlocked_next ? `<div class="status-note" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-color:rgba(16,185,129,0.55);background:rgba(16,185,129,0.10);"><span>🎉 <strong>Day ${Number(out.day_unlock.day_number || s.day_number || 1)} Completed!</strong> Day <strong>${Number(out.day_unlock.unlocked_day)}</strong> is now UNLOCKED — keep going at your capacity today!</span><div class="row" style="gap:6px;"><button type="button" class="btn btn-wa" style="padding:5px 12px;font-size:11.5px;" onclick="closeSecureCbtModal();jumpTestoTermDay(${Number(out.day_unlock.unlocked_day)})">🚀 Start Day ${Number(out.day_unlock.unlocked_day)} CBT →</button><button type="button" class="chip-btn" style="padding:5px 10px;font-size:11.5px;" onclick="closeSecureCbtModal();switchWorkspaceTileView('edu_lessons');selectCalendarDay(${Number(out.day_unlock.unlocked_day)})">📘 Day ${Number(out.day_unlock.unlocked_day)} TutO</button></div></div>` : ''}
     ${(!s.passed || Number(s.wrong_count || 0) > 0) && (out.exam?.session_kind || _secCbt.exam?.session_kind || 'hourly') === 'hourly' ? `<div class="status-note" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>📘 <strong>Weak Concept Remediation:</strong> Revise Day ${Number(s.day_number || out.exam?.day_number || 1)} Hour ${Number(s.hour_number || out.exam?.hour_number || 1)} in TuTo to strengthen missed concepts.</span><button type="button" class="btn btn-blue" style="padding:5px 11px;font-size:11.5px;" onclick="closeSecureCbtModal();openLinkedTutoLessonFromTesto(${Number(s.day_number || out.exam?.day_number || 1)}, ${Number(s.hour_number || out.exam?.hour_number || 1)})">📚 Revise TuTo Lesson →</button></div>` : ''}
     ${ytVid ? `<h4>🎥 Exam Discussion &amp; Solution Video</h4>${buildCleanYoutubePlayerMarkup(ytVid, 0, false)}` : ''}
@@ -4173,8 +4532,30 @@ function renderSecureCbtScorecard(out) {
       `).join('')}
     </div>
   `;
+  window.renderEduMathIn?.(body);
   if (ytVid) mountCleanEduYoutubePlayer(ytVid, 0).catch(() => {});
+  loadTestoLeaderboard?.();
 }
+
+async function loadTestoLeaderboard() {
+  const box = document.getElementById('testoLeaderboardBox');
+  const winLbl = document.getElementById('testoSundayWindowText');
+  if (!box) return;
+  const track = document.getElementById('testoTrackSel')?.value || _eduDashCache?.student?.exam_goal || 'class_10';
+  try {
+    const res = await api(`/api/testo/leaderboard?track=${encodeURIComponent(track)}&phone=${encodeURIComponent(STATE.phone || '')}`);
+    if (winLbl && res.sunday_mega_test) {
+      winLbl.textContent = `${res.sunday_mega_test.title} · Next: ${res.sunday_mega_test.next_date_ist} (${res.sunday_mega_test.window_ist})`;
+    }
+    const leaders = res.leaders || [];
+    box.innerHTML = leaders.length
+      ? leaders.map((l) => `<div class="list-row" style="cursor:default;${l.is_me ? 'border-color:#10b981;background:rgba(16,185,129,0.10);' : ''}"><div class="between"><strong>#${l.rank} ${esc(l.learner_name)} (${esc(l.phone_masked)}) ${l.is_me ? '· YOU' : ''}</strong><span class="badge ok">${esc(l.avg_accuracy)}% (${esc(l.tests_taken)} tests)</span></div></div>`).join('')
+      : '<p class="sub">Complete today’s CBT to enter your course cohort leaderboard!</p>';
+  } catch (e) {
+    box.innerHTML = `<p class="sub">${esc(e.message)}</p>`;
+  }
+}
+window.loadTestoLeaderboard = loadTestoLeaderboard;
 
 function closeSecureCbtModal() {
   clearInterval(_secCbt.timerHandle);

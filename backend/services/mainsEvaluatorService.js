@@ -85,6 +85,8 @@ async function evaluateDescriptiveSubmission({
   imageBase64 = '',
   imageMimeType = 'image/jpeg',
   userGeminiKey = '',
+  evaluationMode = 'descriptive',
+  answerKey = '',
 } = {}) {
   await ensureEducationV4Tables();
   const { clean10 } = normalizePhone(phone || '');
@@ -94,20 +96,26 @@ async function evaluateDescriptiveSubmission({
   }
 
   const defaults = getPromptForTrack(trackKey);
-  const effQuestion = String(questionText || defaults.prompt_en).trim();
-  const effPaper = paperCode || defaults.paper_code;
+  const isOmr = String(evaluationMode || '').toLowerCase() === 'omr';
+  const effQuestion = String(questionText || (isOmr ? 'OMR Practice Sheet Scan & Bubble Evaluation' : defaults.prompt_en)).trim();
+  const effPaper = isOmr ? 'OMR Scanner' : (paperCode || defaults.paper_code);
   const effMax = Math.max(2, Math.min(250, Number(maxMarks || defaults.max_marks)));
   const cleanImg = String(imageBase64 || '').trim();
 
   let evaluated = null;
   try {
-    const prompt =
-      `You are an authoritative Senior Examiner evaluating an answer for ${trackKey.toUpperCase()} (${effPaper}, Max Marks: ${effMax}).\n` +
-      `Question: ${effQuestion}\n` +
-      (answerText ? `Student Written Answer:\n${answerText}\n` : 'Student uploaded handwritten copy image — transcribe key points carefully and grade strictly.\n') +
-      `Evaluate strictly on:\n` +
-      `1. Introduction & Directive Alignment\n2. Structural Subheadings & Flow\n3. Textbook/Statutory Citations, Diagrams or Numerical Proof\n4. Presentation & Conclusion\n` +
-      `Return valid JSON ONLY (no markdown fences) with keys: score_awarded (number 0..${effMax}), rubric_breakdown (object with 3 string scores), ai_feedback (concise bullet critique in English + Tamil key note), model_answer (high-scoring structured skeleton).`;
+    const prompt = isOmr
+      ? `You are an automated OMR Bubble Sheet & Handwritten MCQ Grader for ${trackKey.toUpperCase()} (Max Marks: ${effMax}).\n` +
+        `Question/Test Context: ${effQuestion}\n` +
+        (answerKey ? `Official Answer Key: ${answerKey}\n` : '') +
+        (answerText ? `Marked Responses Text:\n${answerText}\n` : 'Inspect the attached OMR sheet / handwritten response photo carefully: detect marked bubbles (A/B/C/D), compare with answer key, list wrong question numbers.\n') +
+        `Return valid JSON ONLY with keys: score_awarded (number 0..${effMax}), rubric_breakdown (object with correct_count, wrong_count, accuracy_note), ai_feedback (concise breakdown in English + Tamil key note), model_answer (clean answer key / correction list).`
+      : `You are an authoritative Senior Examiner evaluating an answer for ${trackKey.toUpperCase()} (${effPaper}, Max Marks: ${effMax}).\n` +
+        `Question: ${effQuestion}\n` +
+        (answerText ? `Student Written Answer:\n${answerText}\n` : 'Student uploaded handwritten copy image — transcribe key points carefully and grade strictly.\n') +
+        `Evaluate strictly on:\n` +
+        `1. Introduction & Directive Alignment\n2. Structural Subheadings & Flow\n3. Textbook/Statutory Citations, Diagrams or Numerical Proof\n4. Presentation & Conclusion\n` +
+        `Return valid JSON ONLY (no markdown fences) with keys: score_awarded (number 0..${effMax}), rubric_breakdown (object with 3 string scores), ai_feedback (concise bullet critique in English + Tamil key note), model_answer (high-scoring structured skeleton).`;
 
     const ai = await askAiCascade({
       phone: clean10,

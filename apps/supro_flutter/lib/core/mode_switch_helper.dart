@@ -103,6 +103,7 @@ class ModeSwitchHelper {
           SuproRoleMode.parent => 'Parent',
           SuproRoleMode.educator => 'Teacher',
           SuproRoleMode.counselor => 'Counselor',
+          SuproRoleMode.admin => 'Admin',
           SuproRoleMode.student => 'Student',
         };
     await ref.read(ociAuthStateProvider.notifier).updateCategory(nextCat);

@@ -9,6 +9,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/aisology_3d_brand.dart';
 import '../../../core/env.dart';
+import '../../../core/math_format.dart';
 import '../widgets/sia_commodity_tab.dart';
 import '../widgets/sia_letter_tab.dart';
 import '../widgets/sia_news_tab.dart';
@@ -123,8 +124,10 @@ class _SiaScreenState extends State<SiaScreen> with SingleTickerProviderStateMix
     try {
       final ok = await _speech.initialize();
       if (!ok) return;
+      final isTa = mounted && Localizations.localeOf(context).languageCode == 'ta';
       if (mounted) setState(() => _isListening = true);
       await _speech.listen(
+        localeId: isTa ? 'ta_IN' : 'en_IN',
         listenOptions: stt.SpeechListenOptions(),
         onResult: (r) {
           if (mounted) setState(() => _msgController.text = r.recognizedWords);
@@ -165,6 +168,7 @@ class _SiaScreenState extends State<SiaScreen> with SingleTickerProviderStateMix
         _attachedImgName = '';
       });
 
+      final langCode = (mounted && Localizations.localeOf(context).languageCode == 'ta') ? 'ta' : 'en';
       final res = await http
           .post(
             Uri.parse('$_base/api/sia/toolbox/ask'),
@@ -174,6 +178,7 @@ class _SiaScreenState extends State<SiaScreen> with SingleTickerProviderStateMix
               'query': text,
               'mode': urlTxt.isNotEmpty && _askMode == 'doubt' ? 'summary' : _askMode,
               'url': urlTxt,
+              'language': langCode,
               'gemini_api_key': localKey,
               if (imgPayload.isNotEmpty) 'imageBase64': imgPayload,
             }),
@@ -331,7 +336,7 @@ class _SiaScreenState extends State<SiaScreen> with SingleTickerProviderStateMix
                     border: isUser ? null : Border.all(color: const Color(0xFF1E293B)),
                   ),
                   child: Text(
-                    m['text'] ?? '',
+                    isUser ? (m['text'] ?? '') : formatReadableMath(m['text'] ?? ''),
                     style: TextStyle(
                       color: isUser ? const Color(0xFF060A14) : Colors.white,
                       fontSize: 13.5,

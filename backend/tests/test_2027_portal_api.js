@@ -3263,6 +3263,410 @@ async function testSiaToolboxRoleAiLinksLettersMilkFlowerLiveSync() {
   }
 }
 
+async function testCompetitorParityUpgrades() {
+  const http = require('http');
+  const app = require('../app');
+  const { pool } = require('../db');
+  const { computeRealCohortAndCutoff, getPyqQuestions } = require('../services/testSeriesEngineService');
+  const { evaluateDescriptiveSubmission } = require('../services/mainsEvaluatorService');
+  const { buildWeeklyParentReport } = require('../services/parentReportService');
+
+  const origQuery = pool.query;
+  const capturedSql = [];
+  pool.query = async (sql, params) => {
+    const q = String(sql);
+    capturedSql.push(q);
+    if (q.includes('AS below') && q.includes('tuto_student_test_results')) {
+      return { rows: [{ total: 20, below: 16 }] };
+    }
+    if (q.includes('AVG(accuracy_percentage)') && q.includes('tuto_student_test_results')) {
+      return { rows: [{ user_phone: '9876543210', learner_name: 'Deepika', avg_accuracy: 88.5, best_accuracy: 95, tests_taken: 4, total_score: 310 }] };
+    }
+    if (q.includes('FROM public.edu_question_bank')) {
+      return {
+        rows: [
+          { id: 'q1', subject: 'Physics', question_text: '$K_{\\max} = h\\nu - \\phi_0$', correct_option: 'B', pyq_exam: 'NEET_UG', pyq_year: 2025 },
+        ],
+      };
+    }
+    if (q.includes('SELECT * FROM public.tuto_student_profiles')) {
+      return { rows: [{ user_phone: '9876543210', full_name: 'Deepika', exam_goal: 'neet', school_board: 'CBSE', avg_accuracy: 88.5, current_streak: 5, total_xp: 450 }] };
+    }
+    if (q.includes('INSERT INTO public.edu_mains_submissions')) {
+      return { rows: [{ id: 'omr-1', paper_code: params[2], score_awarded: params[7], max_marks: params[4], ai_feedback: params[9] }] };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+
+  try {
+    // 1. Real cohort percentile + NEET cutoff predictor
+    const co = await computeRealCohortAndCutoff({ trackKey: 'neet', accuracyPct: 86 });
+    assert.strictEqual(co.cohort_percentile, 80);
+    assert.strictEqual(co.cohort_total, 20);
+    assert.ok(co.cutoff_prediction.band.includes('NEET'));
+
+    // 2. PYQ question bank endpoint
+    const pyqOut = await getPyqQuestions({ exam: 'NEET_UG' });
+    assert.strictEqual(pyqOut.source, 'pyq_bank');
+    assert.ok(pyqOut.questions.length >= 1);
+
+    // 3. Leaderboard & Sunday Mega Test endpoint
+    const lbRes = await fetch(`http://127.0.0.1:${port}/api/testo/leaderboard?track=neet&phone=9876543210`).then((r) => r.json());
+    assert.strictEqual(lbRes.success, true);
+    assert.strictEqual(lbRes.my_rank, 1);
+    assert.ok(lbRes.sunday_mega_test.title.includes('Sunday Mega'));
+
+    // 4. OMR bubble evaluation mode
+    const omrOut = await evaluateDescriptiveSubmission({
+      phone: '9876543210',
+      trackKey: 'neet',
+      evaluationMode: 'omr',
+      answerText: '1:A, 2:B, 3:C',
+      answerKey: '1:A, 2:B, 3:D',
+      maxMarks: 12,
+    });
+    assert.strictEqual(omrOut.submission.paper_code, 'OMR Scanner');
+
+    // 5. Weekly Parent Progress Report endpoint
+    const repOut = await fetch(`http://127.0.0.1:${port}/api/edu/parent-report?phone=9876543210`).then((r) => r.json());
+    assert.strictEqual(repOut.status, 'success');
+    assert.ok(repOut.report.report_en.includes('AISOLOGY Weekly Parent Report'));
+    const svcRep = await buildWeeklyParentReport('9876543210');
+    assert.ok(svcRep.whatsapp_share_text.includes('வாராந்திர'));
+
+    console.log('✅ Competitor Parity Upgrades (PYQ Bank, Real Cohort Rank, Cutoff Predictor, Sunday Leaderboard, OMR Grader, Parent Weekly Report) passed!');
+  } finally {
+    pool.query = origQuery;
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+async function testAdminCrmAndRoleDashboards() {
+  const http = require('http');
+  const app = require('../app');
+  const { pool } = require('../db');
+  const origQuery = pool.query;
+
+  const mockProfiles = [
+    {
+      id: 'u_admin',
+      clean_phone: '9486335870',
+      phone: '9486335870',
+      full_name: 'Rajakumaran S P',
+      role: 'admin',
+      active_hub: 'admin',
+      main_category: 'Admin',
+      default_module: '/admin/tuto',
+      pincode: '606703',
+      district: 'Tiruvannamalai',
+      onboarding_completed: true,
+      has_pin: true,
+      pin_lock_enabled: true,
+    },
+    {
+      id: 'u_student',
+      clean_phone: '9123596988',
+      phone: '9123596988',
+      full_name: 'M Deepika Rajakumaran',
+      role: 'student',
+      active_hub: 'student',
+      main_category: 'Student',
+      default_module: '/home',
+      pincode: '606703',
+      district: 'Tiruvannamalai',
+      onboarding_completed: true,
+      has_pin: true,
+      pin_lock_enabled: true,
+      academic_class: 'class_10',
+      exam_goal: 'class_10',
+      school_board: 'TNSB',
+      unlocked_day: 2,
+    },
+  ];
+
+  pool.query = async (sql, params) => {
+    const q = String(sql);
+    if (q.includes('SELECT role FROM public.profiles WHERE phone = $1 OR whatsapp = $1')) {
+      const ph = String(params?.[0] || '');
+      const hit = mockProfiles.find((u) => u.phone === ph);
+      return { rows: hit ? [{ role: hit.role }] : [] };
+    }
+    if (q.includes('FROM profiles') && q.includes('WHERE')) {
+      const ph = String(params?.[0] || '').replace(/\D/g, '').slice(-10);
+      const hit = mockProfiles.find((u) => u.phone === ph);
+      return { rows: hit ? [hit] : [] };
+    }
+    if (q.includes('FROM public.profiles p') && q.includes('clean_phone')) {
+      return { rows: mockProfiles };
+    }
+    if (q.includes('total_users') && q.includes('student_count')) {
+      return {
+        rows: [{
+          total_users: 2,
+          admin_count: 1,
+          parent_count: 0,
+          educator_count: 0,
+          counselor_count: 0,
+          student_count: 1,
+          total_cbt_attempts: 4,
+          active_today_count: 2,
+          active_staff_count: 1,
+        }],
+      };
+    }
+    if (q.includes('custom_courses')) {
+      return { rows: [{ custom_courses: 3 }] };
+    }
+    if (q.includes('FROM public.pincode_staff_roles')) {
+      return { rows: [] };
+    }
+    if (q.includes('UPDATE public.profiles') && q.includes('active_hub = $3')) {
+      const ph = String(params?.[0] || '');
+      const target = mockProfiles.find((u) => u.phone === ph);
+      if (target) {
+        target.role = params[1];
+        target.active_hub = params[2];
+        target.main_category = params[3];
+      }
+      return { rows: target ? [target] : [], rowCount: target ? 1 : 0 };
+    }
+    if (q.includes('FROM public.tuto_student_profiles') && params?.includes('9123596988')) {
+      return { rows: [mockProfiles[1]] };
+    }
+    if (q.includes('UPDATE public.tuto_student_profiles SET unlocked_day')) {
+      mockProfiles[1].unlocked_day = Number(params[1]);
+      return { rowCount: 1, rows: [] };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+
+  try {
+    // 1. Admin auth check + hub payload for 9486335870 vs normal user 9123596988
+    const chkAdmin = await fetch(`http://127.0.0.1:${port}/api/auth/check?phone=9486335870`).then((r) => r.json());
+    assert.strictEqual(chkAdmin.is_admin, true);
+    assert.strictEqual(chkAdmin.effective_role_id, 'admin');
+
+    const chkUser = await fetch(`http://127.0.0.1:${port}/api/auth/check?phone=9123596988`).then((r) => r.json());
+    assert.strictEqual(chkUser.is_admin, false);
+    assert.strictEqual(chkUser.effective_role_id, 'student');
+
+    // 2. GET /api/edu/admin/users allows 9486335870 & blocks 9123596988 with 403
+    const deniedRes = await fetch(`http://127.0.0.1:${port}/api/edu/admin/users?admin_phone=9123596988`);
+    assert.strictEqual(deniedRes.status, 403);
+
+    const crmRes = await fetch(`http://127.0.0.1:${port}/api/edu/admin/users?admin_phone=9486335870`).then((r) => r.json());
+    assert.strictEqual(crmRes.status, 'success');
+    assert.strictEqual(crmRes.stats.total_users, 2);
+    assert.strictEqual(crmRes.stats.student_count, 1);
+    assert.strictEqual(crmRes.users.length, 2);
+
+    // 3. POST /api/edu/admin/users/role promotes 9123596988 -> parent & back -> student
+    const roleUpd = await fetch(`http://127.0.0.1:${port}/api/edu/admin/users/role`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        admin_phone: '9486335870',
+        target_phone: '9123596988',
+        app_role: 'parent',
+        staff_role: 'none',
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(roleUpd.status, 'success', JSON.stringify(roleUpd));
+    assert.strictEqual(mockProfiles[1].active_hub, 'parent');
+
+    // 4. POST /api/edu/admin/users/course assigns course & day for 9123596988
+    const courseUpd = await fetch(`http://127.0.0.1:${port}/api/edu/admin/users/course`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        admin_phone: '9486335870',
+        target_phone: '9123596988',
+        track_key: 'neet_ug',
+        unlocked_day: 5,
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(courseUpd.status, 'success', JSON.stringify(courseUpd));
+    assert.strictEqual(Number(courseUpd.unlocked_day), 5);
+
+    console.log('✅ Admin CRM & Role Dashboards (9486335870 Admin CRM, 403 guard for 9123596988, Role & Course Assignment) passed!');
+  } finally {
+    pool.query = origQuery;
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+async function testAdmitoCenterAndSwot() {
+  const http = require('http');
+  const app = require('../app');
+  const { pool } = require('../db');
+  const origQuery = pool.query;
+
+  const dossiers = new Map();
+  const videos = [];
+
+  pool.query = async (sql, params) => {
+    const q = String(sql);
+    if (q.includes('INSERT INTO public.edu_admission_profiles') && q.includes('swot_json')) {
+      const row = {
+        user_phone: params[0],
+        student_name: params[1],
+        stage: params[2],
+        current_class: params[3],
+        board: params[4],
+        subject_stream: params[5],
+        marks_pct: params[6],
+        entrance_exam: params[7],
+        entrance_score: params[8],
+        english_level: params[9],
+        preferred_region: params[10],
+        target_course_id: params[11],
+        target_goal: params[12],
+        budget_band: params[13],
+        family_income_band: params[14],
+        community: params[15],
+        first_graduate: params[16],
+        district: params[17],
+        career_dream: params[18],
+        student_intro_video_url: params[19],
+        swot_json: JSON.parse(params[20]),
+      };
+      dossiers.set(params[0], row);
+      return { rows: [row] };
+    }
+    if (q.includes('INSERT INTO public.edu_admission_profiles') && q.includes('counselor_video_url')) {
+      const ex = dossiers.get(params[0]) || { user_phone: params[0] };
+      ex.counselor_video_url = params[1];
+      ex.counselor_video_title = params[2];
+      ex.counselor_notes = params[3];
+      dossiers.set(params[0], ex);
+      return { rows: [ex] };
+    }
+    if (q.includes('SELECT * FROM public.edu_admission_profiles WHERE user_phone = $1')) {
+      const ex = dossiers.get(params[0]);
+      return { rows: ex ? [ex] : [] };
+    }
+    if (q.includes('SELECT * FROM public.edu_admission_profiles ORDER BY updated_at DESC')) {
+      return { rows: Array.from(dossiers.values()) };
+    }
+    if (q.includes('INSERT INTO public.edu_admission_videos')) {
+      const v = {
+        id: videos.length + 1,
+        target_phone: params[0],
+        stage: params[1],
+        title: params[2],
+        tamil_title: params[3],
+        youtube_url: params[4],
+        youtube_id: params[5],
+        summary: params[6],
+      };
+      videos.push(v);
+      return { rows: [v] };
+    }
+    if (q.includes('FROM public.edu_admission_videos')) {
+      return { rows: videos.filter((v) => v.target_phone === params[0] || v.target_phone === 'ALL') };
+    }
+    if (q.includes('SELECT role FROM public.profiles WHERE phone = $1 OR whatsapp = $1')) {
+      return { rows: params?.[0] === '9486335870' ? [{ role: 'admin' }] : [{ role: 'student' }] };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+
+  try {
+    // 1. Save Student Admission Dossier + generate SWOT
+    const saveRes = await fetch(`http://127.0.0.1:${port}/api/edu/admito/profile`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phone: '9123596988',
+        student_name: 'Deepika',
+        stage: 'ug',
+        board: 'CBSE',
+        marks_pct: '91',
+        english_level: 'basic_school',
+        preferred_region: 'abroad',
+        first_graduate: true,
+        career_dream: 'B.Tech AI or Germany MS',
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(saveRes.status, 'success');
+    assert.ok(saveRes.swot.strengths.length >= 2);
+    assert.ok(saveRes.swot.tamil_summary.includes('SWOT'));
+
+    // 2. Attach Personal Counseling YouTube Video (Admin OK, Non-Admin 403)
+    const deniedVid = await fetch(`http://127.0.0.1:${port}/api/edu/admito/admin/video`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        admin_phone: '9123596988',
+        target_phone: '9123596988',
+        youtube_url: 'https://youtu.be/dQw4w9WgXcQ',
+      }),
+    });
+    assert.strictEqual(deniedVid.status, 403);
+
+    const adminVid = await fetch(`http://127.0.0.1:${port}/api/edu/admito/admin/video`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        admin_phone: '9486335870',
+        target_phone: '9123596988',
+        youtube_url: 'https://www.youtube.com/watch?v=9Q634rbsypE',
+        title: 'Personal Germany & TNEA SWOT Plan',
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(adminVid.status, 'success');
+    assert.strictEqual(adminVid.video.youtube_id, '9Q634rbsypE');
+
+    // 3. Hub returns School (CBSE/IB), UG, PG, English & Abroad + Personal Counseling Video
+    const hubRes = await fetch(`http://127.0.0.1:${port}/api/edu/admito/hub?phone=9123596988`).then((r) => r.json());
+    assert.strictEqual(hubRes.status, 'success');
+    assert.ok(hubRes.all_institutions.some((i) => i.board.includes('IB')));
+    assert.ok(hubRes.all_institutions.some((i) => i.stage === 'abroad'));
+    assert.ok(hubRes.videos.some((v) => v.is_personal && v.youtube_id === '9Q634rbsypE'));
+
+    // 4. Course + College SWOT comparison + Cutoff Check
+    const swotRes = await fetch(`http://127.0.0.1:${port}/api/edu/admito/swot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phone: '9123596988',
+        target_course_id: 'crs_abroad_english',
+        target_college_id: 'abroad_germany_sg_uk',
+      }),
+    }).then((r) => r.json());
+    assert.strictEqual(swotRes.status, 'success');
+    assert.ok(swotRes.swot.opportunities.length >= 2);
+
+    const cutRes = await fetch(`http://127.0.0.1:${port}/api/edu/admito/cutoff`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stream: 'tnea', score: 194, community: 'BC' }),
+    }).then((r) => r.json());
+    assert.strictEqual(cutRes.status, 'success');
+    assert.ok(cutRes.evaluation.band_recommendation);
+
+    console.log('✅ AdmitO Admission, SWOT Analysis (School/11th-12th/UG/PG/Abroad) & Personal YouTube Counseling Video assertions passed!');
+  } finally {
+    pool.query = origQuery;
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 (async () => {
   testGuestAiQuota();
   testOnboardingAndTelegramRules();
@@ -3281,6 +3685,9 @@ async function testSiaToolboxRoleAiLinksLettersMilkFlowerLiveSync() {
   await testTestoBankingSecureCbtAndAdminAiStudio();
   await testStudentDayOneSameDayCapacityAndAdminAlerts();
   await testSiaToolboxRoleAiLinksLettersMilkFlowerLiveSync();
+  await testCompetitorParityUpgrades();
+  await testAdminCrmAndRoleDashboards();
+  await testAdmitoCenterAndSwot();
 })().catch((err) => {
   console.error('❌ Portal API test failed:', err);
   process.exit(1);

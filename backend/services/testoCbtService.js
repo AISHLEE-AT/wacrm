@@ -1761,6 +1761,8 @@ async function submitSecureCbtSession({
   let wrong = 0;
   let skipped = 0;
   let totalTimeMs = 0;
+  let rushedErrorsCount = 0;
+  let slowQuestionsCount = 0;
   const sectionStats = {};
   const detailedForSeries = [];
   const review = [];
@@ -1772,6 +1774,7 @@ async function submitSecureCbtSession({
     const sec = String(q.section || 'General');
     const qTimeMs = Math.max(500, Number(r.time_ms || 15000));
     totalTimeMs += qTimeMs;
+    if (qTimeMs > 60000) slowQuestionsCount += 1;
 
     if (!sectionStats[sec]) {
       sectionStats[sec] = { section: sec, total: 0, correct: 0, wrong: 0, skipped: 0, marks: 0 };
@@ -1789,6 +1792,7 @@ async function submitSecureCbtSession({
       sectionStats[sec].marks += posMark;
     } else {
       wrong += 1;
+      if (qTimeMs < 10000) rushedErrorsCount += 1;
       statusTag = 'wrong';
       sectionStats[sec].wrong += 1;
       sectionStats[sec].marks -= negMark;
@@ -1844,6 +1848,16 @@ async function submitSecureCbtSession({
     Math.min(Number(sess.duration_seconds || 1800) + 30, Math.round((Date.now() - startedMs) / 1000))
   );
 
+  let cohortEval = { cohort_percentile: 50, cohort_total: 0, cutoff_prediction: null };
+  try {
+    const { computeRealCohortAndCutoff } = require('./testSeriesEngineService');
+    cohortEval = await computeRealCohortAndCutoff({
+      trackKey: sess.track_key,
+      accuracyPct,
+      scorePct,
+    });
+  } catch {}
+
   const scoreSummary = {
     exam_title: sess.exam_title,
     track_key: sess.track_key,
@@ -1865,6 +1879,12 @@ async function submitSecureCbtSession({
     passing_pct: passingPct,
     elapsed_seconds: elapsedSec,
     avg_seconds_per_question: Math.round(totalTimeMs / Math.max(1, questions.length) / 1000),
+    rushed_errors_count: rushedErrorsCount,
+    slow_questions_count: slowQuestionsCount,
+    sm2_queued_count: wrong,
+    cohort_percentile: cohortEval.cohort_percentile,
+    cohort_total: cohortEval.cohort_total,
+    cutoff_prediction: cohortEval.cutoff_prediction,
     violation_count: Number(sess.violation_count || 0),
     max_violations: Number(sess.max_violations || 3),
     strict_cbt: sess.strict_cbt !== false,
@@ -3202,6 +3222,57 @@ Include at least 8 sharp one_liners${wantFullDay ? ', ALL 8 progressively struct
   };
 }
 
+async function getTrackCohortLeaderboard({ trackKey = '', phone = '', limit = 15 } = {}) {
+  await ensureTestoCbtSchema();
+  const cleanTrack = String(trackKey || '').trim().toLowerCase();
+  const { clean10 } = normalizePhone(phone || '');
+  const maxRows = Math.max(3, Math.min(50, Number(limit) || 15));
+
+  const res = await pool
+    .query(
+      `SELECT user_phone,
+              COALESCE(MAX(NULLIF(TRIM(user_name), '')), 'Learner') AS learner_name,
+              ROUND(AVG(accuracy_percentage)::numeric, 1) AS avg_accuracy,
+              MAX(accuracy_percentage)::numeric AS best_accuracy,
+              COUNT(*)::int AS tests_taken,
+              COALESCE(SUM(score), 0)::int AS total_score
+       FROM public.tuto_student_test_results
+       WHERE ($1 = '' OR LOWER(COALESCE(category, '')) = $1)
+       GROUP BY user_phone
+       ORDER BY AVG(accuracy_percentage) DESC, COUNT(*) DESC
+       LIMIT $2`,
+      [cleanTrack, maxRows]
+    )
+    .catch(() => ({ rows: [] }));
+
+  const leaders = (res.rows || []).map((r, i) => ({
+    rank: i + 1,
+    learner_name: r.learner_name || 'Learner',
+    phone_masked: r.user_phone ? `••••${String(r.user_phone).slice(-4)}` : '••••',
+    is_me: Boolean(clean10 && r.user_phone === clean10),
+    avg_accuracy: Number(r.avg_accuracy || 0),
+    best_accuracy: Number(r.best_accuracy || 0),
+    tests_taken: Number(r.tests_taken || 0),
+    total_score: Number(r.total_score || 0),
+  }));
+
+  const istNow = new Date(Date.now() + 330 * 60 * 1000);
+  const daysToSun = (7 - istNow.getUTCDay()) % 7;
+  const nextSun = new Date(istNow.getTime() + daysToSun * 86400000).toISOString().slice(0, 10);
+
+  return {
+    track_key: cleanTrack || 'all',
+    leaders,
+    my_rank: leaders.find((l) => l.is_me)?.rank || null,
+    sunday_mega_test: {
+      title: 'AISOLOGY Sunday Mega Cohort Test',
+      next_date_ist: nextSun,
+      window_ist: '10:00 AM – 08:00 PM IST',
+      rewards: 'Real State/District Percentile + Topper Badge',
+    },
+  };
+}
+
 module.exports = {
   ensureTestoCbtSchema,
   getExamPatternForTrack,
@@ -3234,4 +3305,5 @@ module.exports = {
   summarizeCbtHistory,
   findCoursesMissingNextDayTestoExams,
   normalizeQuestionItem,
+  getTrackCohortLeaderboard,
 };
