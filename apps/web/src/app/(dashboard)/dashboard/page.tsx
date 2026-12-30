@@ -445,17 +445,20 @@ export default function EducationDashboardPage() {
                 <Link
                   key={card.title}
                   href={card.href}
-                  className={`p-3.5 rounded-2xl bg-gradient-to-br ${palette} to-card border transition flex flex-col gap-2.5 shadow-sm overflow-hidden`}
+                  className={`rounded-2xl bg-[#0d1526] bg-gradient-to-b ${palette} border transition flex flex-col shadow-sm overflow-hidden group`}
                 >
-                  <img
-                    src={card.img}
-                    alt={card.title}
-                    width={768}
-                    height={432}
-                    loading="lazy"
-                    className="w-full aspect-video object-cover rounded-xl border border-white/10"
-                  />
-                  <div className="flex items-center gap-3">
+                  <div className="relative h-28 w-full overflow-hidden bg-[#080d1b]">
+                    <img
+                      src={card.img}
+                      alt={card.title}
+                      width={768}
+                      height={432}
+                      loading="lazy"
+                      className="w-full h-full object-cover object-[50%_24%] transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1526] via-[#0d1526]/40 to-transparent" />
+                  </div>
+                  <div className="px-3.5 pb-3.5 pt-0.5 flex items-center gap-3">
                     <Icon className={`w-5 h-5 ${iconColor} shrink-0`} />
                     <div className="min-w-0">
                       <p className="font-bold text-sm truncate">{card.title}</p>

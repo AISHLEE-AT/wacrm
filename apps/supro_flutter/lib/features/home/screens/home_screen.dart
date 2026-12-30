@@ -11,6 +11,7 @@ import '../../../core/env.dart';
 import '../../../core/mode_switch_helper.dart';
 import '../../../core/role_config.dart';
 import '../../../core/telegram_launcher.dart';
+import '../../../core/widgets/aisology_visual_banner.dart';
 import '../../admin/screens/admin_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 
@@ -903,68 +904,80 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                               onTap: () => context.go(item.route),
                                               borderRadius: BorderRadius.circular(16),
                                               child: Container(
-                                                padding: const EdgeInsets.all(13),
                                                 decoration: BoxDecoration(
-                                                  gradient: LinearGradient(
-                                                    begin: Alignment.topLeft,
-                                                    end: Alignment.bottomRight,
-                                                    colors: [
-                                                      item.color.withValues(alpha: 0.22),
-                                                      const Color(0xFF0F172A),
-                                                    ],
-                                                  ),
+                                                  color: const Color(0xFF0D1526),
                                                   borderRadius: BorderRadius.circular(16),
                                                   border: Border.all(
-                                                    color: item.color.withValues(alpha: 0.48),
+                                                    color: item.color.withValues(alpha: 0.45),
                                                   ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: item.color.withValues(alpha: 0.10),
+                                                      blurRadius: 12,
+                                                      offset: const Offset(0, 4),
+                                                    ),
+                                                  ],
                                                 ),
+                                                clipBehavior: Clip.antiAlias,
                                                 child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  crossAxisAlignment: CrossAxisAlignment.stretch,
                                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                   children: [
-                                                    ClipRRect(
-                                                      borderRadius: BorderRadius.circular(10),
-                                                      child: AspectRatio(
-                                                        aspectRatio: 16 / 9,
-                                                        child: Image.asset(
-                                                          item.imageAsset,
-                                                          fit: BoxFit.cover,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    const SizedBox(height: 8),
-                                                    Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        Row(
-                                                          children: [
-                                                            Icon(item.icon, color: item.color, size: 15),
-                                                            const SizedBox(width: 5),
-                                                            Expanded(
-                                                              child: Text(
-                                                                title,
-                                                                maxLines: 1,
-                                                                overflow: TextOverflow.ellipsis,
-                                                                style: TextStyle(
-                                                                  color: item.color,
-                                                                  fontSize: 12.2,
-                                                                  fontWeight: FontWeight.w900,
+                                                    SizedBox(
+                                                      height: 82,
+                                                      child: Stack(
+                                                        fit: StackFit.expand,
+                                                        children: [
+                                                          AisologyBlendedImage(
+                                                            assetPath: item.imageAsset,
+                                                            blendColor: const Color(0xFF0D1526),
+                                                          ),
+                                                          Positioned(
+                                                            top: 7,
+                                                            left: 7,
+                                                            child: Container(
+                                                              padding: const EdgeInsets.all(5),
+                                                              decoration: BoxDecoration(
+                                                                color: const Color(0xCC060A14),
+                                                                borderRadius: BorderRadius.circular(8),
+                                                                border: Border.all(
+                                                                  color: item.color.withValues(alpha: 0.55),
                                                                 ),
                                                               ),
+                                                              child: Icon(item.icon, color: item.color, size: 13),
                                                             ),
-                                                          ],
-                                                        ),
-                                                        const SizedBox(height: 2),
-                                                        Text(
-                                                          subtitle,
-                                                          maxLines: 2,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: const TextStyle(
-                                                            color: Color(0xFFCBD5E1),
-                                                            fontSize: 10.3,
                                                           ),
-                                                        ),
-                                                      ],
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    Padding(
+                                                      padding: const EdgeInsets.fromLTRB(11, 2, 11, 11),
+                                                      child: Column(
+                                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                                        children: [
+                                                          Text(
+                                                            title,
+                                                            maxLines: 1,
+                                                            overflow: TextOverflow.ellipsis,
+                                                            style: TextStyle(
+                                                              color: Color.lerp(item.color, Colors.white, 0.25) ?? item.color,
+                                                              fontSize: 12.2,
+                                                              fontWeight: FontWeight.w900,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(height: 2),
+                                                          Text(
+                                                            subtitle,
+                                                            maxLines: 2,
+                                                            overflow: TextOverflow.ellipsis,
+                                                            style: const TextStyle(
+                                                              color: Color(0xFFCBD5E1),
+                                                              fontSize: 10.2,
+                                                              height: 1.28,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
                                                     ),
                                                   ],
                                                 ),
@@ -985,51 +998,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(height: 12),
 
                   // 3B. Visual Journey Card (How AISOLOGY Works LKG -> Career)
-                  InkWell(
+                  AisologyModuleHeroStrip(
+                    assetPath: 'assets/vis_ecosystem_journey.jpg',
+                    accentColor: const Color(0xFF38BDF8),
+                    badgeIcon: LucideIcons.sparkles,
+                    title: isTa ? '🪜 4 எளிய படிகள் · LKG → கல்லூரி' : '🪜 4-Step Visual Learning Flow',
+                    subtitle: isTa
+                        ? 'பாடம் பார் → தேர்வு எழுது → SIA உதவி → கல்லூரி சேர்க்கை'
+                        : 'Watch Class → Pass Test → Ask SIA AI → Pick College & Career',
                     onTap: () => context.go('/teacho'),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.all(11),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0F172A),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.35)),
-                      ),
-                      child: Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: Image.asset(
-                              'assets/vis_ecosystem_journey.jpg',
-                              width: 108,
-                              height: 61,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                          const SizedBox(width: 11),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isTa ? '🪜 4 எளிய படிகள் · LKG → கல்லூரி' : '🪜 4-Step Visual Learning Flow',
-                                  style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11.5, fontWeight: FontWeight.w900),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  isTa
-                                      ? 'பாடம் பார் → தேர்வு எழுது → SIA உதவி → கல்லூரி சேர்க்கை'
-                                      : 'Watch Class → Pass Test → Ask SIA AI → Pick College & Career',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 10.5),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
 
                   const SizedBox(height: 12),

@@ -451,16 +451,19 @@ function LoginPageInner() {
               {/* ── Step: PHONE ── */}
               {step === 'phone' && (
                 <motion.div key="phone" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
-                  <div className="flex items-center gap-3 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                    <img
-                      src="/images/aisology/vis_wa_tg_connect.jpg"
-                      alt="WhatsApp and Telegram Quick Connect"
-                      width={768}
-                      height={432}
-                      className="w-24 aspect-video object-cover rounded-lg border border-white/10 shrink-0"
-                    />
-                    <div className="text-[11px] leading-snug">
-                      <p className="font-extrabold text-emerald-300">{isTa ? '💬 WhatsApp / ✈️ Telegram உடனடி உள்நுழைவு' : '💬 WhatsApp / ✈️ Telegram 1-Tap Login'}</p>
+                  <div className="flex items-stretch rounded-xl overflow-hidden bg-[#10192d] border border-emerald-500/30">
+                    <div className="relative w-28 shrink-0 bg-[#080d1b] overflow-hidden">
+                      <img
+                        src="/images/aisology/vis_wa_tg_connect.jpg"
+                        alt="WhatsApp and Telegram Quick Connect"
+                        width={768}
+                        height={432}
+                        className="w-full h-full object-cover object-center"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-[#10192d]/45 to-[#10192d]" />
+                    </div>
+                    <div className="py-2.5 px-3 text-[11px] leading-snug flex flex-col justify-center">
+                      <p className="font-extrabold text-emerald-300">{isTa ? '💬 WhatsApp / ✈️ Telegram இணைப்பு' : '💬 WhatsApp / ✈️ Telegram 1-Tap Login'}</p>
                       <p className="text-slate-300">{isTa ? 'கீழே எண் உள்ளிட்டு OTP அல்லது 4-இலக்க PIN மூலம் திறக்கவும்.' : 'Quick OTP unlock & daily ₹0 study notifications.'}</p>
                     </div>
                   </div>

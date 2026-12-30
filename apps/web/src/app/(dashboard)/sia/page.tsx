@@ -106,34 +106,35 @@ export default function SiaEducationTutorPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center bg-card/80 border border-purple-500/30 rounded-2xl p-3.5">
-        <div className="md:col-span-4">
+      <div className="flex flex-col sm:flex-row items-stretch rounded-2xl overflow-hidden bg-[#0d1526] border border-purple-500/35">
+        <div className="relative sm:w-52 h-24 sm:h-auto shrink-0 bg-[#080d1b] overflow-hidden">
           <img
             src="/images/aisology/vis_sia_helper.jpg"
             alt="SIA 4 Daily Tools: Photo Doubt, News, Letter PDF, Milk & Flower"
             width={768}
             height={432}
-            className="w-full aspect-video object-cover rounded-xl border border-white/10"
+            className="w-full h-full object-cover object-center"
           />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-transparent via-[#0d1526]/45 to-[#0d1526]" />
         </div>
-        <div className="md:col-span-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1 p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400">
+            <div className="p-2.5 rounded-2xl bg-purple-500/15 border border-purple-500/30 text-purple-300">
               <Bot className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl font-black text-foreground">AI Tutor &amp; Admissions Counselor</h1>
-              <p className="text-xs text-muted-foreground">
+              <h1 className="text-lg sm:text-xl font-black text-white">AI Tutor &amp; Admissions Counselor</h1>
+              <p className="text-xs text-slate-300">
                 Photo doubts, daily news, letter PDFs, study roadmaps &amp; admissions help (English &amp; தமிழ்)
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/admissions" className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5">
+            <Link href="/admissions" className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5">
               <Compass className="w-3.5 h-3.5" />
               <span>Cutoffs &amp; Admissions</span>
             </Link>
-            <Link href="/tuto" className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5">
+            <Link href="/tuto" className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5" />
               <span>365×8 Courses</span>
             </Link>

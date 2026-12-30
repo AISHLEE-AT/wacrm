@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/app_lang_provider.dart';
 import '../../../core/env.dart';
+import '../../../core/widgets/aisology_visual_banner.dart';
 import '../data/curriculum365_engine.dart';
 import '../data/whole_year_day_plan_engine.dart';
 import '../services/tuto_oci_service.dart';
@@ -1057,41 +1058,15 @@ class _TeachoScreenState extends ConsumerState<TeachoScreen> {
                   const SizedBox(height: 10),
 
                   // Visual 365x8 Classroom Guide Strip
-                  Container(
+                  AisologyModuleHeroStrip(
+                    assetPath: 'assets/vis_tuto_study.jpg',
+                    accentColor: const Color(0xFF10B981),
+                    badgeIcon: LucideIcons.play,
                     margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.35)),
-                    ),
-                    child: Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.asset('assets/vis_tuto_study.jpg', width: 88, height: 50, fit: BoxFit.cover),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isTa ? '📚 365×8 காட்சி வகுப்பறை' : '📚 365×8 Visual Video Study Plan',
-                                style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 11.5, fontWeight: FontWeight.w900),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                isTa ? 'Day N பாடங்களை முடித்தால் அடுத்த நாள் தானாகத் திறக்கும்.' : 'Pick student profile above & finish Day N to unlock Day N+1.',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 10),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                    title: isTa ? '📚 365×8 காட்சி வகுப்பறை' : '📚 365×8 Visual Video Study Plan',
+                    subtitle: isTa
+                        ? 'Day N பாடங்களை முடித்தால் அடுத்த நாள் தானாகத் திறக்கும்.'
+                        : 'Pick student profile above & finish Day N to unlock Day N+1.',
                   ),
 
                   // ─── 2.2 TACTILE 3D QUICK ACTIONS HERO BAR ───

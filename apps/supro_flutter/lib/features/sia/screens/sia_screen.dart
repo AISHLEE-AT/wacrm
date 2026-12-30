@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/aisology_3d_brand.dart';
 import '../../../core/env.dart';
 import '../../../core/math_format.dart';
+import '../../../core/widgets/aisology_visual_banner.dart';
 import '../widgets/sia_commodity_tab.dart';
 import '../widgets/sia_letter_tab.dart';
 import '../widgets/sia_news_tab.dart';
@@ -223,32 +224,14 @@ class _SiaScreenState extends State<SiaScreen> with SingleTickerProviderStateMix
   Widget _buildAskTab() {
     return Column(
       children: [
-        Container(
-          margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-            color: const Color(0xFF0F172A),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFA78BFA).withValues(alpha: 0.35)),
-          ),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.asset('assets/vis_sia_helper.jpg', width: 90, height: 50, fit: BoxFit.cover),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('🧰 4 Everyday AI Tools in One Screen', style: TextStyle(color: Color(0xFFD8B4FE), fontSize: 11.5, fontWeight: FontWeight.w900)),
-                    SizedBox(height: 2),
-                    Text('Snap Doubt • Today News • Letter PDF • Live Milk/Flower Ledger', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 10)),
-                  ],
-                ),
-              ),
-            ],
+        const Padding(
+          padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: AisologyModuleHeroStrip(
+            assetPath: 'assets/vis_sia_helper.jpg',
+            accentColor: Color(0xFFA78BFA),
+            badgeIcon: LucideIcons.sparkles,
+            title: '🧰 4 Everyday AI Tools in One Screen',
+            subtitle: 'Snap Doubt • Today News • Letter PDF • Live Milk/Flower Ledger',
           ),
         ),
         if (_needsGeminiBanner)

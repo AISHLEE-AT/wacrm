@@ -252,25 +252,26 @@ export default function AdmissionsConsultancyPage() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-5">
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-card/80 border border-amber-500/35 rounded-2xl p-4">
-        <div className="md:col-span-4">
+      <div className="flex flex-col sm:flex-row items-stretch rounded-2xl overflow-hidden bg-[#0d1526] border border-amber-500/35 shadow-sm">
+        <div className="relative sm:w-56 h-28 sm:h-auto shrink-0 bg-[#080d1b] overflow-hidden">
           <img
             src="/images/aisology/vis_admito_pathways.jpg"
             alt="AdmitO Career and Admissions Compass"
             width={768}
             height={432}
-            className="w-full aspect-video object-cover rounded-xl border border-white/10"
+            className="w-full h-full object-cover object-center"
           />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-transparent via-[#0d1526]/40 to-[#0d1526]" />
         </div>
-        <div className="md:col-span-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex-1 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">
               <Compass className="w-3 h-3" /> AdmitO · {allCourses.length} Courses · {(hubData?.all_institutions || []).length} Schools &amp; Colleges
             </span>
-            <h1 className="text-xl sm:text-2xl font-black text-foreground mt-1">
+            <h1 className="text-lg sm:text-xl font-black text-white mt-1">
               AdmitO — Complete Courses, Specializations, Schools &amp; Colleges Guide
             </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-xs text-slate-300 mt-0.5">
               India &amp; Tamil Nadu complete catalog: Best Schools (CBSE/IB/Samacheer/JNV), ITI, Diploma, CA/CMA/CS, Law, Filmography, Fashion, Medical, Engg, PG &amp; Abroad with official hyperlinks.
             </p>
           </div>

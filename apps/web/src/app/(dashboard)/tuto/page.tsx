@@ -465,18 +465,21 @@ export default function TutOWebPage() {
 
       {/* 1.5 TACTILE 3D QUICK ACTIONS HERO BAR + VISUAL CLASSROOM BANNER */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-        <div className="lg:col-span-5 flex items-center gap-3 p-3 bg-card/85 border border-emerald-500/30 rounded-2xl">
-          <img
-            src="/images/aisology/vis_tuto_study.jpg"
-            alt="TutO 365x8 Visual Study Plan"
-            width={768}
-            height={432}
-            className="w-28 sm:w-32 aspect-video object-cover rounded-xl border border-white/10 shrink-0"
-          />
-          <div className="min-w-0">
+        <div className="lg:col-span-5 flex items-stretch overflow-hidden bg-[#0d1526] border border-emerald-500/35 rounded-2xl">
+          <div className="relative w-32 sm:w-36 shrink-0 bg-[#080d1b] overflow-hidden">
+            <img
+              src="/images/aisology/vis_tuto_study.jpg"
+              alt="TutO 365x8 Visual Study Plan"
+              width={768}
+              height={432}
+              className="w-full h-full object-cover object-[50%_22%]"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-[#0d1526]/45 to-[#0d1526]" />
+          </div>
+          <div className="min-w-0 p-3 flex flex-col justify-center">
             <p className="text-[10px] font-black uppercase tracking-wider text-emerald-400">365×8 Visual Study</p>
-            <p className="text-xs font-extrabold text-foreground mt-0.5">Clean Videos + Sequential Day Lock</p>
-            <p className="text-[11px] text-muted-foreground line-clamp-2">Finish Day N work to automatically unlock Day N+1.</p>
+            <p className="text-xs font-extrabold text-white mt-0.5">Clean Videos + Sequential Day Lock</p>
+            <p className="text-[11px] text-slate-300 line-clamp-2">Finish Day N work to automatically unlock Day N+1.</p>
           </div>
         </div>
         <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">

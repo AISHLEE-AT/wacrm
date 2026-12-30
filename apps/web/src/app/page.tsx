@@ -149,15 +149,18 @@ export default function AisologyLandingPage() {
             </div>
           </div>
           <div className="lg:col-span-5">
-            <div className="rounded-3xl overflow-hidden border border-emerald-500/35 bg-[#0a0f1e] shadow-2xl">
-              <img
-                src="/images/aisology/vis_ecosystem_journey.jpg"
-                alt="AISOLOGY Visual Learning & Admissions Journey"
-                width={768}
-                height={432}
-                className="w-full aspect-video object-cover block"
-              />
-              <div className="px-4 py-2.5 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between text-[11px] font-bold">
+            <div className="rounded-3xl overflow-hidden border border-emerald-500/35 bg-[#0d1526] shadow-2xl">
+              <div className="relative aspect-video overflow-hidden bg-[#080d1b]">
+                <img
+                  src="/images/aisology/vis_ecosystem_journey.jpg"
+                  alt="AISOLOGY Visual Learning & Admissions Journey"
+                  width={768}
+                  height={432}
+                  className="w-full h-full object-cover object-[50%_24%] block"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1526] via-[#0d1526]/35 to-transparent" />
+              </div>
+              <div className="px-4 pb-3 pt-1 flex items-center justify-between text-[11px] font-bold">
                 <span className="text-emerald-300">{isTa ? '🪜 4 எளிய படிகள்: பள்ளி → தேர்வு → AI → கல்லூரி' : '🪜 4 Simple Steps: School → Test → AI → College'}</span>
                 <span className="text-amber-300">LKG – Career</span>
               </div>
@@ -166,37 +169,57 @@ export default function AisologyLandingPage() {
         </section>
 
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/15 to-slate-900/80 border border-emerald-500/35 space-y-2.5">
-            <img src="/images/aisology/vis_tuto_study.jpg" alt="TutO Daily Classes" width={768} height={432} loading="lazy" className="w-full aspect-video object-cover rounded-xl border border-white/10" />
-            <div className="flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-emerald-400 shrink-0" />
-              <h2 className="font-bold text-white text-base">{isTa ? 'பள்ளிப் படிப்பு (LKG–12)' : 'Kids & School (LKG–12)'}</h2>
+          <div className="rounded-2xl overflow-hidden bg-[#0d1526] border border-emerald-500/35 flex flex-col">
+            <div className="relative h-32 overflow-hidden bg-[#080d1b]">
+              <img src="/images/aisology/vis_tuto_study.jpg" alt="TutO Daily Classes" width={768} height={432} loading="lazy" className="w-full h-full object-cover object-[50%_24%]" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1526] via-[#0d1526]/40 to-transparent" />
             </div>
-            <p className="text-xs text-slate-300">{isTa ? 'சமச்சீர் மற்றும் CBSE தினசரி 365×8 பாடத் திட்டங்கள் மற்றும் பொதுத்தேர்வுப் பயிற்சி.' : 'LKG, UKG & Class 1–12 Samacheer + CBSE daily 365×8 study plans, videos, and board prep.'}</p>
+            <div className="px-4 pb-4 pt-1 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <GraduationCap className="w-4 h-4 text-emerald-400 shrink-0" />
+                <h2 className="font-bold text-emerald-300 text-sm">{isTa ? 'பள்ளிப் படிப்பு (LKG–12)' : 'Kids & School (LKG–12)'}</h2>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">{isTa ? 'சமச்சீர் மற்றும் CBSE தினசரி 365×8 பாடத் திட்டங்கள் மற்றும் பொதுத்தேர்வுப் பயிற்சி.' : 'LKG, UKG & Class 1–12 Samacheer + CBSE daily 365×8 study plans, videos, and board prep.'}</p>
+            </div>
           </div>
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-500/15 to-slate-900/80 border border-sky-500/35 space-y-2.5">
-            <img src="/images/aisology/vis_testo_exam.jpg" alt="TestO CBT Mock Exams" width={768} height={432} loading="lazy" className="w-full aspect-video object-cover rounded-xl border border-white/10" />
-            <div className="flex items-center gap-2">
-              <Award className="w-5 h-5 text-sky-400 shrink-0" />
-              <h2 className="font-bold text-white text-base">{isTa ? 'பயிற்சி & மாதிரித் தேர்வு' : 'Coaching & Mock Exams'}</h2>
+          <div className="rounded-2xl overflow-hidden bg-[#0d1526] border border-sky-500/35 flex flex-col">
+            <div className="relative h-32 overflow-hidden bg-[#080d1b]">
+              <img src="/images/aisology/vis_testo_exam.jpg" alt="TestO CBT Mock Exams" width={768} height={432} loading="lazy" className="w-full h-full object-cover object-[50%_24%]" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1526] via-[#0d1526]/40 to-transparent" />
             </div>
-            <p className="text-xs text-slate-300">{isTa ? 'NEET, JEE, TNPSC & UPSC நேரக் கணக்கு மாதிரித் தேர்வுகள் மற்றும் வேகப் பகுப்பாய்வு.' : 'NEET, JEE, TNPSC & UPSC timed CBT practice tests with speed analytics & revision replay.'}</p>
+            <div className="px-4 pb-4 pt-1 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-sky-400 shrink-0" />
+                <h2 className="font-bold text-sky-300 text-sm">{isTa ? 'பயிற்சி & மாதிரித் தேர்வு' : 'Coaching & Mock Exams'}</h2>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">{isTa ? 'NEET, JEE, TNPSC & UPSC நேரக் கணக்கு மாதிரித் தேர்வுகள் மற்றும் வேகப் பகுப்பாய்வு.' : 'NEET, JEE, TNPSC & UPSC timed CBT practice tests with speed analytics & revision replay.'}</p>
+            </div>
           </div>
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 to-slate-900/80 border border-amber-500/35 space-y-2.5">
-            <img src="/images/aisology/vis_admito_pathways.jpg" alt="AdmitO College & Career Guide" width={768} height={432} loading="lazy" className="w-full aspect-video object-cover rounded-xl border border-white/10" />
-            <div className="flex items-center gap-2">
-              <Compass className="w-5 h-5 text-amber-400 shrink-0" />
-              <h2 className="font-bold text-white text-base">{isTa ? 'கல்லூரி சேர்க்கை வழிகாட்டி' : 'Admissions Consultancy'}</h2>
+          <div className="rounded-2xl overflow-hidden bg-[#0d1526] border border-amber-500/35 flex flex-col">
+            <div className="relative h-32 overflow-hidden bg-[#080d1b]">
+              <img src="/images/aisology/vis_admito_pathways.jpg" alt="AdmitO College & Career Guide" width={768} height={432} loading="lazy" className="w-full h-full object-cover object-[50%_24%]" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1526] via-[#0d1526]/40 to-transparent" />
             </div>
-            <p className="text-xs text-slate-300">{isTa ? 'TNEA பொறியியல், NEET, CA, Law, பேஷன், ITI & கல்வி உதவித்தொகை வழிகாட்டல்.' : 'TNEA, NEET, CA, Law, Film, Fashion, ITI, Diploma & PG Admissions Guide.'}</p>
+            <div className="px-4 pb-4 pt-1 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <Compass className="w-4 h-4 text-amber-400 shrink-0" />
+                <h2 className="font-bold text-amber-300 text-sm">{isTa ? 'கல்லூரி சேர்க்கை வழிகாட்டி' : 'Admissions Consultancy'}</h2>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">{isTa ? 'TNEA பொறியியல், NEET, CA, Law, பேஷன், ITI & கல்வி உதவித்தொகை வழிகாட்டல்.' : 'TNEA, NEET, CA, Law, Film, Fashion, ITI, Diploma & PG Admissions Guide.'}</p>
+            </div>
           </div>
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-500/15 to-slate-900/80 border border-purple-500/35 space-y-2.5">
-            <img src="/images/aisology/vis_sia_helper.jpg" alt="SIA AI Helper & Daily Tools" width={768} height={432} loading="lazy" className="w-full aspect-video object-cover rounded-xl border border-white/10" />
-            <div className="flex items-center gap-2">
-              <Bot className="w-5 h-5 text-purple-400 shrink-0" />
-              <h2 className="font-bold text-white text-base">{isTa ? 'தமிழ் / EN AI உதவி' : 'SIA AI & Daily Helper'}</h2>
+          <div className="rounded-2xl overflow-hidden bg-[#0d1526] border border-purple-500/35 flex flex-col">
+            <div className="relative h-32 overflow-hidden bg-[#080d1b]">
+              <img src="/images/aisology/vis_sia_helper.jpg" alt="SIA AI Helper & Daily Tools" width={768} height={432} loading="lazy" className="w-full h-full object-cover object-[50%_24%]" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1526] via-[#0d1526]/40 to-transparent" />
             </div>
-            <p className="text-xs text-slate-300">{isTa ? 'புகைப்பட சந்தேகம், தினசரி செய்தி, கடிதம் PDF மற்றும் பால்/பூ கணக்கு.' : 'Photo doubt solver, news brief, official letter PDF & live milk/flower ledger.'}</p>
+            <div className="px-4 pb-4 pt-1 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <Bot className="w-4 h-4 text-purple-400 shrink-0" />
+                <h2 className="font-bold text-purple-300 text-sm">{isTa ? 'தமிழ் / EN AI உதவி' : 'SIA AI & Daily Helper'}</h2>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">{isTa ? 'புகைப்பட சந்தேகம், தினசரி செய்தி, கடிதம் PDF மற்றும் பால்/பூ கணக்கு.' : 'Photo doubt solver, news brief, official letter PDF & live milk/flower ledger.'}</p>
+            </div>
           </div>
         </section>
       </main>

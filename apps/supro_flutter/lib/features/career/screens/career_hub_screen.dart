@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/app_lang_provider.dart';
 import '../../../core/env.dart';
+import '../../../core/widgets/aisology_visual_banner.dart';
 import '../../auth/providers/auth_provider.dart';
 
 class JobAlertItem {
@@ -388,43 +389,15 @@ class _CareerHubScreenState extends ConsumerState<CareerHubScreen> {
                     child: ListView(
                       padding: const EdgeInsets.all(14),
                       children: [
-                        Container(
+                        AisologyModuleHeroStrip(
+                          assetPath: 'assets/vis_admito_pathways.jpg',
+                          accentColor: const Color(0xFFFBBF24),
+                          badgeIcon: LucideIcons.compass,
                           margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0F172A),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.38)),
-                          ),
-                          child: Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.asset('assets/vis_admito_pathways.jpg', width: 96, height: 54, fit: BoxFit.cover),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      isTa ? '🧭 கல்வி & வேலைவாய்ப்பு வழிகாட்டி' : '🧭 Visual Pathways: School → Career',
-                                      style: const TextStyle(color: Color(0xFFFCD34D), fontSize: 11.5, fontWeight: FontWeight.w900),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      isTa
-                                          ? 'CBSE/IB, ITI, டிப்ளமோ, CA, Law, திரைப்படம், பேஷன் & வெளிநாடு.'
-                                          : 'Schools, ITI, Diploma, CA, Law, Film, Fashion, Medical, PG & Abroad.',
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 10),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+                          title: isTa ? '🧭 கல்வி & வேலைவாய்ப்பு வழிகாட்டி' : '🧭 Visual Pathways: School → Career',
+                          subtitle: isTa
+                              ? 'CBSE/IB, ITI, டிப்ளமோ, CA, Law, திரைப்படம், பேஷன் & வெளிநாடு.'
+                              : 'Schools, ITI, Diploma, CA, Law, Film, Fashion, Medical, PG & Abroad.',
                         ),
                         if (_tabIndex == 0) _buildCoursesTab(isTa),
                         if (_tabIndex == 1) _buildInstitutionsTab(isTa),

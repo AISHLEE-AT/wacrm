@@ -544,28 +544,28 @@ function renderRoleBasedHomeLayout(curMode, isAdmin = false) {
 
   const cardSpecsByRole = {
     parent: [
-      { img: '/assets/visuals/vis_ecosystem_journey.jpg', ico: '📊', title: 'Child Progress & Reports', sub: 'Weekly Report, Daily Study & Marks', fn: () => { switchWorkspaceTileView('edu_analytics'); loadParentWeeklyReportUi?.(); } },
-      { img: '/assets/visuals/vis_tuto_study.jpg', ico: '📚', title: 'TutO Daily Study', sub: 'See Your Child Daily 8-Hour Lessons', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
-      { img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Best Schools (CBSE/IB), Colleges, SWOT & Abroad', fn: () => switchWorkspaceTileView('edu_admito') },
-      { img: '/assets/visuals/vis_sia_helper.jpg', ico: '🤖', title: 'SIA AI Helper', sub: 'Ask Doubts, News, Letters & Milk/Flower', fn: () => switchWorkspaceTileView('edu_doubts') },
+      { theme: 'ais-theme-sky', img: '/assets/visuals/vis_ecosystem_journey.jpg', ico: '📊', title: 'Child Progress & Reports', sub: 'Weekly Report, Daily Study & Marks', fn: () => { switchWorkspaceTileView('edu_analytics'); loadParentWeeklyReportUi?.(); } },
+      { theme: 'ais-theme-emerald', img: '/assets/visuals/vis_tuto_study.jpg', ico: '📚', title: 'TutO Daily Study', sub: 'See Your Child Daily 8-Hour Lessons', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
+      { theme: 'ais-theme-amber', img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Best Schools (CBSE/IB), Colleges, SWOT & Abroad', fn: () => switchWorkspaceTileView('edu_admito') },
+      { theme: 'ais-theme-purple', img: '/assets/visuals/vis_sia_helper.jpg', ico: '🤖', title: 'SIA AI Helper', sub: 'Ask Doubts, News, Letters & Milk/Flower', fn: () => switchWorkspaceTileView('edu_doubts') },
     ],
     educator: [
-      { img: '/assets/visuals/vis_testo_exam.jpg', ico: '✍️', title: 'Check Answer Sheets & OMR', sub: 'Grade Written Sheets & Bubble OMR Fast', fn: () => switchWorkspaceTileView('edu_mains') },
-      { img: '/assets/visuals/vis_tuto_study.jpg', ico: '📚', title: 'TutO Daily Study', sub: 'Course-Wise Teaching Plans & Videos', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
-      { img: '/assets/visuals/vis_testo_exam.jpg', ico: '📝', title: 'TestO Mock Tests', sub: 'Online Tests, Series & Student Ranks', fn: () => switchWorkspaceTileView('edu_mock') },
-      { img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Student SWOT, Colleges & Video Guidance', fn: () => switchWorkspaceTileView('edu_admito') },
+      { theme: 'ais-theme-sky', img: '/assets/visuals/vis_testo_exam.jpg', ico: '✍️', title: 'Check Answer Sheets & OMR', sub: 'Grade Written Sheets & Bubble OMR Fast', fn: () => switchWorkspaceTileView('edu_mains') },
+      { theme: 'ais-theme-emerald', img: '/assets/visuals/vis_tuto_study.jpg', ico: '📚', title: 'TutO Daily Study', sub: 'Course-Wise Teaching Plans & Videos', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
+      { theme: 'ais-theme-purple', img: '/assets/visuals/vis_testo_exam.jpg', ico: '📝', title: 'TestO Mock Tests', sub: 'Online Tests, Series & Student Ranks', fn: () => switchWorkspaceTileView('edu_mock') },
+      { theme: 'ais-theme-amber', img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Student SWOT, Colleges & Video Guidance', fn: () => switchWorkspaceTileView('edu_admito') },
     ],
     counselor: [
-      { img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'School, UG/PG, SWOT & Recorded Videos', fn: () => switchWorkspaceTileView('edu_admito') },
-      { img: '/assets/visuals/vis_ecosystem_journey.jpg', ico: '🏅', title: 'Free Govt Scholarships', sub: 'Tamil Pudhalvan, Pudhumai Penn & Fee Aid', fn: () => switchWorkspaceTileView('edu_scholarships') },
-      { img: '/assets/visuals/vis_testo_exam.jpg', ico: '📊', title: 'Marks & College Cutoffs', sub: 'TNEA, NEET & Exam Rank Checker', fn: () => switchWorkspaceTileView('edu_analytics') },
-      { img: '/assets/visuals/vis_sia_helper.jpg', ico: '🤖', title: 'SIA AI Helper', sub: 'Tamil/English Letters, PDF & Counseling', fn: () => switchWorkspaceTileView('edu_doubts') },
+      { theme: 'ais-theme-amber', img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'School, UG/PG, SWOT & Recorded Videos', fn: () => switchWorkspaceTileView('edu_admito') },
+      { theme: 'ais-theme-emerald', img: '/assets/visuals/vis_ecosystem_journey.jpg', ico: '🏅', title: 'Free Govt Scholarships', sub: 'Tamil Pudhalvan, Pudhumai Penn & Fee Aid', fn: () => switchWorkspaceTileView('edu_scholarships') },
+      { theme: 'ais-theme-sky', img: '/assets/visuals/vis_testo_exam.jpg', ico: '📊', title: 'Marks & College Cutoffs', sub: 'TNEA, NEET & Exam Rank Checker', fn: () => switchWorkspaceTileView('edu_analytics') },
+      { theme: 'ais-theme-purple', img: '/assets/visuals/vis_sia_helper.jpg', ico: '🤖', title: 'SIA AI Helper', sub: 'Tamil/English Letters, PDF & Counseling', fn: () => switchWorkspaceTileView('edu_doubts') },
     ],
     student: [
-      { img: '/assets/visuals/vis_tuto_study.jpg', ico: '📚', title: 'TutO Daily Study', sub: 'LKG–12, College & Exam Videos', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
-      { img: '/assets/visuals/vis_testo_exam.jpg', ico: '📝', title: 'TestO Mock Tests', sub: 'Daily Tests: School, NEET, JEE & TNPSC', fn: () => switchWorkspaceTileView('edu_mock') },
-      { img: '/assets/visuals/vis_sia_helper.jpg', ico: '🤖', title: 'SIA AI Helper', sub: 'Ask Doubts, News, Letters & Milk/Flower', fn: () => switchWorkspaceTileView('edu_doubts') },
-      { img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Courses (CA, Law, Film, Fashion, ITI, Diploma), Schools & PG', fn: () => switchWorkspaceTileView('edu_admito') },
+      { theme: 'ais-theme-emerald', img: '/assets/visuals/vis_tuto_study.jpg', ico: '📚', title: 'TutO Daily Study', sub: 'LKG–12, College & Exam Videos', fn: () => { switchWorkspaceTileView('edu_lessons'); load300x8Schedule(); } },
+      { theme: 'ais-theme-sky', img: '/assets/visuals/vis_testo_exam.jpg', ico: '📝', title: 'TestO Mock Tests', sub: 'Daily Tests: School, NEET, JEE & TNPSC', fn: () => switchWorkspaceTileView('edu_mock') },
+      { theme: 'ais-theme-purple', img: '/assets/visuals/vis_sia_helper.jpg', ico: '🤖', title: 'SIA AI Helper', sub: 'Ask Doubts, News, Letters & Milk/Flower', fn: () => switchWorkspaceTileView('edu_doubts') },
+      { theme: 'ais-theme-amber', img: '/assets/visuals/vis_admito_pathways.jpg', ico: '🎓', title: 'AdmitO Admission Guide', sub: 'Courses (CA, Law, Film, Fashion, ITI, Diploma), Schools & PG', fn: () => switchWorkspaceTileView('edu_admito') },
     ],
   };
   const specs = cardSpecsByRole[mode] || cardSpecsByRole.student;
@@ -584,6 +584,10 @@ function renderRoleBasedHomeLayout(curMode, isAdmin = false) {
     const icoEl = document.getElementById(`dashSectionIcon${idx}`);
     const tEl = document.getElementById(`dashSectionTitle${idx}`);
     const sEl = document.getElementById(`dashSectionSub${idx}`);
+    if (card && sp.theme) {
+      card.classList.remove('ais-theme-emerald', 'ais-theme-sky', 'ais-theme-purple', 'ais-theme-amber');
+      card.classList.add('ais-mod-card', sp.theme);
+    }
     if (imgEl && sp.img) {
       imgEl.src = sp.img;
       imgEl.alt = sp.title;

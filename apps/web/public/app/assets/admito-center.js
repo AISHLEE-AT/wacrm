@@ -167,15 +167,17 @@
 
     root.innerHTML = `
       <div class="glass-card" style="padding:18px;border:1.5px solid rgba(251,191,36,0.42);">
-        <div class="ais-hero-banner" style="background:linear-gradient(135deg,rgba(245,158,11,0.14),rgba(15,23,42,0.94));border-color:rgba(251,191,36,0.4);margin-bottom:14px;">
-          <img src="/assets/visuals/vis_admito_pathways.jpg" alt="AdmitO Career and Admissions Compass" width="768" height="432" loading="lazy" />
-          <div>
-            <span class="ver-pill" style="background:rgba(245,158,11,0.16);color:#fcd34d;border-color:rgba(245,158,11,0.4);">🎓 ADMITO · ${totalCourses} COURSES · ${totalInst} SCHOOLS &amp; COLLEGES · TN &amp; INDIA</span>
-            <h2 style="margin:6px 0 3px;font-size:19px;">${escHtml(ta ? (mod.tamil_title || 'AdmitO சேர்க்கை & படிப்புகள் வழிகாட்டி') : (mod.title || 'AdmitO — Complete Courses, Specializations, Schools & Colleges Guide'))}</h2>
-            <p class="sub" style="margin:0;font-size:12px;">${escHtml(ta ? 'பள்ளி (CBSE/IB), ITI, டிப்ளமோ, CA, Law, திரைப்படம், பேஷன், UG/PG & வெளிநாடு — தகுதி, சிறப்பம்சம் & நேரடி இணைப்புகள்.' : 'Visual Compass: Schools (CBSE/IB/Samacheer/JNV), ITI, Diploma, CA/CMA/CS, Law, Filmography, Fashion, Medical, Engg, PG & Abroad with official links.')}</p>
+        <div class="ais-hero-banner ais-theme-amber" style="margin-bottom:14px;">
+          <div class="ais-hero-media">
+            <img src="/assets/visuals/vis_admito_pathways.jpg" alt="AdmitO Career and Admissions Compass" width="768" height="432" loading="lazy" />
           </div>
-          <div class="row" style="gap:6px;flex-wrap:wrap;grid-column:1 / -1;justify-content:flex-end;">
-            <button type="button" class="btn btn-soft" style="padding:7px 12px;font-size:12px;" onclick="switchWorkspaceTileView('edu_doubts')">🤖 ${ta ? 'SIA உதவி கேள்' : 'Ask SIA Helper'}</button>
+          <div class="ais-hero-body">
+            <div class="between" style="gap:8px;flex-wrap:wrap;">
+              <span class="ver-pill" style="background:rgba(245,158,11,0.16);color:#fcd34d;border-color:rgba(245,158,11,0.4);">🎓 ADMITO · ${totalCourses} COURSES · ${totalInst} SCHOOLS &amp; COLLEGES · TN &amp; INDIA</span>
+              <button type="button" class="btn btn-soft" style="padding:6px 11px;font-size:11.5px;" onclick="switchWorkspaceTileView('edu_doubts')">🤖 ${ta ? 'SIA உதவி கேள்' : 'Ask SIA Helper'}</button>
+            </div>
+            <h2 style="margin:4px 0 2px;font-size:18.5px;color:#fef3c7;">${escHtml(ta ? (mod.tamil_title || 'AdmitO சேர்க்கை & படிப்புகள் வழிகாட்டி') : (mod.title || 'AdmitO — Complete Courses, Specializations, Schools & Colleges Guide'))}</h2>
+            <p class="sub" style="margin:0;font-size:12px;">${escHtml(ta ? 'பள்ளி (CBSE/IB), ITI, டிப்ளமோ, CA, Law, திரைப்படம், பேஷன், UG/PG & வெளிநாடு — தகுதி, சிறப்பம்சம் & நேரடி இணைப்புகள்.' : 'Visual Compass: Schools (CBSE/IB/Samacheer/JNV), ITI, Diploma, CA/CMA/CS, Law, Filmography, Fashion, Medical, Engg, PG & Abroad with official links.')}</p>
           </div>
         </div>
 
